@@ -3221,7 +3221,7 @@ def long_term_memory():
         ("template/tabilet/memory-bank/milestone.md", ("validate every envelope field", "git rev-parse --verify HEAD",
             "`**Review.** waived by owner`", "`**Review waiver.**`", "`**Review.** not run`",
             "an agent never authors one", "never create one", "closing-review counter",
-            "counts as owner acceptance", "### Keep active memory small",
+            "counts as owner acceptance", "Before freezing any milestone", "### Keep active memory small",
             "They prompt a consolidation proposal and never block work",
             "Stock procedure sections of this file are not counted",
             "in the status file of the milestone it governs", "never as a dated approval section",
@@ -3325,7 +3325,10 @@ def propose_cleanup_contract():
                 "Never change `[+]`, `[X]`, or `[-]` rows, task text, or counters",
                 "Never discard content", "Never rewrite frozen records", "Do not commit",
                 "including owner review dispositions", "Never call a milestone stalled from commit age alone",
-                "or `[-]` naming the accepted successor row")))
+                "or `[-]` naming the accepted successor row",
+                "record `not run` only when no row is `[+]`",
+                "Never retire a parent ahead of a required amendment's acceptance",
+                "propose how the dependency is reconciled")))
     for other in ("init", "goal", "next", "reconcile", "upgrade", "archive"):
         if (skills / f"memory-bank-{other}/references/cleanup.md").exists():
             problems.append(f"cleanup.md belongs only to memory-bank-propose, not {other}")

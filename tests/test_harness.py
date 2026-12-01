@@ -358,7 +358,6 @@ class RetirementTests(unittest.TestCase):
             {**waiver, "Review iterations": "not recorded"},
             {**waiver, "Review iterations": "11"},
             {"Review": "not run", "Review iterations": "0"},
-            {**cancelled, "Review": "not run", "Review iterations": "2"},
             # Delivered work needs an explicit waiver, never "not run".
             {**cancelled, "Review": "not run", "Review iterations": "0"},
             {**cancelled, "Review": "waived", "Review iterations": "0"},
@@ -366,6 +365,11 @@ class RetirementTests(unittest.TestCase):
         for fields in rejected:
             with self.subTest(fields=fields), self.assertRaises(ValueError):
                 harness.retired_record(retirement_text(delivered, **fields), "status-M01.md")
+        # Undelivered rows isolate the counter rule: "not run" never ran a review.
+        for count in ("1", "2"):
+            with self.subTest(withdrawn_count=count), self.assertRaises(ValueError):
+                harness.retired_record(retirement_text(withdrawn, **{
+                    **cancelled, "Review": "not run", "Review iterations": count}), "status-M01.md")
 
     def test_new_api_retirement_needs_a_passed_closing_review(self) -> None:
         for review, fields in (

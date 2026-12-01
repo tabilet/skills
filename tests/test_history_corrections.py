@@ -346,7 +346,7 @@ class HistoryCorrectionsTests(unittest.TestCase):
         text = self.text.replace('**Review.** passed\n', '')
         quote = '| Task | `[+]` | verified |'
         line = next(n for n, actual in enumerate(text.splitlines(), 1) if actual == quote)
-        for value in sorted(core.OWNER_REVIEW_DISPOSITIONS):
+        for value in (*sorted(core.OWNER_REVIEW_DISPOSITIONS), 'Waived by Owner', ' NOT RUN '):
             with self.subTest(value=value):
                 correction = entry(text, [dict(kind='supply-metadata', field='Review', value=value,
                     evidence=[dict(start_line=line, end_line=line, quote=quote)])])

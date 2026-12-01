@@ -54,8 +54,9 @@ standards in `tabilet/memory-bank/tech-stack.md` and `AGENTS.md`.
 For light-profile defaults, read [references/testing-profiles.md](references/testing-profiles.md).
 Preserve existing profiles and explicit budgets when the selector is omitted.
 
-Inside the optional API controller, a stage-only request cannot satisfy its
-required executable horizon. Return a clear stop and direct-skill handoff;
+Inside the optional API controller, a stage-only or `--cleanup` request cannot
+satisfy its required executable horizon, and the controller never records an
+owner review disposition. Return a clear stop and direct-skill handoff;
 never invent task rows to make it executable. An explicitly requested stage
 milestone plan may use the controller's ordinary bounded horizon after its
 release-specific compatibility checks.

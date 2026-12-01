@@ -1131,9 +1131,9 @@ records on your own initiative.
    successor. A cancelled or superseded milestone also needs an authorized
    disposition; it must not be described as delivered acceptance. An explicit
    human owner decision may replace the passed review with an owner review
-   disposition (below); an agent never authors one. Before freezing a cancelled
-   or superseded milestone, make any status or state line in its status
-   preamble agree with that outcome.
+   disposition (below); an agent never authors one. Before freezing any
+   milestone, make any status or state line in its status preamble agree
+   with its outcome.
 2. Create `tabilet/docs/history/status-<LANE><NN>.md` using the envelope below. Keep the
    full final specification and status document in separate literal markdown
    fences, including all task text, notes, acceptance, and review evidence.

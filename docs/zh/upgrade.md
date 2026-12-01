@@ -132,6 +132,11 @@ Python API 授权边界仍由原合同约束。详见[授权指南](goal.md#auth
 
 现有项目得显式采用这两样能力。不存在自动的批量迁移，退役也遵守每一种提交策略。
 
+采用之后，Upgrade 会在不改动任何文件的情况下运行模板里的活跃记忆检查，并报告发现的问题，
+比如停滞的里程碑或超出大小预算的文件。要处理这份报告，请用
+`/memory-bank-propose --cleanup` 发起一次[清理](propose.md#clean-up-the-memory-bank)；
+Upgrade 自己从不退役或取消任何工作。
+
 ## 采用测试策略与收敛式评审关卡 {#adopting-the-test-policy-and-convergent-review-gate}
 
 2.17.0 版新增标准的 `tabilet/memory-bank/test-policy.md`，以及一个会收敛的评审关卡：只有 P1 会阻塞，

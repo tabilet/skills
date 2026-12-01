@@ -1,5 +1,6 @@
 import hashlib
 import json
+import shutil
 from pathlib import Path
 import sqlite3
 import sys
@@ -433,6 +434,33 @@ class IndexTests(unittest.TestCase):
         readiness = ix.readiness(self.c, synced['workspace_id'], self.root)
         self.assertEqual(len(readiness['ready']), 1, readiness)
         self.assertEqual(readiness['waiting'], [])
+
+    def test_unaccepted_owner_dispositions_do_not_satisfy_a_dependency(self):
+        cases = (
+            # A cancellation with no review run is a disposition, never delivery.
+            ('`[X]`', '', {'Outcome': 'cancelled', 'Review': 'not run', 'Review iterations': '0',
+                           'Disposition': 'Owner withdrew it on 2026-12-01'}),
+            # A waiver whose retained status still claims progress is a conflict.
+            ('`[+]`', '**Status.** In progress\n\n', {'Review': 'waived by owner', 'Review iterations': '0',
+                                                       'Review waiver': 'Owner reply on 2026-12-01'}),
+        )
+        original = self.source.read_text()
+        for marker, preamble, fields in cases:
+            with self.subTest(review=fields['Review']):
+                history = self.root/'tabilet/docs/history'
+                if history.exists():
+                    shutil.rmtree(history)
+                (self.root/'tabilet/memory-bank/status-M02.md').unlink(missing_ok=True)
+                self.source.write_text(preamble + original.replace('`[ ]`', marker))
+                h.retire_fixture(self.root, **fields)
+                (self.root/'tabilet/memory-bank/status-M02.md').write_text(
+                    '| Item | State | Notes |\n|---|---|---|\n| Next | `[ ]` | |\n')
+                (self.root/'tabilet/memory-bank/milestone.md').write_text(
+                    '# Milestones\n\n## M02 - Next\n\n**Dependencies.** M01.\n')
+                synced = self.sync()
+                readiness = ix.readiness(self.c, synced['workspace_id'], self.root)
+                self.assertEqual(readiness['ready'], [], readiness)
+                self.assertTrue(any('M01' in item['reason'] for item in readiness['waiting']), readiness)
 
     def test_review_tables_index_without_becoming_tasks(self):
         self.source.write_text(self.source.read_text().replace('`[ ]`', '`[+]`') +

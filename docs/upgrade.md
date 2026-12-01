@@ -173,6 +173,12 @@ predates them.
 Existing projects require explicit adoption. There is no automatic bulk
 migration, and retirement respects every commit policy.
 
+After adoption, Upgrade runs the template's active-memory checks without
+changing anything and reports what they find, such as stalled milestones or
+files over their size budgets. To act on that report, request a
+[cleanup](propose.md#clean-up-the-memory-bank) with
+`/memory-bank-propose --cleanup`; Upgrade itself never retires or cancels work.
+
 ## Adopting the test policy and convergent review gate
 
 Version 2.17.0 adds a stock `tabilet/memory-bank/test-policy.md` and a review

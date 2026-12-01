@@ -2139,7 +2139,7 @@ def historical_record(text: str, name: str, correction: dict | None = None) -> d
                        (match := re.fullmatch(counter, c['quote'].strip(), re.I)) and match[1].lower() == value.lower()
                        for c in evidence):
                 raise ValueError('unsupported review counter correction: missing recorded evidence')
-        elif field == 'Review' and value in OWNER_REVIEW_DISPOSITIONS:
+        elif field == 'Review' and value.strip().lower() in OWNER_REVIEW_DISPOSITIONS:
             # Only a recorded human decision can waive or skip a closing review.
             raise ValueError('a correction cannot supply an owner review disposition')
         elif field == 'Review' and value in {'legacy', 'not applicable'}:

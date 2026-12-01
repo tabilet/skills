@@ -25,7 +25,10 @@ milestones. A request to plan new work is not a cleanup request.
 
 ## Phase 1 - Inventory (read-only)
 
-Apply the project's active-memory checks and record evidence for each item:
+Apply the project's active-memory checks and record evidence for each item,
+including each affected milestone's `amend-*` and `option-*` children (see
+[the milestone-family contract](milestone-families.md)) and the active
+milestones that depend on it:
 file and section sizes against the soft budgets; each active milestone's row
 states, recorded closing-review counter, and last status-file change; retired-ID residue;
 fixed or obsolete findings rows; sections that record only decisions about
@@ -47,13 +50,24 @@ Sort the items:
 2. **Owner disposition needed.** For each stalled, withdrawn, conditional, or
    unreviewed milestone, recommend one outcome and state the evidence:
    - keep it active, optionally with a named resumption step;
-   - cancel its open rows and retire it as `cancelled`, with `not run` when
-     its closing review never started or `waived by owner` otherwise;
+   - cancel its open rows and retire it as `cancelled`;
    - retire delivered work as `completed` with `waived by owner`;
    - retire it as `superseded` by a named accepted successor, whose rows take
      over its open rows; or
    - convert an unstarted conditional milestone into an unnumbered Candidate
-     Direction and retire its ID as `cancelled` with `not run`.
+     Direction and retire its ID as `cancelled`.
+
+   For `cancelled` or `superseded`, record `not run` only when no row is `[+]`
+   and the closing review never started (0 iterations); otherwise record
+   `waived by owner`.
+
+   Dispose of a milestone's family with it. Never retire a parent ahead of a
+   required amendment's acceptance: an unfinished required `amend-*` child is
+   cancelled, or superseded by an accepted successor, and retired with or
+   before its parent. A declined rowless `option-*` retires as `cancelled`
+   with Review `not applicable`. For each active milestone that depends on a
+   cancelled or superseded one, propose how the dependency is reconciled:
+   point it at the accepted successor, remove it, or revise its acceptance.
 3. **Relocations.** Move a dated approval or decision section verbatim to the
    knowledge journal when every milestone it governs is retired, or to the
    status file of the active milestone it governs. A section that still
@@ -67,8 +81,10 @@ Sort the items:
 Present one complete approval request. Number every item and give its
 evidence, recommendation, the decision needed, and exact file actions: the
 history records, index rows, and journal entries to create; the active
-sections, rows, and files to remove; each row to change to `[X]`, with its
-reason; and each status preamble to align with its outcome. Show the expected
+sections, rows, and files to remove; each row to change to `[X]`, or to `[-]`
+naming its accepted successor row, with its reason; each child disposition and
+downstream dependency change; and each status preamble to align with its
+outcome. Show the expected
 size change, the counters and grants that are preserved, and what stays.
 
 Owner dispositions need an explicit answer that names their items, for example
@@ -89,7 +105,9 @@ proposal. Then apply only the approved actions:
   owner's reason.
   Never change `[+]`, `[X]`, or `[-]` rows, task text, or counters.
 - Retire each approved milestone through the project's retirement procedure and
-  envelope, with the owner review disposition the approval names. Keep the
+  envelope, with the owner review disposition the approval names, retiring
+  its required `amend-*` children with or before it and applying the approved
+  downstream dependency changes. Keep the
   complete literal specification and status, validate before removing active
   sources, and repair maintained links.
 - Move text verbatim, through the knowledge-journal format, with a link back.
