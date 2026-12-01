@@ -1,3 +1,41 @@
+# memory-bank v2.24.0
+
+## Clean up work that never closes
+
+Retirement only removes a milestone that closes, so stalled, withdrawn and
+unreviewed work stayed in active memory, and active files kept growing. This
+release adds a way to dispose of that work with the owner's decision.
+
+- **Owner review dispositions.** A retired record may say `Review. waived by
+  owner`, or `Review. not run` for cancelled or superseded work with no
+  completed row. A completed record with a waived review also names its
+  `Review waiver`, and it satisfies dependencies like a reviewed one. Only an
+  explicit owner decision creates either value. History corrections cannot
+  supply them, and the API runner and controller cannot record them.
+- **API retirements need a passed review.** A new API run retirement that
+  records any other closing-review result, including a legacy closure, now
+  fails the post-run gate. The one exception is unchanged: a declined option
+  with no rows.
+- **Review counter wording.** `Review iterations` is the milestone's own
+  closing-review counter. Task-level counters stay in the status record, and
+  the fixed ceiling of 10 applies to records the runner or controller creates.
+- **Keep active memory small.** The template adds soft size budgets for
+  project-owned content and a report-only check at each milestone closure for
+  stalled or unreviewed work, leftovers of retired IDs, closed findings and
+  oversized files. Dated approvals belong in the governed milestone's status
+  file, and fixed or obsolete findings leave the register at every closure.
+- **Cleanup mode.** `memory-bank-propose --cleanup` inventories the memory
+  bank, presents one numbered proposal, and applies only the items the owner
+  answers explicitly. It covers amendment and option children and active
+  dependents, never commits, and stops while another session writes the
+  ledger. Upgrade only reports what the checks find.
+
+Existing projects adopt these rules through `memory-bank-upgrade`; installing
+the skills changes no project file. Update the separately installed API runner
+and toolkit before writing the new review values, because older readers reject
+them. The stock `GOAL.md` fingerprint is identical to v2.23.10. The five
+bundled registries record the new package version.
+
 # memory-bank v2.23.10
 
 ## Clarify verification cadence and repair planning
