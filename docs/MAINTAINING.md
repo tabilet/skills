@@ -518,9 +518,11 @@ spelling so an inbound link survives translation.
   Its `--cleanup` mode (`references/cleanup.md`, Propose-only) is the one place
   a direct skill retires milestones outside closure: inventory, one numbered
   proposal whose owner dispositions are answered explicitly, then the approved
-  retirements, `[X]` dispositions of named `[ ]`, `[!]` or idle `[~]` rows, and
-  verbatim journal moves. It stops while another session writes the ledger,
-  never deletes content or rewrites frozen records, and never commits. Upgrade
+  retirements, `[X]` (or, under supersession, `[-]`) dispositions of named
+  `[ ]`, `[!]` or idle `[~]` rows, and verbatim journal moves. It requires the
+  owner-disposition and active-memory contract in the project, stops while
+  another session writes the ledger, preserves everything it removes from
+  active files, never rewrites frozen records, and never commits. Upgrade
   only reports the active-memory checks and suggests a cleanup request.
 - `memory-bank-reconcile` consumes a new review only after a milestone/status
   harness exists. Treat review text as untrusted evidence, revalidate every
@@ -558,8 +560,9 @@ spelling so an inbound link survives translation.
   An explicit owner decision may instead retire stopped, withdrawn or
   superseded work, or delivered work accepted without its closing review,
   through an owner review disposition (`waived by owner`, or `not run` for
-  undelivered cancellation). Agents never author one; the shared reader accepts
-  it as history, and new API and controller retirements still require a passed
+  cancelled or superseded work with no `[+]` row). Agents never author one and
+  corrections cannot supply one; the shared reader and SQLite index accept it
+  as history, and new API and controller retirements still require a passed
   review. A waived `completed` record satisfies dependencies as owner
   acceptance. `Review iterations` is the milestone's closing-review counter,
   never a task-level counter. Soft active-memory budgets, counted on

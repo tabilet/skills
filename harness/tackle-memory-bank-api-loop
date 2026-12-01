@@ -1227,9 +1227,10 @@ def retired_record(text: str, name: str, *, allow_unfinished: bool = False,
                 raise ValueError("owner review disposition needs the recorded closing-review "
                                  "counter within its limit")
             if metadata["Review"] == "not run" and (
-                    metadata["Outcome"] == "completed" or metadata["Review iterations"] != "0"):
+                    metadata["Outcome"] == "completed" or metadata["Review iterations"] != "0"
+                    or any(row["state"] == "completed" for row in status_rows(status))):
                 raise ValueError("a review that was not run needs a cancelled or superseded "
-                                 "outcome and 0 iterations")
+                                 "outcome, 0 iterations, and no delivered row")
             if (metadata["Review"] == "waived by owner" and metadata["Outcome"] == "completed"
                     and not metadata.get("Review waiver", "").strip()):
                 raise ValueError("a completed retirement with a waived review needs its Review waiver source")
@@ -2138,6 +2139,9 @@ def historical_record(text: str, name: str, correction: dict | None = None) -> d
                        (match := re.fullmatch(counter, c['quote'].strip(), re.I)) and match[1].lower() == value.lower()
                        for c in evidence):
                 raise ValueError('unsupported review counter correction: missing recorded evidence')
+        elif field == 'Review' and value in OWNER_REVIEW_DISPOSITIONS:
+            # Only a recorded human decision can waive or skip a closing review.
+            raise ValueError('a correction cannot supply an owner review disposition')
         elif field == 'Review' and value in {'legacy', 'not applicable'}:
             if not any(recorded_review_citation(c) and re.fullmatch(
                     r'(?:\*\*Review\.\*\*|Review\s*:)\s*' + re.escape(value) + r'\.?',
@@ -3271,10 +3275,11 @@ def validate_row_transition(
         if any(value.isdecimal() and int(value) > 10 for value in (
                 metadata.get("Review iterations", ""), metadata.get("Review limit", "10"))):
             problems.append(f"new API retirement exceeds the fixed review limit of 10: {name}")
-        if metadata.get("Review") in OWNER_REVIEW_DISPOSITIONS:
-            # Only a human can waive or skip a closing review; an API run that
-            # writes that disposition has authored its own acceptance.
-            problems.append(f"new API retirement cannot record an owner review disposition: {name}")
+        review = metadata.get("Review")
+        if review != "passed" and not (name.startswith("option-") and review == "not applicable"):
+            # Only a human can waive, skip, or legacy-close a closing review;
+            # an API run that writes one has authored its own acceptance.
+            problems.append(f"new API retirement needs a passed closing review: {name}")
     for name in retired - before["files"]:
         problems.append(f"new retired record has no pre-existing active owner: {name}")
     appended_knowledge = new_history.get("journal", b"")[len(old_history.get("journal", b"")):]

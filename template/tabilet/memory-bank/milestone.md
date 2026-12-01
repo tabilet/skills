@@ -1110,8 +1110,8 @@ At the same closure, check the rest of active memory and report what you find:
 
 - an active milestone with no open rows whose closing review has not started,
   or whose rows are all `[X]`;
-- an active milestone whose status file has had no change for 30 days while
-  it still has open rows;
+- an active milestone whose status file has had no change, committed or
+  uncommitted, for 30 days while it still has open rows;
 - a retired ID that still has a specification section, index row, status
   file, or maintained link in active memory;
 - an Open review findings row that is fixed or obsolete;
@@ -1240,11 +1240,12 @@ controller never create one.
   limit fields. A `completed` outcome also needs `**Review waiver.**` naming the
   identifiable human source. For `cancelled` or `superseded`, the
   `**Disposition.**` states the waiver.
-- `**Review.** not run` fits only `cancelled` or `superseded` work whose closing
-  review never started, with `**Review iterations.** 0`.
+- `**Review.** not run` fits only `cancelled` or `superseded` work that has no
+  `[+]` row and whose closing review never started, with
+  `**Review iterations.** 0`. Delivered work needs an explicit waiver instead.
 
 No `[ ]`, `[~]`, or `[!]` row may remain. The owner decision first sets each one
-to `[X]` and keeps its notes, or names its accepted successor. `**Verification.**`
+to `[X]`, or to `[-]` naming its accepted successor, and keeps its notes. `**Verification.**`
 records the checks run for the record itself and claims no review of the
 original change.
 

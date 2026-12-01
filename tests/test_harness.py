@@ -359,14 +359,17 @@ class RetirementTests(unittest.TestCase):
             {**waiver, "Review iterations": "11"},
             {"Review": "not run", "Review iterations": "0"},
             {**cancelled, "Review": "not run", "Review iterations": "2"},
+            # Delivered work needs an explicit waiver, never "not run".
+            {**cancelled, "Review": "not run", "Review iterations": "0"},
             {**cancelled, "Review": "waived", "Review iterations": "0"},
         )
         for fields in rejected:
             with self.subTest(fields=fields), self.assertRaises(ValueError):
                 harness.retired_record(retirement_text(delivered, **fields), "status-M01.md")
 
-    def test_new_api_retirement_cannot_record_an_owner_review_disposition(self) -> None:
+    def test_new_api_retirement_needs_a_passed_closing_review(self) -> None:
         for review, fields in (
+            ("legacy", {"Review iterations": "not recorded", "Legacy closure": "agent says it predates the gate"}),
             ("waived by owner", {"Review iterations": "0", "Review waiver": "agent says owner waived"}),
             ("not run", {"Review iterations": "0", "Outcome": "cancelled",
                          "Disposition": "agent says owner withdrew it"}),
@@ -375,12 +378,12 @@ class RetirementTests(unittest.TestCase):
                 repo = make_repo(pathlib.Path(tmp) / "repo", marker("[~]"))
                 before = harness.row_snapshot(repo)
                 status = repo / "tabilet/memory-bank/status-M01.md"
-                final = marker("[+]") if review == "waived by owner" else marker("[X]")
+                final = marker("[X]") if review == "not run" else marker("[+]")
                 status.write_text(status.read_text().replace(marker("[~]"), final))
                 retire_fixture(repo, Review=review, **fields)
                 problems = harness.validate_row_transition(
                     before, harness.row_snapshot(repo), ("status-M01.md", "Implement feature", 1))
-                self.assertTrue(any("owner review disposition" in p for p in problems), problems)
+                self.assertTrue(any("needs a passed closing review" in p for p in problems), problems)
 
     def test_legacy_closure_records_no_invented_review_count(self) -> None:
         status = f"| Task | {marker('[+]')} | Closed under the earlier procedure |\n"

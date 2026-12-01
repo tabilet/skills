@@ -3323,7 +3323,9 @@ def propose_cleanup_contract():
                 "Owner dispositions need an explicit answer that names their items",
                 "Never infer one from silence", "Change only rows named in the approval",
                 "Never change `[+]`, `[X]`, or `[-]` rows, task text, or counters",
-                "Never delete content, and never rewrite frozen records", "Do not commit")))
+                "Never discard content", "Never rewrite frozen records", "Do not commit",
+                "including owner review dispositions", "Never call a milestone stalled from commit age alone",
+                "or `[-]` naming the accepted successor row")))
     for other in ("init", "goal", "next", "reconcile", "upgrade", "archive"):
         if (skills / f"memory-bank-{other}/references/cleanup.md").exists():
             problems.append(f"cleanup.md belongs only to memory-bank-propose, not {other}")

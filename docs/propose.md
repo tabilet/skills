@@ -108,9 +108,12 @@ Direction. Answer each one explicitly, for example "yes to 1-5, keep 6".
 
 After approval, Propose rechecks the files, then retires the approved
 milestones with their complete records, changes only the named open rows to
-`[X]`, and moves dated decision sections verbatim to the knowledge journal. It
-deletes nothing, keeps counters and grants, and does not commit. Cleanup stops
-while another session is running the active ledger.
+`[X]` (or, when you approved a successor, to `[-]` naming it), and moves dated
+decision sections verbatim to the knowledge journal. Whatever leaves the active
+files is kept in history, the journal or a status record. It keeps counters and
+grants and does not commit. Cleanup stops while another session is running the
+active ledger, and a project that has not adopted these rules is sent to
+[Upgrade](upgrade.md) first.
 
 For a v1.5.0 project, first [migrate the project layout](upgrade.md#migrate-a-v150-project-to-v2).
 Then use [Upgrade](upgrade.md#upgrade-workflow-rules) if the project's

@@ -2,7 +2,7 @@
 name: memory-bank-propose
 description: Turn a requested feature, candidate promotion, future direction change, or memory-bank cleanup into approved planning updates in an initialized memory bank. Use Reconcile for incoming engineering reviews.
 disable-model-invocation: false
-argument-hint: <requested outcome or candidate direction> [--stages | --stage STG-01 | --cleanup] [--environment dangerous|sandbox|least [modifiers]] [--test standard|browserlight|golight|rustlight|tslight|jslight|pythonlight]
+argument-hint: "[<requested outcome or candidate direction>] [--stages | --stage STG-01 | --cleanup] [--environment dangerous|sandbox|least [modifiers]] [--test standard|browserlight|golight|rustlight|tslight|jslight|pythonlight]"
 ---
 
 # Propose A Requested Change

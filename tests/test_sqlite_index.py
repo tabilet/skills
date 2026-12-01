@@ -421,6 +421,19 @@ class IndexTests(unittest.TestCase):
         self.assertFalse(any('retired task retains' in d for d in synced['diagnostics']))
         self.assertEqual(len(ix.readiness(self.c, synced['workspace_id'], self.root)['ready']), 1)
 
+    def test_owner_waived_completion_satisfies_a_dependency(self):
+        self.source.write_text(self.source.read_text().replace('`[ ]`', '`[+]`'))
+        h.retire_fixture(self.root, **{'Review': 'waived by owner', 'Review iterations': '0',
+                                       'Review waiver': 'Owner reply on 2026-12-01'})
+        (self.root/'tabilet/memory-bank/status-M02.md').write_text(
+            '| Item | State | Notes |\n|---|---|---|\n| Next | `[ ]` | |\n')
+        (self.root/'tabilet/memory-bank/milestone.md').write_text(
+            '# Milestones\n\n## M02 - Next\n\n**Dependencies.** M01.\n')
+        synced = self.sync()
+        readiness = ix.readiness(self.c, synced['workspace_id'], self.root)
+        self.assertEqual(len(readiness['ready']), 1, readiness)
+        self.assertEqual(readiness['waiting'], [])
+
     def test_review_tables_index_without_becoming_tasks(self):
         self.source.write_text(self.source.read_text().replace('`[ ]`', '`[+]`') +
             '\n## Milestone review\n\n| Iteration | State | Findings |\n|---|---|---|\n'

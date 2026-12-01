@@ -12,8 +12,10 @@ milestones. A request to plan new work is not a cleanup request.
 ## Preconditions
 
 - The project is initialized, and its `tabilet/memory-bank/milestone.md` has
-  adopted the long-term memory and retirement contract. Otherwise stop and route
-  to `memory-bank-upgrade`; cleanup never adopts that contract as a side effect.
+  adopted the long-term memory and retirement contract, including owner review
+  dispositions and the "Keep active memory small" checks. Otherwise stop and
+  route to `memory-bank-upgrade`; cleanup never adopts that contract as a side
+  effect, and never proposes a disposition the project's own rules do not allow.
 - No other session is writing the active ledger. If a goal or Next run owns it,
   stop and report; that run's owner decides when to pause for cleanup. A `[~]`
   row held by a running session is never touched.
@@ -25,12 +27,16 @@ milestones. A request to plan new work is not a cleanup request.
 
 Apply the project's active-memory checks and record evidence for each item:
 file and section sizes against the soft budgets; each active milestone's row
-states, recorded closing-review counter, and last status-file change
-(`git log -1 --format=%cs -- <file>` when Git exists); retired-ID residue;
+states, recorded closing-review counter, and last status-file change; retired-ID residue;
 fixed or obsolete findings rows; sections that record only decisions about
 retired milestones; and dated approval sections. Report existing history
 records that the shared reader rejects; their correction needs its own
 approval under the history-corrections rules and is not part of cleanup.
+
+A status file's last change is its latest commit (`git log -1 --format=%cs --
+<file>`), or today when `git status --porcelain -- <file>` shows uncommitted
+edits, as under a no-commit goal; without Git, use its modification time. Never
+call a milestone stalled from commit age alone.
 
 Sort the items:
 
@@ -44,7 +50,8 @@ Sort the items:
    - cancel its open rows and retire it as `cancelled`, with `not run` when
      its closing review never started or `waived by owner` otherwise;
    - retire delivered work as `completed` with `waived by owner`;
-   - retire it as `superseded` by a named accepted successor; or
+   - retire it as `superseded` by a named accepted successor, whose rows take
+     over its open rows; or
    - convert an unstarted conditional milestone into an unnumbered Candidate
      Direction and retire its ID as `cancelled` with `not run`.
 3. **Relocations.** Move a dated approval or decision section verbatim to the
@@ -77,14 +84,19 @@ inventory still holds. Drift, a new writer, or an ID collision needs a revised
 proposal. Then apply only the approved actions:
 
 - Change only rows named in the approval. `[ ]`, `[!]`, and idle `[~]` rows may
-  become `[X]`; keep their task text and notes and append the owner's reason.
+  become `[X]`, or `[-]` naming the accepted successor row when the approved
+  outcome is `superseded`; keep their task text and notes and append the
+  owner's reason.
   Never change `[+]`, `[X]`, or `[-]` rows, task text, or counters.
 - Retire each approved milestone through the project's retirement procedure and
   envelope, with the owner review disposition the approval names. Keep the
   complete literal specification and status, validate before removing active
   sources, and repair maintained links.
 - Move text verbatim, through the knowledge-journal format, with a link back.
-  Never delete content, and never rewrite frozen records.
+  Never discard content: everything removed from active files is preserved in
+  a retired record, the knowledge journal, a status file, or, for a fixed or
+  obsolete findings row, the fixing task's status record. Never rewrite frozen
+  records.
 - Remove fixed and obsolete findings rows; keep open and deferred rows and the
   last used ID.
 - Refresh `tabilet/memory-bank/suggested.txt` only under the plan-update rules.

@@ -844,7 +844,8 @@ def _readiness(connection, workspace, project_root=None):
         unfinished=any(row['state'] in {'pending','in_progress','blocked'} for row in target_rows)
         unsafe_terminal=any(row['state'] in {'cancelled','historical'} for row in target_rows)
         accepted = (target['lifecycle'] == 'retired' and target.get('outcome') == 'completed'
-                    and target.get('review') in {'passed', 'legacy'} and bool(target_rows) and not unfinished)
+                    and target.get('review') in {'passed', 'legacy', 'waived by owner'}
+                    and bool(target_rows) and not unfinished)
         if not accepted:
             milestone_waiting.setdefault(source_id,[]).append(target_id)
             if (not target_rows or unsafe_terminal or target['lifecycle'] == 'retired'

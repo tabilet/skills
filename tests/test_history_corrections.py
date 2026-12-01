@@ -342,6 +342,17 @@ class HistoryCorrectionsTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'unsupported'):
                     core.historical_record(text, 'status-M01.md', correction)
 
+    def test_correction_cannot_supply_an_owner_review_disposition(self):
+        text = self.text.replace('**Review.** passed\n', '')
+        quote = '| Task | `[+]` | verified |'
+        line = next(n for n, actual in enumerate(text.splitlines(), 1) if actual == quote)
+        for value in sorted(core.OWNER_REVIEW_DISPOSITIONS):
+            with self.subTest(value=value):
+                correction = entry(text, [dict(kind='supply-metadata', field='Review', value=value,
+                    evidence=[dict(start_line=line, end_line=line, quote=quote)])])
+                with self.assertRaisesRegex(ValueError, 'cannot supply an owner review disposition'):
+                    core.historical_record(text, 'status-M01.md', correction)
+
     def test_recorded_legacy_review_counter_remains_supported(self):
         text = self.text.replace('**Review.** passed', '**Review.** legacy\n**Legacy closure.** Predates the gate')
         text = text.replace('**Review iterations.** 2\n', '').replace(
