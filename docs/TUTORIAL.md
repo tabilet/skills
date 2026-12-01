@@ -97,7 +97,7 @@ The v1.5.0 release has seven commands:
 | `memory-bank-archive` | Before init when a large existing package needs a frozen, commit-anchored context map. New projects skip it. |
 | `memory-bank-init` | Once per project, on the way in. |
 | `memory-bank-upgrade` | After a skill update, to review and adopt new rules in an existing project. |
-| `memory-bank-propose` | When an initialized project needs a feature or candidate promotion. It proposes planning changes for approval. |
+| `memory-bank-propose` | When an initialized project needs a feature or candidate promotion, or its memory bank needs a [cleanup](#cleaning-up-work-that-never-closed). It proposes changes for approval. |
 | `memory-bank-reconcile` | Whenever a new review arrives after initialization. Validate it and update the plan without implementing it. |
 | `memory-bank-next` | Execute or resume one row, then verify and commit under the governing policy. |
 | `memory-bank-goal` | Several milestones in a defined order. |
@@ -709,7 +709,10 @@ qualifies. Open work, blockers, or missing closure evidence prevent retirement.
 Existing projects adopt these conventions explicitly; updating a skill does
 not migrate their files, and cleanup of older closed work needs a separate
 request. Work that closed before the review gate existed can retire as a legacy
-closure, which says the review count was not recorded instead of inventing one. All retirement writes follow the governing commit policy.
+closure, which says the review count was not recorded instead of inventing one.
+Stalled or unreviewed work needs your decision, covered in
+[cleaning up work that never closed](#cleaning-up-work-that-never-closed).
+All retirement writes follow the governing commit policy.
 
 ### Example: a milestone closes and a lesson survives
 
@@ -756,6 +759,37 @@ disposition checked, not be assumed to satisfy a completed dependency.
 This keeps accumulated history out of routine startup reads. It is not a hard
 size cap: active work and genuinely applicable learning can still grow. See the
 [full lifecycle](../README.md#keep-long-term-memory-without-growing-the-active-plan).
+
+### Cleaning up work that never closed
+
+Retirement only fires when a milestone closes. Suppose that, weeks later,
+`M03` was withdrawn before any work started, and `M04` has delivered all its
+rows but nobody ran its closing review. Both stay active, and each closure's
+report lists them, along with any files over their soft size budgets. Ask for
+a cleanup (`$memory-bank:memory-bank-propose --cleanup` in Codex):
+
+```text
+/memory-bank:memory-bank-propose --cleanup
+```
+
+Propose changes nothing yet. It presents one numbered proposal with evidence,
+for example:
+
+1. `M03` — cancel its open rows and retire it as `cancelled`. No row was
+   completed and no review started, so the record says `not run`.
+2. `M04` — retire it as `completed` with its closing review waived, or keep it
+   active and run the review.
+3. Move a dated approval note that now concerns only retired work to
+   `tabilet/docs/history/knowledge.md`, word for word.
+
+You answer each item, such as "yes to 1 and 3, keep 2". Only the answers you
+give are applied: Propose rechecks the files, retires the approved milestones
+with their complete records, and keeps whatever leaves the active files in
+history, the knowledge journal, or a status record. It never waives a review on
+its own, rewrites frozen records, or commits. If a retired
+milestone has dependents or amendment files, the proposal says how each is
+handled. A project on older workflow rules is sent to
+`memory-bank-upgrade` first.
 
 ### Keeping the active plan useful
 

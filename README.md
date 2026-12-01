@@ -27,7 +27,7 @@ Read the [published guides](https://tabilet.github.io/skills/) in English or Sim
     - 3.2 [Set up an existing project](#32-set-up-an-existing-project) ([Archive a large package](#archive-a-large-existing-package))
     - 3.3 [Stage planning](#33-stage-planning)
 4. [Planning and review workflows](#chapter-4-planning-and-review-workflows)
-    - 4.1 [Propose a requested change](#41-propose-a-requested-change)
+    - 4.1 [Propose a requested change](#41-propose-a-requested-change) ([Clean up the memory bank](#clean-up-the-memory-bank))
     - 4.2 [Reconcile a new review](#42-reconcile-a-new-review)
 5. [Use the memory bank](#chapter-5-use-the-memory-bank)
     - 5.1 [Status ID lanes](#51-status-id-lanes)
@@ -580,13 +580,39 @@ applies. The [Init guide](docs/init.md) describes the staging question and outpu
 ### 4.1 Propose A Requested Change
 
 Use `memory-bank-propose` for a feature, candidate promotion, stage, or change
-of direction in an initialized project. It inspects current evidence and presents
-one complete plan and file actions for approval; implementation is separate.
+of direction in an initialized project, or to [clean up the memory
+bank](#clean-up-the-memory-bank). It inspects current evidence and presents one
+complete plan and file actions for approval; implementation is separate.
 
 Planning skills accept environment and testing profiles. Presets propose policies;
 they do not grant authority. Explicit project policies, verification requirements,
 and approvals still apply. See the [Propose guide](docs/propose.md),
 [authorization guide](docs/authorizations.md), and [Init guide](docs/init.md).
+
+<a id="clean-up-the-memory-bank"></a>
+#### 4.1.1 Clean Up The Memory Bank
+
+Retirement removes a milestone only after it closes. Work that stalls, is
+withdrawn, or is delivered without its closing review stays active, and notes
+keep accumulating. When this happens, ask Propose for a cleanup:
+
+```text
+/memory-bank:memory-bank-propose --cleanup   # Claude Code plugin
+$memory-bank:memory-bank-propose --cleanup   # Codex plugin
+/memory-bank-propose --cleanup               # DSH or plain-file install
+```
+
+Propose inventories the memory bank without changing it, then presents one
+numbered proposal. For each stalled, withdrawn, or unreviewed milestone you
+choose an outcome: keep it, cancel it, retire delivered work with its closing
+review waived, or supersede it with a named successor. Answer each item
+explicitly, for example "yes to 1-5, keep 6"; Propose never infers a waiver or
+cancellation. After approval it retires the approved milestones with complete
+records, moves dated decision notes to the knowledge journal, and keeps
+anything removed from active files. It does not implement or commit, and it
+stops while another session is running the ledger. A project on older rules is
+sent to [Upgrade](#upgrade-an-existing-project) first, which only reports what
+the cleanup checks find. See the [Propose guide](docs/propose.md#clean-up-the-memory-bank).
 
 <a id="reconcile-a-new-review"></a>
 
@@ -714,6 +740,16 @@ reconciliation, the project's adopted procedure can retire its specification and
 status to frozen records in `tabilet/docs/history/`. Terminal task markers alone
 do not establish acceptance; permanent IDs and frozen history are never reused or
 rewritten. Superseded knowledge belongs in the append-only knowledge journal.
+
+An explicit owner decision can also retire work whose closing review will not
+happen: stopped, withdrawn, superseded, or accepted delivered work. The record
+says the review was waived, or, for cancelled or superseded work with no
+completed rows, that it never ran. Only a person can decide this, and the API
+runner and controller never create either.
+A waived `completed` milestone counts as accepted for dependencies. At each
+milestone closure, the rules also report stalled or unreviewed milestones,
+leftovers of retired IDs, and files over their soft size budgets. The report
+changes nothing; act on it with a [cleanup](#clean-up-the-memory-bank).
 
 Retirement is distinct from `memory-bank-archive`, which captures optional frozen
 context baselines. Existing projects must explicitly adopt retirement; installing
@@ -1012,7 +1048,8 @@ same `SKILL.md` bundles, so there is one source per skill:
 - [memory-bank-upgrade](skills/memory-bank-upgrade/SKILL.md) — propose and apply
   approved workflow-rule upgrades while preserving existing project state
 - [memory-bank-propose](skills/memory-bank-propose/SKILL.md) — plan a requested
-  feature, candidate promotion, or future direction change
+  feature, candidate promotion, or future direction change, or run an
+  owner-approved memory-bank cleanup
 - [memory-bank-reconcile](skills/memory-bank-reconcile/SKILL.md) — validate a
   new review against current code and reconcile the approved work plan
 - [memory-bank-next](skills/memory-bank-next/SKILL.md) — tackle one row,
