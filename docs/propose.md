@@ -87,6 +87,31 @@ ordinary feature or candidate promotion.
 Propose ends with a planning handoff and explicit verification gaps. Request
 [Next](next.md) or [Goal](goal.md) separately to implement approved work.
 
+## Clean up the memory bank
+
+Retirement removes a milestone only after it closes. Work that stalls, is
+withdrawn, or is delivered without its closing review stays active, and active
+files keep growing. At each closure the project reports these items and any
+files over its soft size budgets. To act on them, ask for a cleanup:
+
+```text
+/memory-bank-propose --cleanup
+```
+
+Propose inventories the memory bank without changing it, then presents one
+numbered proposal. Settled items, such as leftovers of already retired IDs or
+fixed findings, need no new decision. For each stalled, withdrawn or
+unreviewed milestone, you choose an outcome: keep it, cancel and retire it,
+retire delivered work with its closing review waived, supersede it with a named
+successor, or turn an unstarted conditional milestone back into a Candidate
+Direction. Answer each one explicitly, for example "yes to 1-5, keep 6".
+
+After approval, Propose rechecks the files, then retires the approved
+milestones with their complete records, changes only the named open rows to
+`[X]`, and moves dated decision sections verbatim to the knowledge journal. It
+deletes nothing, keeps counters and grants, and does not commit. Cleanup stops
+while another session is running the active ledger.
+
 For a v1.5.0 project, first [migrate the project layout](upgrade.md#migrate-a-v150-project-to-v2).
 Then use [Upgrade](upgrade.md#upgrade-workflow-rules) if the project's
 instructions have not adopted the requested-change procedure. Installing

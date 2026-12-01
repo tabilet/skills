@@ -1,0 +1,96 @@
+# Cleanup mode
+
+Cleanup turns an owner's request to shrink or tidy the memory bank into one
+approved proposal, then applies only the approved retirements, row
+dispositions, and relocations. It never implements, commits, launches
+execution, or decides an owner disposition by itself.
+
+Use it for `--cleanup`, or for an equally explicit plain-English request to
+clean up the memory bank or dispose of stalled, withdrawn, or unreviewed
+milestones. A request to plan new work is not a cleanup request.
+
+## Preconditions
+
+- The project is initialized, and its `tabilet/memory-bank/milestone.md` has
+  adopted the long-term memory and retirement contract. Otherwise stop and route
+  to `memory-bank-upgrade`; cleanup never adopts that contract as a side effect.
+- No other session is writing the active ledger. If a goal or Next run owns it,
+  stop and report; that run's owner decides when to pause for cleanup. A `[~]`
+  row held by a running session is never touched.
+- Read the project's "Keep active memory small", "Retire a closed milestone",
+  owner review disposition, Open review findings, and knowledge-journal rules
+  before proposing. The project's own rules win over this reference.
+
+## Phase 1 - Inventory (read-only)
+
+Apply the project's active-memory checks and record evidence for each item:
+file and section sizes against the soft budgets; each active milestone's row
+states, recorded closing-review counter, and last status-file change
+(`git log -1 --format=%cs -- <file>` when Git exists); retired-ID residue;
+fixed or obsolete findings rows; sections that record only decisions about
+retired milestones; and dated approval sections. Report existing history
+records that the shared reader rejects; their correction needs its own
+approval under the history-corrections rules and is not part of cleanup.
+
+Sort the items:
+
+1. **Already settled.** Residue of an ID already in history, fixed or obsolete
+   findings rows, and a closed milestone with a passed review that awaits
+   ordinary retirement. These still appear in the proposal, but need no new
+   owner decision.
+2. **Owner disposition needed.** For each stalled, withdrawn, conditional, or
+   unreviewed milestone, recommend one outcome and state the evidence:
+   - keep it active, optionally with a named resumption step;
+   - cancel its open rows and retire it as `cancelled`, with `not run` when
+     its closing review never started or `waived by owner` otherwise;
+   - retire delivered work as `completed` with `waived by owner`;
+   - retire it as `superseded` by a named accepted successor; or
+   - convert an unstarted conditional milestone into an unnumbered Candidate
+     Direction and retire its ID as `cancelled` with `not run`.
+3. **Relocations.** Move a dated approval or decision section verbatim to the
+   knowledge journal when every milestone it governs is retired, or to the
+   status file of the active milestone it governs. A section that still
+   governs active work stays unless the owner chooses to move it.
+4. **Follow-up.** Knowledge files over budget need their own consolidation
+   proposal: current facts stay, superseded wording goes to the journal. Include
+   that work only when the owner asks for it in this cleanup.
+
+## Phase 2 - Propose
+
+Present one complete approval request. Number every item and give its
+evidence, recommendation, the decision needed, and exact file actions: the
+history records, index rows, and journal entries to create; the active
+sections, rows, and files to remove; each row to change to `[X]`, with its
+reason; and each status preamble to align with its outcome. Show the expected
+size change, the counters and grants that are preserved, and what stays.
+
+Owner dispositions need an explicit answer that names their items, for example
+"yes to 1-5, keep 6". Never infer one from silence, from a broader approval, or
+from agent-written status text. Record the approval source (who, when, and
+the reply, including any relaying session) for the records' `Review waiver`
+or `Disposition` fields.
+
+## Phase 3 - Apply
+
+Immediately before writing, re-read every affected file and confirm the
+inventory still holds. Drift, a new writer, or an ID collision needs a revised
+proposal. Then apply only the approved actions:
+
+- Change only rows named in the approval. `[ ]`, `[!]`, and idle `[~]` rows may
+  become `[X]`; keep their task text and notes and append the owner's reason.
+  Never change `[+]`, `[X]`, or `[-]` rows, task text, or counters.
+- Retire each approved milestone through the project's retirement procedure and
+  envelope, with the owner review disposition the approval names. Keep the
+  complete literal specification and status, validate before removing active
+  sources, and repair maintained links.
+- Move text verbatim, through the knowledge-journal format, with a link back.
+  Never delete content, and never rewrite frozen records.
+- Remove fixed and obsolete findings rows; keep open and deferred rows and the
+  last used ID.
+- Refresh `tabilet/memory-bank/suggested.txt` only under the plan-update rules.
+
+Run the project's structural checks: no ID in both active and retired storage,
+every new record and index row agreeing, and links resolving. Report the before
+and after sizes, every retired, cancelled, and moved item, the remaining
+budget overruns, and checks that could not run. Do not commit; the owner or a
+separately authorized workflow does.

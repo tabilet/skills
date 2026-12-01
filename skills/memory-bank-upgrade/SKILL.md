@@ -415,6 +415,11 @@ Verify the resulting diff against the approval and original evidence:
 - applicable structural and project verification passes, with unavailable checks
   reported as incomplete rather than passed.
 
+When the upgraded project has the template's active-memory checks, run them
+read-only and report what they find with a suggested `memory-bank-propose
+--cleanup` request. Upgrade never cancels rows, waives reviews, retires
+milestones, or moves records to act on that report.
+
 Do not implement tasks, commit, tag, push, publish, install personal skills,
 fetch remote reviews, or launch another workflow without separate authorization.
 Report the adopted rules, preserved overrides, exact files changed, verification,

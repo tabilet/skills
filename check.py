@@ -3302,6 +3302,37 @@ def capability_contract():
 
 
 
+@check("propose cleanup mode stays owner-approved and Propose-only")
+def propose_cleanup_contract():
+    problems = []
+    skills = ROOT / "skills"
+    text = (skills / "memory-bank-propose/SKILL.md").read_text()
+    for token in ("--cleanup", "references/cleanup.md",
+                  "retire milestones outside approved cleanup mode"):
+        if token not in text:
+            problems.append(f"memory-bank-propose: missing cleanup routing {token!r}")
+    cleanup = skills / "memory-bank-propose/references/cleanup.md"
+    if not cleanup.is_file():
+        problems.append("memory-bank-propose/references/cleanup.md is missing")
+    else:
+        problems.extend(
+            f"cleanup.md: missing {token!r}" for token in missing_contract_tokens(cleanup.read_text(), (
+                "never implements, commits, launches execution, or decides an owner disposition by itself",
+                "route to `memory-bank-upgrade`", "No other session is writing the active ledger",
+                "## Phase 1 - Inventory (read-only)", "Present one complete approval request",
+                "Owner dispositions need an explicit answer that names their items",
+                "Never infer one from silence", "Change only rows named in the approval",
+                "Never change `[+]`, `[X]`, or `[-]` rows, task text, or counters",
+                "Never delete content, and never rewrite frozen records", "Do not commit")))
+    for other in ("init", "goal", "next", "reconcile", "upgrade", "archive"):
+        if (skills / f"memory-bank-{other}/references/cleanup.md").exists():
+            problems.append(f"cleanup.md belongs only to memory-bank-propose, not {other}")
+    upgrade = (skills / "memory-bank-upgrade/SKILL.md").read_text()
+    if "Upgrade never cancels rows, waives reviews, retires milestones, or moves records" not in " ".join(upgrade.split()):
+        problems.append("memory-bank-upgrade must only report cleanup findings")
+    return problems
+
+
 @check("propose shares focused references and preserves planning boundaries")
 def propose_contract():
     problems = []
