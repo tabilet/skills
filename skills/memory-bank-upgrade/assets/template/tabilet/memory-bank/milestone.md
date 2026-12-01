@@ -374,9 +374,9 @@ Last used ID: none
 - Horizon closure (the last active milestone of the current stage, or of the
   project without stages) requires every row fixed, obsolete or deferred.
   Before then, give every unowned open P2 a corrective row under the
-  corrective planning policy. After closure, remove fixed and obsolete rows
-  (lineage stays in the fixing task's status record); keep deferred rows and
-  the last used ID.
+  corrective planning policy. At every milestone closure, not only horizon
+  closure, remove fixed and obsolete rows (lineage stays in the fixing task's
+  status record); keep open and deferred rows and the last used ID.
 
 ## Candidate Directions
 
@@ -1084,6 +1084,45 @@ Consolidation is ordinary project maintenance. A separate context snapshot is
 optional and never a prerequisite for retirement; the archive skill's clean
 baseline rule must not force commits or interrupt a no-commit goal.
 
+### Keep active memory small
+
+Retirement removes finished milestones; it does not stop active files from
+growing with run notes and dated decisions, or remove work that never closes.
+At each milestone closure, measure the project-owned content below against
+these soft budgets. They prompt a consolidation proposal and never block work;
+the owner may set other values in this section. Stock procedure sections of
+this file are not counted, and `AGENTS.md` keeps its own limit.
+
+| Active content | Soft budget |
+|---|---|
+| One milestone specification section | 16 KiB |
+| One status, amendment, or option file | 48 KiB |
+| The Candidate Directions section | 16 KiB |
+| Each of `product.md`, `architecture.md`, `tech-stack.md`, `lessons.md` | 32 KiB |
+
+Record a dated approval, owner decision, or run narrative in the status file
+of the milestone it governs, so that it retires with that milestone; record
+one that spans several milestones in the first of them and link it from the
+others. Change this file only to state the resulting current plan, never as a
+dated approval section.
+
+At the same closure, check the rest of active memory and report what you find:
+
+- an active milestone with no open rows whose closing review has not started,
+  or whose rows are all `[X]`;
+- an active milestone whose status file has had no change for 30 days while
+  it still has open rows;
+- a retired ID that still has a specification section, index row, status
+  file, or maintained link in active memory;
+- an Open review findings row that is fixed or obsolete;
+- a section of this file that records only decisions about retired milestones.
+
+Report only. Stalled, withdrawn, and unreviewed work needs an owner
+disposition, such as resuming, cancelling, or waiving its review, through one
+approved cleanup proposal (`memory-bank-propose` cleanup mode where
+installed). Never cancel rows, waive a review, or move another milestone's
+records on your own initiative.
+
 ### Retire a closed milestone
 
 1. Require a passed review within the persisted approved review limit, recorded
@@ -1117,6 +1156,8 @@ baseline rule must not force commits or interrupt a no-commit goal.
    Keep one link from this file to `../docs/history/index.md`. Repair maintained
    incoming links and remaining dependencies. Never rewrite frozen snapshots;
    resolve their old paths through the record's original-path metadata.
+   After removal, confirm that no specification heading, active index row,
+   status file, or maintained link for the retired ID remains in active memory.
 5. Refresh an existing disposable goal suggestion to contain only remaining
    active work, or remove it when empty. Do not create one without a compatible
    goal protocol. The resolved goal in the conversation remains authoritative

@@ -555,7 +555,11 @@ spelling so an inbound link survives translation.
   it as history, and new API and controller retirements still require a passed
   review. A waived `completed` record satisfies dependencies as owner
   acceptance. `Review iterations` is the milestone's closing-review counter,
-  never a task-level counter.
+  never a task-level counter. Soft active-memory budgets, counted on
+  project-owned content only, and a report-only closure check prompt an
+  owner-approved cleanup; they never block work or cancel rows. Dated approvals
+  live in the governed milestone's status file, and fixed or obsolete findings
+  leave the register at every milestone closure.
 - Across the active status ledger, zero or one general row may be `[~]`. Resume
   it before selecting another row. Before invoking an operational launcher, its
   exact authorized operation row must already be `[~]`; the marker records the
