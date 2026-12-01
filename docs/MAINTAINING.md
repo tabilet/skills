@@ -548,6 +548,14 @@ spelling so an inbound link survives translation.
   by permanent ID without retrying history or treating cancellation as success.
   Existing projects require explicit adoption, not an automatic bulk migration.
   Retirement respects every commit policy and never requires an archive run.
+  An explicit owner decision may instead retire stopped, withdrawn or
+  superseded work, or delivered work accepted without its closing review,
+  through an owner review disposition (`waived by owner`, or `not run` for
+  undelivered cancellation). Agents never author one; the shared reader accepts
+  it as history, and new API and controller retirements still require a passed
+  review. A waived `completed` record satisfies dependencies as owner
+  acceptance. `Review iterations` is the milestone's closing-review counter,
+  never a task-level counter.
 - Across the active status ledger, zero or one general row may be `[~]`. Resume
   it before selecting another row. Before invoking an operational launcher, its
   exact authorized operation row must already be `[~]`; the marker records the

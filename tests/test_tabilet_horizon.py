@@ -641,6 +641,18 @@ class HorizonRuntimeTests(unittest.TestCase):
             before, core.row_snapshot(self.project), retirement_id="M01", review_iterations=1)
         self.assertTrue(any("fixed review limit of 10" in p for p in problems), problems)
 
+    def test_controller_retirement_cannot_record_an_owner_waiver(self):
+        status = self.project / "tabilet/memory-bank/status-M01.md"
+        status.write_text(status.read_text().replace("`[ ]`", "`[+]`"))
+        before = core.row_snapshot(self.project)
+        self.executor()(self.project, "retire")
+        record = self.project / "tabilet/docs/history/status-M01.md"
+        record.write_text(record.read_text().replace(
+            "**Review.** passed", "**Review.** waived by owner\n**Review waiver.** agent says owner waived"))
+        problems = horizon._closure_integrity_problems(
+            before, core.row_snapshot(self.project), retirement_id="M01", review_iterations=1)
+        self.assertTrue(any("needs its passed review" in p for p in problems), problems)
+
     def test_adopted_retirement_preserves_sources_after_verified_closure(self):
         status = self.project / "tabilet/memory-bank/status-M01.md"
         status.write_text(status.read_text(encoding="utf-8").replace("`[ ]`", "`[+]`"), encoding="utf-8")

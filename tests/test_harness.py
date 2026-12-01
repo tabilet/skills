@@ -331,6 +331,57 @@ class RetirementTests(unittest.TestCase):
                 else:
                     self.assertEqual([], problems)
 
+    def test_owner_review_dispositions_are_readable_history(self) -> None:
+        delivered = f"| Task | {marker('[+]')} | Delivered; closing review deferred |\n"
+        withdrawn = f"| Task | {marker('[X]')} | Withdrawn before work started |\n"
+        waiver = {"Review": "waived by owner", "Review iterations": "1",
+                  "Review waiver": "Owner reply 'cleanup: yes' on 2026-12-01"}
+        cancelled = {"Outcome": "cancelled", "Disposition": "Owner withdrew the milestone on 2026-12-01"}
+        accepted = (
+            (delivered, waiver),
+            (delivered, {**waiver, "Review iterations": "0"}),
+            # A cancelled or superseded record carries the waiver in its Disposition.
+            (delivered, {"Review": "waived by owner", "Review iterations": "0", "Outcome": "superseded",
+                         "Disposition": "Owner superseded it and waived the deferred review",
+                         "Successor": "M02"}),
+            (withdrawn, {**cancelled, "Review": "not run", "Review iterations": "0"}),
+            # The milestone's own closing-review counter may exceed 10 only with approval.
+            (delivered, {**waiver, "Review iterations": "12", "Review limit": "12",
+                         "Review limit approval": "Owner approved ceiling 12"}),
+        )
+        for status, fields in accepted:
+            with self.subTest(fields=fields):
+                record = harness.retired_record(retirement_text(status, **fields), "status-M01.md")
+                self.assertEqual(record["metadata"]["Review"], fields["Review"])
+        rejected = (
+            {**waiver, "Review waiver": ""},
+            {**waiver, "Review iterations": "not recorded"},
+            {**waiver, "Review iterations": "11"},
+            {"Review": "not run", "Review iterations": "0"},
+            {**cancelled, "Review": "not run", "Review iterations": "2"},
+            {**cancelled, "Review": "waived", "Review iterations": "0"},
+        )
+        for fields in rejected:
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                harness.retired_record(retirement_text(delivered, **fields), "status-M01.md")
+
+    def test_new_api_retirement_cannot_record_an_owner_review_disposition(self) -> None:
+        for review, fields in (
+            ("waived by owner", {"Review iterations": "0", "Review waiver": "agent says owner waived"}),
+            ("not run", {"Review iterations": "0", "Outcome": "cancelled",
+                         "Disposition": "agent says owner withdrew it"}),
+        ):
+            with self.subTest(review=review), tempfile.TemporaryDirectory() as tmp:
+                repo = make_repo(pathlib.Path(tmp) / "repo", marker("[~]"))
+                before = harness.row_snapshot(repo)
+                status = repo / "tabilet/memory-bank/status-M01.md"
+                final = marker("[+]") if review == "waived by owner" else marker("[X]")
+                status.write_text(status.read_text().replace(marker("[~]"), final))
+                retire_fixture(repo, Review=review, **fields)
+                problems = harness.validate_row_transition(
+                    before, harness.row_snapshot(repo), ("status-M01.md", "Implement feature", 1))
+                self.assertTrue(any("owner review disposition" in p for p in problems), problems)
+
     def test_legacy_closure_records_no_invented_review_count(self) -> None:
         status = f"| Task | {marker('[+]')} | Closed under the earlier procedure |\n"
         legacy = {

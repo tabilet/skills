@@ -1595,6 +1595,10 @@ def _closure_integrity_problems(
                 problems.append(f"new controller retirement exceeds its fixed review limit of 10: {expected_name}")
             if metadata.get("Outcome") != "completed":
                 problems.append(f"retirement outcome is not completed: {expected_name}")
+            if metadata.get("Review") != "passed":
+                # Owner waivers are human history; the controller's own closure
+                # always rests on the review it just verified.
+                problems.append(f"controller retirement needs its passed review: {expected_name}")
             if review_iterations is None or metadata.get("Review iterations") != str(review_iterations):
                 problems.append(f"retirement review count does not match the verified closure: {expected_name}")
         removed_active = before.get("active", set()) - after.get("active", set())

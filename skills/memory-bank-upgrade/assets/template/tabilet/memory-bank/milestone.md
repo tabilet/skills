@@ -1090,7 +1090,11 @@ baseline rule must not force commits or interrupt a no-commit goal.
    verification, consolidated knowledge, and reconciled downstream work. No
    `[ ]`, `[~]`, or `[!]` row may remain. Every `[-]` row names its accepted
    successor. A cancelled or superseded milestone also needs an authorized
-   disposition; it must not be described as delivered acceptance.
+   disposition; it must not be described as delivered acceptance. An explicit
+   human owner decision may replace the passed review with an owner review
+   disposition (below); an agent never authors one. Before freezing a cancelled
+   or superseded milestone, make any status or state line in its status
+   preamble agree with that outcome.
 2. Create `tabilet/docs/history/status-<LANE><NN>.md` using the envelope below. Keep the
    full final specification and status document in separate literal markdown
    fences, including all task text, notes, acceptance, and review evidence.
@@ -1130,10 +1134,13 @@ For a non-default limit, add `**Review limit.** <positive integer>`. A limit
 above 10 also requires `**Review limit approval.** <identifiable human approval
 source and approved ceiling>`. Omission means 10 for existing records; never
 rewrite frozen history to add these fields. These fields preserve evidence,
-not execution authority. The recorded iteration count must not exceed the limit.
-Python API runs may read pre-existing extended history, but newly retired records
-must retain the API ceiling of 10; record-authored approval prose cannot raise it.
-The controller pauses cleanly on active interactive checkpoints above its supported
+not execution authority. `Review iterations` is the milestone's own
+closing-review counter; task-level review counters stay in the literal status
+record and are not copied into it. The recorded iteration count must not exceed
+the limit. An interactive retirement may record a human-approved limit above 10.
+Records created by Python API runs or the optional controller keep the fixed
+ceiling of 10 and a passed review; record-authored approval prose cannot raise
+it, and they may read pre-existing extended history. The controller pauses cleanly on active interactive checkpoints above its supported
 ceiling without dispatching a provider or resetting their counters.
 
 `````markdown
@@ -1180,6 +1187,26 @@ evidence commit and does not claim a re-review of the original change. Never use
 a legacy closure for a milestone that closed after the gate was adopted, or to
 skip a review that the current procedure requires.
 
+An owner review disposition retires a milestone whose closing review will not
+pass, because the human owner has stopped, withdrawn or superseded it, or has
+accepted its delivered work without that review. It needs an explicit owner
+decision naming the milestone, given in the conversation or a cleanup proposal;
+agent-written status text never supplies one. The API runner and the optional
+controller never create one.
+
+- `**Review.** waived by owner` fits any outcome. `**Review iterations.**` is
+  the closing-review counter as recorded, which may be `0`, within the usual
+  limit fields. A `completed` outcome also needs `**Review waiver.**` naming the
+  identifiable human source. For `cancelled` or `superseded`, the
+  `**Disposition.**` states the waiver.
+- `**Review.** not run` fits only `cancelled` or `superseded` work whose closing
+  review never started, with `**Review iterations.** 0`.
+
+No `[ ]`, `[~]`, or `[!]` row may remain. The owner decision first sets each one
+to `[X]` and keeps its notes, or names its accepted successor. `**Verification.**`
+records the checks run for the record itself and claims no review of the
+original change.
+
 A status file that holds several milestones under one ID, such as `M1` to `M5`
 in `status-M01.md`, is not retired as one record. The envelope takes exactly one
 specification section named by the record's ID, so stop and report the combined
@@ -1216,7 +1243,8 @@ acceptance. Do not infer historical facts or expand the search into unrelated
 milestones.
 
 A completed retired milestone may satisfy a dependency when its recorded
-acceptance matches the required outcome. Cancelled and superseded outcomes do
+acceptance matches the required outcome; an owner-waived closing review with its
+`Review waiver` counts as owner acceptance. Cancelled and superseded outcomes do
 not automatically satisfy completion dependencies: follow the recorded
 disposition and accepted successor, and revalidate current implementation.
 

@@ -292,6 +292,10 @@ declaration, explicit anchor or matching heading.
 Explicit status/outcome conflicts and ambiguous same-iteration review results
 remain blockers. A recorded legacy `not recorded` counter and a rowless
 withdrawal's recorded zero counter remain supported without inventing a pass.
+An owner review disposition (`waived by owner` or `not run`, defined in the
+template's retirement contract) is strict envelope history recorded from an
+explicit owner decision. A correction cannot supply one, and new API or
+controller retirements cannot record one.
 
 Evidence normally names `start_line`, `end_line` (one-based, inclusive) and an
 exact `quote` from the hash-bound frozen record. External index or specification
