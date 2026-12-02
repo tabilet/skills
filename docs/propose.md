@@ -139,3 +139,34 @@ For a v1.5.0 project, first [migrate the project layout](upgrade.md#migrate-a-v1
 Then use [Upgrade](upgrade.md#upgrade-workflow-rules) if the project's
 instructions have not adopted the requested-change procedure. Installing
 Propose does not change existing project records.
+
+### Consolidate a current-fact file {#consolidate-current-facts}
+
+For example, request `/memory-bank-propose --cleanup consolidate architecture.md`.
+Propose shows each heading's direct bytes and total including subsections,
+the facts and links to preserve, and a soft byte
+target. Choose sections together or approve one outline for the whole file.
+For either scope an independent reviewer checks every batch, including
+the last, for lost constraints, lessons and broken links before work advances.
+A closure report shows opening bytes, closing bytes, signed change and budget
+for each current-fact file. Shared intervals and unknown baselines are labelled.
+Over-budget files prompt a proposal and work can continue.
+
+By default superseded text goes verbatim into one journal. With explicit
+adoption, new entries may cite an exact excerpt at a commit verified reachable
+from an owner-accepted remote branch or tag. The excerpt hash checks recovered
+bytes. Recovery depends on retaining the Git history. Unverifiable and
+local-only excerpts stay verbatim. Separately, new entries may roll over by
+byte size, optionally grouped by stage or year. Earlier entries and anchors
+stay at their original locations, and `knowledge.md` links to the segments.
+
+Cleanup warns when the root journal reaches 3 MiB (75% of the stock index's
+4 MiB per-file limit). Upgrade can adopt forward-only segments while the root
+still has room for links. Set rollover below 4 MiB. An entry larger than
+rollover can occupy its own part up to the reader limit. If it exceeds that
+limit, keep the source and revise the proposal. Rotation cannot shrink an
+already oversized root.
+
+If you use the audit toolkit, reinstall it and the API runner together when
+upgrading to v2.25.0, including for single-file journals. The toolkit rejects
+a runner with a different parser interface.

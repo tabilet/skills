@@ -101,6 +101,8 @@ milestone review and closure state before selecting new work. Resume an
 interrupted review or closure without selecting another row; terminal task
 markers alone do not prove milestone acceptance. When no closure is incomplete,
 select the next dependency-ready `[ ]` row and mark it `[~]` before implementation.
+When the project uses the current-fact growth report, capture opening bytes at
+the first row and reuse them on resume. Record the advisory result at closure.
 
 For substantial discoveries, follow the milestone-family contract in
 `tabilet/memory-bank/milestone.md`. Required `amend-` children defer parent
@@ -506,7 +508,8 @@ def _git_local_raw(
     cwd: pathlib.Path,
     timeout: int = 30,
     input_text: str | None = None,
-) -> subprocess.CompletedProcess[str]:
+    *, binary: bool = False,
+) -> subprocess.CompletedProcess:
     executable = shutil.which("git")
     if not executable:
         raise OSError("Git executable not found")
@@ -539,14 +542,23 @@ def _git_local_raw(
         command,
         cwd=str(cwd),
         input=input_text,
-        text=True,
-        encoding="utf-8",
-        errors="surrogateescape",
+        text=not binary,
+        encoding=None if binary else "utf-8",
+        errors=None if binary else "surrogateescape",
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         timeout=timeout,
         env=_git_environment(),
     )
+
+
+def git_blob_bytes(repo: pathlib.Path, object_id: str) -> bytes:
+    """Read an exact blob without checkout filters or text-mode newline conversion."""
+    if not re.fullmatch(r"(?:[0-9a-f]{40}|[0-9a-f]{64})", object_id):
+        raise ValueError("expected a full Git object ID")
+    result = _git_local_raw(["cat-file", "blob", object_id], repo, binary=True)
+    result.check_returncode()
+    return result.stdout
 
 
 def _git_index_paths(
@@ -977,7 +989,7 @@ MARKER_LIKE = re.compile(r"\[(?:\s+|\s*[+~!Xx?-]\s*)\]")
 # Bump when the row dictionaries or the helpers below change in a way the
 # separately installed toolkit modules rely on. `tabilet_index` declares the
 # value it expects and the toolkit check refuses a runner that differs.
-PARSER_INTERFACE = 2
+PARSER_INTERFACE = 3
 
 
 def _plain_header(cell: str) -> str:
@@ -3064,6 +3076,55 @@ def historical_index_cells(cells: list[str]) -> list[str]:
 HISTORY_WARNINGS_SHOWN = 10
 
 
+JOURNAL_SEGMENT = re.compile(r'(?:(?:STG-[0-9]{2,}|[0-9]{4})-)?part-[1-9][0-9]*\.md')
+
+
+def journal_segment_files(history: pathlib.Path):
+    directory = history / 'knowledge'
+    # An unrelated link in an older project declares nothing. A declared
+    # segment under a symlink is missing from inventory and fails validation.
+    if not directory.is_symlink() and directory.is_dir():
+        for path in sorted(directory.iterdir()):
+            if JOURNAL_SEGMENT.fullmatch(path.name):
+                yield path
+
+
+def journal_directory_problems(root_text: str, names) -> list[str]:
+    """Only the canonical, unfenced directory entries declare segments."""
+    expected = set(names)
+    if not expected and '](knowledge/' not in root_text:
+        return []
+    linked = set()
+    problems = []
+    for _, line in unfenced_lines(root_text):
+        match = re.fullmatch(r'- \[([^\]]+)\]\(knowledge/([^/)]+)\)', line)
+        if match and JOURNAL_SEGMENT.fullmatch(match[2]):
+            name = match[2]
+            if match[1] != name or name in linked:
+                problems.append(f'invalid journal segment link: {name}')
+            linked.add(name)
+    for name in sorted(expected ^ linked):
+        problems.append(f'journal segment and directory disagree: {name}')
+    return problems
+
+
+def read_journal_file(path: pathlib.Path) -> bytes:
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f'expected a regular journal file: {path.name}')
+    fd = os.open(path, os.O_RDONLY | getattr(os, 'O_NOFOLLOW', 0) | getattr(os, 'O_NONBLOCK', 0))
+    with os.fdopen(fd, 'rb') as source:
+        if not stat.S_ISREG(os.fstat(source.fileno()).st_mode):
+            raise ValueError(f'expected a regular journal file: {path.name}')
+        return source.read()
+
+
+def journal_segment_changes(old: dict, new: dict) -> list[str]:
+    segments = new.get('journal_segments', {})
+    return [f'knowledge history was rewritten or removed: {name}'
+            for name, original in old.get('journal_segments', {}).items()
+            if name not in segments or not segments[name].startswith(original)]
+
+
 def history_snapshot(repo: pathlib.Path) -> dict:
     history = repo / "tabilet" / "docs" / "history"
     records, digests, problems, warnings = {}, {}, [], []
@@ -3142,10 +3203,21 @@ def history_snapshot(repo: pathlib.Path) -> dict:
     if records and len(history_links) != 1:
         problems.append("milestone.md must have exactly one history-index link")
     journal_path = history / "knowledge.md"
-    journal = journal_path.read_bytes() if journal_path.is_file() else b""
+    journal, segments = b'', {}
+    try:
+        if any(parent.is_symlink() for parent in (history, history.parent, history.parent.parent)):
+            raise ValueError('symlink history directory rejected')
+        if journal_path.exists() or journal_path.is_symlink():
+            journal = read_journal_file(journal_path)
+        segments = {path.name: read_journal_file(path) for path in journal_segment_files(history)}
+        if segments or b'](knowledge/' in journal:
+            problems.extend(journal_directory_problems(journal.decode('utf-8'), segments))
+    except (OSError, ValueError) as exc:
+        problems.append(f'knowledge journal: {exc}')
     return {
         "records": records, "digests": digests, "entries": entries,
         "journal": journal, "problems": problems, "warnings": warnings, "corrections_sha256": correction_digest,
+        "journal_segments": segments,
         "corrections": corrections,
         "index_compatibility": index_compatibility,
     }
@@ -3266,6 +3338,7 @@ def validate_row_transition(
             problems.append(f"previous history index entry was changed or removed: {name}")
     if not new_history.get("journal", b"").startswith(old_history.get("journal", b"")):
         problems.append("retired knowledge history was rewritten or removed")
+    problems.extend(journal_segment_changes(old_history, new_history))
     retired = set(new_history.get("records", {})) - set(old_history.get("records", {}))
     # A current API run cannot manufacture authority by writing approval prose.
     # Larger interactive ceilings are readable only as pre-existing history.
@@ -3285,7 +3358,10 @@ def validate_row_transition(
             problems.append(f"new API retirement needs a passed closing review: {name}")
     for name in retired - before["files"]:
         problems.append(f"new retired record has no pre-existing active owner: {name}")
-    appended_knowledge = new_history.get("journal", b"")[len(old_history.get("journal", b"")):]
+    appended_knowledge = [new_history.get("journal", b"")[len(old_history.get("journal", b"")):]]
+    for name, data in new_history.get("journal_segments", {}).items():
+        prior = old_history.get("journal_segments", {}).get(name, b"")
+        appended_knowledge.append(data[len(prior):])
     changed_keys = [key for key, state in before['states'].items()
                     if key in after['states'] and after['states'][key] != state]
     selected = changed_keys[0] if len(changed_keys) == 1 else None
@@ -3299,7 +3375,8 @@ def validate_row_transition(
             if (not retained_source(original_spec, retained_spec, child_selected)
                     or retained_spec.strip() != new_history['records'][name]['status'].strip()):
                 problems.append(f"retirement discarded original milestone specification: {name}")
-        elif original_spec.strip() not in retained_spec and original_spec.strip().encode() not in appended_knowledge:
+        elif original_spec.strip() not in retained_spec and not any(
+                original_spec.strip().encode() in part for part in appended_knowledge):
             problems.append(f"retirement discarded original milestone specification: {name}")
     missing_files = before["files"] - after["files"]
     if missing_files:

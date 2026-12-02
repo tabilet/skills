@@ -697,13 +697,60 @@ Generate these retirement rules in `tabilet/memory-bank/milestone.md`:
   active and retired locations; never reuse an ID or reinitialize an all-retired
   project. Read historical records only for relevant dependencies or questions.
   Later corrections use new linked knowledge or remediation records.
-- Before materially replacing/removing facts or lessons, append their original
-  document/heading and literal old wording, reason, evidence, and replacement
-  link (or reason for none) beneath a unique dated heading in
-  `tabilet/docs/history/knowledge.md`. Link the journal from the history index. Merge
-  duplicate lessons and remove obsolete ones after preserving this evidence.
-  This also covers changes outside milestones; ordinary editorial revisions
-  need no journal entry. Git supplies optional intermediate revision history.
+- Before materially replacing or removing facts or lessons, preserve them
+  through the knowledge-journal rules below, including outside milestones.
+  Merge duplicate lessons and keep applicable ones. Routine editorial changes
+  need no entry. Create the journal when needed and link it from the history index.
+  Include these rules in generated projects with literal single-file storage
+  as the default. Record optional settings only when the owner chooses them.
+
+<!-- BEGIN SHARED knowledge-journal-storage -->
+The default journal is one append-only `tabilet/docs/history/knowledge.md`.
+Keep the original excerpt verbatim in a fenced block, with a unique dated
+heading, source path and heading, reason, evidence and replacement link (or
+reason there is none). Append corrections. Preserve earlier entries and anchors.
+
+The owner can adopt each option independently for future entries.
+
+- **Git references for current-fact excerpts.** Record the owner's acceptance
+  that recovery depends on retaining the pushed Git history. Verify the exact
+  raw excerpt at a full commit reachable from a currently advertised branch or
+  tag on an owner-accepted durable remote. Record the credential-free remote
+  identity and ref, full commit, source path, inclusive line span and SHA-256
+  of the excerpt, alongside the usual reason and replacement. Compare the
+  recovered bytes, including line endings, with the text being removed. A hash
+  verifies recovered bytes. A shallow clone or rewritten history may lack the
+  object, and its hash cannot recover the excerpt.
+  Keep the excerpt verbatim if reachability or byte identity cannot be proved
+  within existing authority, including local-only commits or unpublished edits.
+  Limit references to excerpts from `product.md`, `architecture.md`,
+  `tech-stack.md` and `lessons.md`. Use literal records for milestone
+  retirements and verbatim decision relocations.
+- **Journal segments.** Agree a positive rollover size strictly below 4 MiB
+  (4,194,304 bytes), the stock SQLite index's per-file limit. Honor any lower
+  reader limit. Group by size alone or by named stage or UTC entry year with the same size
+  rollover inside each group. Append one directory line to `knowledge.md` per
+  new segment using its basename in the label and target.
+  Under `tabilet/docs/history/knowledge/`, use
+  `part-1.md`, `STG-01-part-1.md` or `2026-part-1.md`, numbering from one per
+  group. Append to its latest part until the next complete entry, including
+  separators, would exceed the size, then start the next number. An entry
+  above rollover gets its own part if the complete bytes fit the reader limit.
+  If an entry exceeds the reader limit, keep the source in place and revise
+  the proposal. Check the projected root size including new directory links
+  against the reader limit before writing. Forward-only rotation preserves the
+  existing root and requires enough space for each new directory entry.
+  Keep existing journal bytes and links in place. Link each new entry at its
+  actual segment and anchor. Confirm installed history readers support segments
+  before adoption. Keep the history index pointing to the root journal.
+
+Directory entry for the first size-only segment
+
+```markdown
+- [part-1.md](knowledge/part-1.md)
+```
+<!-- END SHARED knowledge-journal-storage -->
+
 - Follow the governing commit policy, including no commits under `none`.
   Retirement requires no separate archive invocation or clean baseline.
   Keep the active launch intact between authorized refreshes. At closure,
@@ -722,6 +769,22 @@ residue, settled findings and dated decisions. Use soft budgets of 16 KiB per
 specification or Candidate Directions section, 48 KiB per status or child
 file, and 32 KiB per current-fact file unless the owner sets others. Measure
 project content. Overruns prompt a proposal and never block closure.
+
+Include the following measurement rule in the closure procedure and point
+the status-file opening instructions to it.
+
+<!-- BEGIN SHARED current-fact-growth -->
+Before the first task changes a milestone's files, record opening byte counts
+for `product.md`, `architecture.md`, `tech-stack.md` and `lessons.md` in its
+owning status. Reuse this baseline on resume. At closure, after consolidation,
+report each file's opening and closing bytes, signed change and soft budget.
+Use the project's existing budget and byte-count basis at both ends. A verified
+opening revision is also sufficient if it accounts for uncommitted work.
+Label overlapping writers' interval as shared growth. With an unknown baseline
+report closing bytes and budget and mark the change unknown. For an over-budget
+file, link an existing consolidation proposal or prompt for one. The report
+never blocks closure. Put run notes and dated decisions in the governing status.
+<!-- END SHARED current-fact-growth -->
 
 Include the following preview procedure in the generated retirement rules.
 For delivered work explicitly accepted after a failed review, retain

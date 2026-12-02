@@ -119,6 +119,32 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(ix.search(self.c,w,'feature',kind='task',offset=1)['results'],[])
         self.assertIn('tasks',ix.show(self.c,w,'tabilet/memory-bank/status-M01.md'))
 
+    def test_journal_rollover_is_searchable_and_keeps_legacy_anchors(self):
+        directory = self.root / 'tabilet/docs/history/knowledge'
+        directory.mkdir(parents=True)
+        journal = directory.parent / 'knowledge.md'
+        journal.write_text('# Journal\n\n## Old lesson\nLegacy evidence.\n')
+        workspace = self.sync()['workspace_id']
+        root_path = journal.relative_to(self.root).as_posix()
+        legacy = ix.show(self.c, workspace, root_path)['sections']
+        for number in (1, 2):
+            part = directory / f'2026-part-{number}.md'
+            part.write_text(f'## Lesson\nEvidence for segment {number}.\n')
+            with journal.open('a') as stream:
+                stream.write(f'\n- [{part.name}](knowledge/{part.name})\n')
+            self.sync()
+        current = ix.show(self.c, workspace, root_path)['sections']
+        self.assertEqual([s['anchor'] for s in current], [s['anchor'] for s in legacy])
+        hits = ix.search(self.c, workspace, 'Evidence for segment', kind='knowledge_history')['results']
+        self.assertEqual({r['path'] for r in hits}, {
+            'tabilet/docs/history/knowledge/2026-part-1.md',
+            'tabilet/docs/history/knowledge/2026-part-2.md'})
+        part.write_text('## Rewritten lesson\n')
+        self.assertTrue(any('journal segment rewritten' in msg for msg in self.sync()['diagnostics']))
+        part.unlink()
+        with self.assertRaisesRegex(a.AuditError, 'journal segment and directory disagree'):
+            self.sync()
+
     def test_provisional_stages_are_searchable_without_execution_edges(self):
         baseline=self.sync(); workspace=baseline['workspace_id']
         ready_before=ix.readiness(self.c,workspace,self.root)['ready']

@@ -1065,13 +1065,56 @@ accumulated history from active context, not a fixed number of tokens or files;
 genuinely active work and useful knowledge can still grow.
 
 Before materially superseding or removing knowledge from those documents,
-append the old wording to `tabilet/docs/history/knowledge.md`. Use a unique, descriptive
-dated heading, the original document and heading, retirement reason, supporting
-evidence, and a link to its replacement (or an explicit reason there is none).
-Preserve the old excerpt in a fenced markdown block. This applies outside
-milestones too. Create this journal only when needed, link it from the history
-index, and append corrections rather than rewriting old entries. Routine edits
-need no journal entry; Git, when present, holds intermediate revisions.
+preserve it through the journal below. This applies outside milestones too.
+Create the journal only when needed and link it from the history index.
+Routine edits need no journal entry.
+
+<!-- BEGIN SHARED knowledge-journal-storage -->
+The default journal is one append-only `tabilet/docs/history/knowledge.md`.
+Keep the original excerpt verbatim in a fenced block, with a unique dated
+heading, source path and heading, reason, evidence and replacement link (or
+reason there is none). Append corrections. Preserve earlier entries and anchors.
+
+The owner can adopt each option independently for future entries.
+
+- **Git references for current-fact excerpts.** Record the owner's acceptance
+  that recovery depends on retaining the pushed Git history. Verify the exact
+  raw excerpt at a full commit reachable from a currently advertised branch or
+  tag on an owner-accepted durable remote. Record the credential-free remote
+  identity and ref, full commit, source path, inclusive line span and SHA-256
+  of the excerpt, alongside the usual reason and replacement. Compare the
+  recovered bytes, including line endings, with the text being removed. A hash
+  verifies recovered bytes. A shallow clone or rewritten history may lack the
+  object, and its hash cannot recover the excerpt.
+  Keep the excerpt verbatim if reachability or byte identity cannot be proved
+  within existing authority, including local-only commits or unpublished edits.
+  Limit references to excerpts from `product.md`, `architecture.md`,
+  `tech-stack.md` and `lessons.md`. Use literal records for milestone
+  retirements and verbatim decision relocations.
+- **Journal segments.** Agree a positive rollover size strictly below 4 MiB
+  (4,194,304 bytes), the stock SQLite index's per-file limit. Honor any lower
+  reader limit. Group by size alone or by named stage or UTC entry year with the same size
+  rollover inside each group. Append one directory line to `knowledge.md` per
+  new segment using its basename in the label and target.
+  Under `tabilet/docs/history/knowledge/`, use
+  `part-1.md`, `STG-01-part-1.md` or `2026-part-1.md`, numbering from one per
+  group. Append to its latest part until the next complete entry, including
+  separators, would exceed the size, then start the next number. An entry
+  above rollover gets its own part if the complete bytes fit the reader limit.
+  If an entry exceeds the reader limit, keep the source in place and revise
+  the proposal. Check the projected root size including new directory links
+  against the reader limit before writing. Forward-only rotation preserves the
+  existing root and requires enough space for each new directory entry.
+  Keep existing journal bytes and links in place. Link each new entry at its
+  actual segment and anchor. Confirm installed history readers support segments
+  before adoption. Keep the history index pointing to the root journal.
+
+Directory entry for the first size-only segment
+
+```markdown
+- [part-1.md](knowledge/part-1.md)
+```
+<!-- END SHARED knowledge-journal-storage -->
 
 `AGENTS.md` is not a progress log. Closure and retirement never append accepted,
 retired, or dated paragraphs to it. Change it only when a command, boundary, or
@@ -1099,6 +1142,19 @@ this file are not counted, and `AGENTS.md` keeps its own limit.
 | One status, amendment, or option file | 48 KiB |
 | The Candidate Directions section | 16 KiB |
 | Each of `product.md`, `architecture.md`, `tech-stack.md`, `lessons.md` | 32 KiB |
+
+<!-- BEGIN SHARED current-fact-growth -->
+Before the first task changes a milestone's files, record opening byte counts
+for `product.md`, `architecture.md`, `tech-stack.md` and `lessons.md` in its
+owning status. Reuse this baseline on resume. At closure, after consolidation,
+report each file's opening and closing bytes, signed change and soft budget.
+Use the project's existing budget and byte-count basis at both ends. A verified
+opening revision is also sufficient if it accounts for uncommitted work.
+Label overlapping writers' interval as shared growth. With an unknown baseline
+report closing bytes and budget and mark the change unknown. For an over-budget
+file, link an existing consolidation proposal or prompt for one. The report
+never blocks closure. Put run notes and dated decisions in the governing status.
+<!-- END SHARED current-fact-growth -->
 
 Record a dated approval, owner decision, or run narrative in the status file
 of the milestone it governs, so that it retires with that milestone; record

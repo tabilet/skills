@@ -59,7 +59,10 @@ found by glob and rows are parsed out of markdown tables. Real deployments run
 
 `lessons.md` holds curated applicable learning with evidence, alongside current
 product, architecture, and stack facts. Superseded knowledge is preserved in
-the append-only `tabilet/docs/history/knowledge.md` journal. After review, consolidation,
+the append-only journal rooted at `tabilet/docs/history/knowledge.md`. Projects can
+opt into forward-only segments and recoverable Git references for current facts.
+The runner and controller protect each part, and the Markdown index discovers
+the same parts. After review, consolidation,
 and downstream reconciliation, the closing workflow retires a milestone's full
 specification and status into `tabilet/docs/history/status-<LANE><NN>.md`. The history
 index owns retired IDs; active `milestone.md` retains only active specifications
@@ -522,7 +525,8 @@ spelling so an inbound link survives translation.
   a direct skill retires milestones outside closure: inventory, one numbered
   proposal whose owner dispositions are answered explicitly, then the approved
   retirements, `[X]` (or, under supersession, `[-]`) dispositions of named
-  `[ ]`, `[!]` or idle `[~]` rows, and verbatim journal moves. It requires the
+  `[ ]`, `[!]` or idle `[~]` rows, and verbatim journal moves. An explicit
+  request may also name current-fact files or sections for consolidation. It requires the
   owner-disposition and active-memory contract in the project, stops while
   another session writes the ledger, preserves everything it removes from
   active files, never rewrites frozen records, and never commits. Upgrade
@@ -551,7 +555,11 @@ spelling so an inbound link survives translation.
   `tabilet/memory-bank/context.md`.
 - Keep `tabilet/memory-bank/lessons.md` curated and evidence-linked. Before materially
   superseding knowledge, preserve its old wording, source, reason, and
-  replacement in `tabilet/docs/history/knowledge.md`; do not journal every edit.
+  replacement through the adopted journal format. The default stores verbatim
+  excerpts in `tabilet/docs/history/knowledge.md`. Git-backed excerpts require
+  verified pushed refs and owner acceptance of history retention. Section and
+  whole-file consolidation need independent read-only review of every batch. File growth
+  at closure is advisory.
 - After adoption, retire milestones only after the bounded review gate,
   verification, consolidation, and downstream reconciliation pass. Preserve
   complete specification and status documents in frozen retired records,

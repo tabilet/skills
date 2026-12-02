@@ -25,9 +25,9 @@ TABLES = ('index_documents','index_sections','index_milestones','index_tasks','i
 EXPLORER_TABLES = ('index_milestone_projection','index_task_dependencies')
 DERIVED_TABLES = TABLES + EXPLORER_TABLES
 TOOLKIT_INTERFACE = 4
-# The runner parser contract this module reads (row state_index/headers and
-# status_notes). `check_toolkit` refuses a runner that declares another value.
-PARSER_INTERFACE = 2
+# The index uses the runner's row, status-note and journal parsers.
+# `check_toolkit` refuses a runner that declares another value.
+PARSER_INTERFACE = 3
 INDEX_PROJECTION = 'v13'
 EXTERNAL_DEPENDENCIES_SCHEMA = 'tabilet.index.external-dependencies/v1'
 
@@ -78,6 +78,9 @@ def inventory(root):
         path=root/name
         no_symlinks(root,path)
         if path.exists():found[name]=kind
+    for path in parser().journal_segment_files(root/'tabilet/docs/history'):
+        no_symlinks(root,path)
+        found[path.relative_to(root).as_posix()]='knowledge_history'
     for directory,pattern,validator,kind in (
         ('tabilet/memory-bank','status-*.md',STATUS,'active_status'),
         ('tabilet/docs/history','status-*.md',STATUS,'history_status'),
@@ -470,6 +473,12 @@ def validate_projection(documents, parsed, corrections=None):
     milestones={};diagnostics=[]
     specs={}; milestone_paths={}; family_documents={}
     p=parser()
+    journal_root = 'tabilet/docs/history/knowledge.md'
+    segment_names = [pathlib.PurePosixPath(path).name for path, doc in documents.items()
+                     if doc['kind'] == 'knowledge_history' and path != journal_root]
+    problems = p.journal_directory_problems(documents.get(journal_root, {}).get('text', ''), segment_names)
+    if problems:
+        raise AuditError('; '.join(problems))
     for path,doc in documents.items():
         if doc['kind']=='milestone':
             for section in parsed[path]['index_sections']:
@@ -673,6 +682,11 @@ def sync(connection, project_root, *, rebuild=False, force_literal=False, depend
                     parts[table]=[{k:v for k,v in row.items() if k not in ('workspace_id','path','search_id')} for row in records(connection,f'SELECT * FROM {table} WHERE workspace_id=? AND path=?',(workspace,path))]
                 parsed[path]=parts
             else:parsed[path]=parse_document(path,kind,text,digest,corrections)
+        for path, old in previous.items():
+            if path.startswith('tabilet/docs/history/knowledge/') and old['kind'] == 'knowledge_history':
+                current = documents.get(path)
+                if current is None or not current['text'].startswith(old['text']):
+                    diagnostics.append(f'{path}: journal segment rewritten or removed since indexed observation')
         if mapping is not None:
             diagnostics.extend(apply_external_dependencies(documents,parsed,mapping))
         diagnostics.extend(validate_projection(documents,parsed,corrections))

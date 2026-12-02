@@ -329,6 +329,6 @@ class RunnerToolkitCompatibility(unittest.TestCase):
                 host.check_toolkit()
         self.assertIn('incompatible runner', str(raised.exception))
         index.parser.cache_clear()
-        with mock.patch.object(index, 'PARSER_INTERFACE', 3):
+        with mock.patch.object(index, 'PARSER_INTERFACE', index.PARSER_INTERFACE + 1):
             with self.assertRaises(audit.AuditError):
                 host.check_toolkit()

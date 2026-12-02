@@ -1219,7 +1219,15 @@ MILESTONE_PLANNING_FILES = (
     *SCOPE_PLANNING_REFERENCES,
 )
 
+JOURNAL_RULE_FILES = (
+    "template/tabilet/memory-bank/milestone.md",
+    "skills/memory-bank-init/references/write-contract.md",
+    "skills/memory-bank-upgrade/assets/template/tabilet/memory-bank/milestone.md",
+)
+
 SHARED_PLANNING_BLOCKS = {
+    "knowledge-journal-storage": JOURNAL_RULE_FILES,
+    "current-fact-growth": JOURNAL_RULE_FILES,
     "required-gate-recovery": (
         "GOAL.md",
         "template/tabilet/memory-bank/milestone.md",
@@ -3333,7 +3341,25 @@ def propose_cleanup_contract():
                 "or `[-]` naming the accepted successor row",
                 "record `not run` only when no row is `[+]`",
                 "Never retire a parent ahead of a required amendment's acceptance",
-                "propose how the dependency is reconciled")))
+                "propose how the dependency is reconciled",
+                "One approval covers the outline and batches",
+                "For selected sections and whole files, an independent read-only reviewer",
+                "every batch, including the final batch",
+                "Resolve omissions and recheck that batch before the next one",
+                "If independent review is unavailable, pause consolidation",
+                "75% of the stock index's 4 MiB per-file limit", "segment adoption through Upgrade",
+                "--working-lines FIRST LAST",
+                "Stop once within target")))
+    milestone = contract_text(JOURNAL_RULE_FILES[0])
+    problems.extend(f"milestone.md: missing consolidation contract {token!r}"
+                    for token in missing_contract_tokens(milestone, (
+                        "The default journal is one append-only", "owner-accepted durable remote",
+                        "recovery depends on retaining the pushed Git history",
+                        "Keep the excerpt verbatim if reachability or byte identity cannot be proved",
+                        "Keep existing journal bytes and links in place", "strictly below 4 MiB",
+                        "keep the source in place", "projected root size",
+                        "opening and closing bytes, signed change and soft budget",
+                        "as shared growth", "mark the change unknown", "never blocks closure")))
     for other in ("init", "goal", "next", "reconcile", "upgrade", "archive"):
         if (skills / f"memory-bank-{other}/references/cleanup.md").exists():
             problems.append(f"cleanup.md belongs only to memory-bank-propose, not {other}")

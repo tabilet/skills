@@ -113,7 +113,8 @@ Tool versions, installation notes, CI, and runtime assumptions are maintained in
   Reusable lessons and their evidence -> `lessons.md`; keep applicable learning
   even after its source milestone closes, and merge duplicates. Before materially
   removing or superseding knowledge, preserve its old wording and replacement
-  reference in `tabilet/docs/history/knowledge.md` under the milestone retirement rules.
+  reference through the journal rooted at `tabilet/docs/history/knowledge.md`
+  using the project's adopted milestone retirement rules.
   This also applies outside milestone closure; routine wording edits need no
   journal entry.
 - Keep verified archive files frozen. Later implementation updates current

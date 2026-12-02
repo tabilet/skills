@@ -62,7 +62,7 @@ A partial archive run may be resumed only when `HEAD` still equals its recorded
 baseline and every worktree change is a declared output of that archive run:
 `tabilet/docs/archive-<LANE><NN>.md`, `tabilet/memory-bank/product.md`, or
 `tabilet/memory-bank/architecture.md`, and approved additions to
-`tabilet/docs/history/knowledge.md` and its index link. Stop on any source change or
+`tabilet/docs/history/knowledge.md`, its adopted segments and its index link. Stop on any source change or
 unrelated file.
 
 ### Build the context map
@@ -118,8 +118,8 @@ Present, without writing:
 6. Every file action: create, merge, preserve, or omit.
 
 When refreshing existing summaries, include preservation of materially
-superseded knowledge in the proposal. Keep the previous source/heading, literal
-wording, reason, evidence, and replacement reference in the knowledge history;
+superseded knowledge in the proposal. Preserve the previous source/heading,
+wording, reason, evidence, and replacement under the project’s journal rules;
 this does not authorize retiring or modifying milestone/task records.
 
 An archive successor is justified only by a material change to high-level

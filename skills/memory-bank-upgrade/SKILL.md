@@ -94,6 +94,14 @@ required/optional decisions. An absent table means no additional readers
 declared. Offer an empty table on adoption and never populate it by discovery.
 Installation alone changes neither retirement policy nor approved launch bytes.
 
+Offer the closure byte-growth report and, separately, forward-only journal
+storage options. Default to verbatim entries in one journal. For Git references
+record owner acceptance of the durable remote and history-retention dependency.
+For segments record the chosen grouping, byte limit and evidence that the
+project's installed readers (including its runner and indexer if used) support
+them. Preserve existing journal bytes, links and open milestone baselines.
+A rule merge never consolidates current facts or rotates a journal itself.
+
 ## Propose and obtain approval
 
 Offer the standing corrective-planning and optional approval-email guidance in

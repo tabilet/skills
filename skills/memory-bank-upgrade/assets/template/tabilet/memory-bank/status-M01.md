@@ -26,6 +26,9 @@ selecting another row. An operational launcher additionally requires its exact
 authorized operation row to be `[~]` before invocation; the marker records the
 selected operation but does not grant missing external-mutation authority.
 
+At the first task, capture the four opening file sizes for the
+[closure growth report](milestone.md#keep-active-memory-small). Keep them on resume.
+
 Read this milestone's optional `AUTHORIZATION_REQUIREMENTS` in
 [`milestone.md`](milestone.md#authorization-requirements); do not duplicate its
 declaration here. Check protected actions against the current human-approved

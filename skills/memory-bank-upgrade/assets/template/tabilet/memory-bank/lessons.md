@@ -19,8 +19,8 @@ records. Keep product facts in `product.md`, system contracts in
 `architecture.md`, and commands in `tech-stack.md` rather than repeating them.
 
 Merge duplicates. Before materially replacing or removing an obsolete lesson,
-append its previous wording, source, reason, and replacement reference to
-`tabilet/docs/history/knowledge.md` under the retirement rules in
+preserve its previous wording, source, reason, and replacement through the
+journal rooted at `tabilet/docs/history/knowledge.md` under the retirement rules in
 [milestone.md](milestone.md#long-term-memory-and-retirement). Preserve the
 evidence links when merging lessons. Revalidate historical evidence before
 applying it to current work. Knowledge preservation is triggered by material

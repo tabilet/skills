@@ -148,9 +148,9 @@ architecture as current truth.
 
 When the project has adopted long-term memory, update applicable lessons with
 evidence in `tabilet/memory-bank/lessons.md` under the same proposal. Before materially
-replacing facts or lessons, append the original source/heading and literal old
-wording, reason, evidence, and replacement reference to
-`tabilet/docs/history/knowledge.md`; create its history-index link if needed. Follow the
+replacing facts or lessons, preserve their source, old wording, reason, evidence
+and replacement through the journal rooted at `tabilet/docs/history/knowledge.md`.
+Use verbatim single-file entries by default. Create its history-index link if needed. Follow the
 project's retirement contract for journal entries. This is knowledge evidence,
 not a copied review or finding ledger. Preserve earlier entries unchanged.
 

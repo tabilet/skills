@@ -103,8 +103,9 @@ The agent retains current facts and useful learning in the memory bank, includin
 `tabilet/docs/history/status-<LANE><NN>.md`. It adds the record to the history index and
 removes the active status file, specification, and index row. Before materially
 superseding current knowledge, it preserves the previous wording and its
-provenance and replacement in `tabilet/docs/history/knowledge.md`, even when no
-milestone is closing. Routine wording edits need no journal entry.
+provenance and replacement in the journal rooted at `tabilet/docs/history/knowledge.md`, even when no
+milestone is closing. Adopted segments are indexed and checked for append-only
+changes. New Git references require a verified pushed ref. Routine wording edits need no journal entry.
 
 The runner rejects malformed task markers, empty/unreadable active status files,
 invalid active IDs, and indexed or specified milestones without status records

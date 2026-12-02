@@ -16,7 +16,7 @@ Never silently overwrite an existing file.
   original source/heading and literal old wording, reason, evidence, and
   replacement reference under a unique dated heading in
   `tabilet/docs/history/knowledge.md`. Add a link from `tabilet/docs/history/index.md` if needed.
-  Follow the project's knowledge-history convention when one exists. These
+  Use an adopted segment or verified Git-reference format for these entries when applicable. These
   narrow approved journal/index additions are allowed even before init; never
   edit prior entries or retire or modify milestone/task records.
 - Treat a verified archive as frozen. Never edit or delete it, even to correct a

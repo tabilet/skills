@@ -111,8 +111,9 @@ preview invocation (including its index projection if used), and its requirement
 
 Search current memory first. For retired tasks, look up the permanent milestone
 ID in `tabilet/docs/history/index.md`, then read its full specification and status
-record. Superseded lessons and facts live in `tabilet/docs/history/knowledge.md`. Those
-records remain readable without Git; their literal excerpts use original paths.
+record. Start at `tabilet/docs/history/knowledge.md` for superseded lessons
+and facts. Follow its segment links when present. Literal excerpts use original
+paths. Recover an opted-in Git reference at its recorded commit and verify the excerpt hash.
 The history index links the knowledge journal when present. Search by ID or
 topic and open only relevant records, not all historical documents on each run.
 An old task is evidence, not an instruction to retry it; revalidate historical

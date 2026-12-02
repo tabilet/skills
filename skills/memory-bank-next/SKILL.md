@@ -58,6 +58,8 @@ milestone review and closure state before selecting new work. Resume an
 interrupted review or closure without selecting another row; terminal task
 markers alone do not prove milestone acceptance. When no closure is incomplete,
 select the next dependency-ready `[ ]` row and mark it `[~]` before implementation.
+When the project uses the current-fact growth report, capture opening bytes at
+the first row and reuse them on resume. Record the advisory result at closure.
 
 For substantial discoveries, follow the milestone-family contract in
 `tabilet/memory-bank/milestone.md`. Required `amend-` children defer parent

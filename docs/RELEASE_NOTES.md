@@ -1,3 +1,28 @@
+# memory-bank v2.25.0
+
+## Consolidate current facts and preserve journal history
+
+- **Current-fact consolidation.** Cleanup accepts selected sections or a whole
+  file. The owner approves the scope and byte target. An independent reviewer
+  checks each batch. Projects may opt into Git-backed excerpts and journal
+  segments separately. Cleanup warns at 3 MiB of root journal usage. The stock
+  index accepts up to 4 MiB per file.
+- **Closure size report.** Projects can track the opening and closing sizes of
+  their four current-fact files. An over-budget file prompts a consolidation
+  proposal, and closure can proceed.
+- **Runner and toolkit upgrade.** `PARSER_INTERFACE` changes from 2 to 3.
+  Reinstall the API runner and audit toolkit together if you use the toolkit,
+  even with a single-file journal. The toolkit rejects a mismatched pair.
+- **Journal paths.** The runner rejects a symlinked `knowledge.md` or a
+  symlink in its project-relative history directory path. Declared segments
+  must also resolve through a real directory to regular files.
+- **Controller recovery.** Workflow snapshots now read exact Git blob bytes.
+  Recovery preserves CRLF endings that the former text-mode Git read converted to LF.
+
+Existing projects can adopt the new journal options through `memory-bank-upgrade`.
+Verbatim entries in one journal remain the default. The stock `GOAL.md`
+fingerprint matches v2.24.1.
+
 # memory-bank v2.24.1
 
 ## Preview retirement compatibility and preserve approved launches

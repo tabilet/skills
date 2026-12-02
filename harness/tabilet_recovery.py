@@ -6,6 +6,7 @@ import functools
 import importlib.util
 import pathlib
 import re
+import subprocess
 import tempfile
 
 
@@ -79,8 +80,10 @@ def _snapshot_at(core, repo: pathlib.Path, commit: str) -> dict:
             mode, kind, object_id = header.split(" ", 2)
             if kind != "blob" or mode not in {"100644", "100755"} or not _OID.fullmatch(object_id):
                 raise RecoveryError(f"unsupported non-regular workflow file in parent commit: {path}")
-            content = _git(core, repo, ["show", f"{commit}:{path}"])
-            encoded = content.encode("utf-8", errors="surrogateescape")
+            try:
+                encoded = core.git_blob_bytes(repo, object_id)
+            except subprocess.CalledProcessError as exc:
+                raise RecoveryError(f"cannot read workflow blob from parent commit: {path}") from exc
             copied += 1
             total += len(encoded)
             if copied > 5000 or total > 64 * 1024 * 1024:

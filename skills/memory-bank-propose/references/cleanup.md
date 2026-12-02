@@ -36,6 +36,14 @@ retired milestones; and dated approval sections. Report existing history
 records that the shared reader rejects; their correction needs its own
 approval under the history-corrections rules and is not part of cleanup.
 
+Measure the root journal with `journal-size HISTORY_DIR`. At or above 3 MiB
+(75% of the stock index's 4 MiB per-file limit), report its bytes and remaining
+headroom. For a single journal, point to segment adoption through Upgrade.
+For segmented storage, include proposed root directory lines in the preview.
+Count their actual separator bytes and apply any lower project reader limit.
+If the root already exceeds the limit, say that forward-only segments cannot
+make it indexable again. Preserve existing entries and report the reader gap.
+
 If `tabilet/memory-bank/suggested.txt` exists, inventory retired IDs in its
 order, status map, impacts and grants. For live grants check the owning status
 for consumption or owner withdrawal, including grants still marked `[ ]`.
@@ -82,6 +90,56 @@ Sort the items:
 4. **Follow-up.** Knowledge files over budget need their own consolidation
    proposal: current facts stay, superseded wording goes to the journal. Include
    that work only when the owner asks for it in this cleanup.
+
+### Consolidate current facts on request
+
+For an explicit file or section request, inventory the requested scope in
+`product.md`, `architecture.md`, `tech-stack.md` or `lessons.md`. Report opening
+bytes, budget and a size table with line spans, heading level, direct bytes
+and subtree bytes. Sum only direct bytes for the file total. Identify repeated facts,
+dated decisions and run notes. List the constraints, commands, applicable
+lessons, evidence and link targets that must survive. Mark uncertain wording
+for retention. An over-budget report alone does not authorize edits.
+
+Offer selected sections or a whole-file outline with a soft byte target for
+either choice. For sections, the owner can
+approve named sections together. For a whole file, show the proposed headings,
+coverage of the source sections and journal destinations. For either scope,
+list bounded batches and the independent reviewer. One approval covers the
+outline and batches. Include the source digest and intended link repairs. Use the project's
+adopted storage rules. Propose any opt-in settings separately and show their
+recovery implications. Changing project workflow rules belongs to Upgrade.
+
+Before each batch recheck the last accepted bytes and the single-writer
+condition. Retain an exact recoverable before-image for the reviewer, including
+uncommitted source text, within authorized scratch space. Preserve superseded
+text or verify its approved reference before removing it. Apply only the
+batch, validate links and anchors, and measure the remaining bytes.
+For selected sections and whole files, an independent read-only reviewer compares
+the before/after text with the approved scope after **every batch, including the final
+batch**. Account for each constraint, lesson, command, evidence link and
+incoming anchor. Preserve stable anchors or repair maintained links in scope.
+Resolve omissions and recheck that batch before the next one. If independent
+review is unavailable, pause consolidation. On resume reconcile
+the actual file and journal bytes with the last reviewed batch to avoid
+duplicate entries. Drift or changes to the approved outline, files or scope
+need a revised proposal. Stop once within target, or explain the remaining
+size required by current facts. Report before/after bytes and review results.
+
+The bundled [read-only helper](../scripts/consolidation.py) can calculate
+direct and subtree sizes for ATX headings (`sections FILE`, with other heading styles inventoried manually) and the next journal path
+(`segment HISTORY_DIR ENTRY_BYTES LIMIT [--group STAGE_OR_YEAR]`). Run it
+with Python 3. For opted-in Git references, first confirm the remote's actual
+destination is the durable repository accepted by the owner and that a
+read-only query is authorized. Use `reference FILE FIRST LAST COMMIT REMOTE REF`
+with the one-based inclusive **committed** line numbers and a full branch or tag
+ref. When an earlier batch shifted the excerpt, add `--working-lines FIRST LAST`
+for its current position. Verify immediately before removal against the actual
+working bytes. The returned locator always names the committed span. The
+remote check is noninteractive and verifies the advertised tip and ancestry.
+Add the credential-free repository identity, reason and replacement to the
+entry. On failure use the verbatim excerpt. Never push, fetch missing objects,
+create a tag or request broader access to make a reference eligible.
 
 ## Phase 2 - Propose
 
@@ -139,7 +197,9 @@ Then apply only the approved actions:
   downstream dependency changes. Keep the
   complete literal specification and status, validate before removing active
   sources, and repair maintained links.
-- Move text verbatim, through the knowledge-journal format, with a link back.
+- Move dated decision sections verbatim with a link back. For approved
+  current-fact consolidation, preserve each removed excerpt using the
+  project's adopted knowledge-journal format.
   Never discard content: everything removed from active files is preserved in
   a retired record, the knowledge journal, a status file, or, for a fixed or
   obsolete findings row, the fixing task's status record. Never rewrite frozen
