@@ -1,3 +1,24 @@
+# memory-bank v2.24.1
+
+## Preview retirement compatibility and preserve approved launches
+
+- **Retirement reader previews.** Ordinary closure and cleanup check candidate
+  records and their index projections before publishing history. Projects can
+  declare pinned readers in `tech-stack.md` and choose which are required.
+  Previews use disposable inputs and run offline under existing local
+  verification authority. A required reader that rejects or cannot be verified
+  holds the affected retirement. An optional gap needs explicit owner approval.
+- **Launch checksums.** Record grant consumption and withdrawal in the owning
+  status file. Cleanup proposes launch-file removals with evidence and
+  exact checksums. A coordinator can still prune retired entries during an
+  authorized automatic closure refresh while preserving denials and shared grants.
+- **Init applies the stock closure check.** Newly initialized projects include
+  the template's report-only check and soft size budgets. Exceeding a budget
+  prompts a cleanup proposal and allows closure to continue.
+
+Existing projects can adopt the updated guidance through `memory-bank-upgrade`.
+The stock `GOAL.md` fingerprint matches v2.24.0.
+
 # memory-bank v2.24.0
 
 ## Clean up work that never closes
