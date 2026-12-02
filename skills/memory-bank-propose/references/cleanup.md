@@ -36,6 +36,13 @@ retired milestones; and dated approval sections. Report existing history
 records that the shared reader rejects; their correction needs its own
 approval under the history-corrections rules and is not part of cleanup.
 
+If `tabilet/memory-bank/suggested.txt` exists, inventory retired IDs in its
+order, status map, impacts and grants. For live grants check the owning status
+for consumption or owner withdrawal, including grants still marked `[ ]`.
+Match grant ID, scope and remaining uses against active or retained status.
+Report ambiguous matches, shared grants still in use, and denials for retention.
+A marker or a retired milestone alone cannot establish that a shared grant is spent.
+
 A status file's last change is its latest commit (`git log -1 --format=%cs --
 <file>`), or today when `git status --porcelain -- <file>` shows uncommitted
 edits, as under a no-commit goal; without Git, use its modification time. Never
@@ -87,6 +94,25 @@ downstream dependency change; and each status preamble to align with its
 outcome. Show the expected
 size change, the counters and grants that are preserved, and what stays.
 
+Preview every proposed retirement under the project's **Preview retirement
+readers** procedure, including child records and index projections. An older
+project with no reader declaration reports “No retirement readers declared”
+and uses its existing structural checks. Show stock validation and each
+declared reader's result before asking for the numbered items.
+An owner disposition may be previewed with a clearly marked draft
+source. Obtain any optional-reader exception separately and explicitly in the
+same proposal. A required reader gap holds that retirement and its dependants.
+
+Make launch tidying a separately selectable item in the same proposal. Show the exact
+removals, their status evidence, and old and proposed raw SHA-256. Preserve
+denials, live scope and remaining budgets. Keep the active launch file intact
+while any run still owns it, including a paused run awaiting resumption. Its
+owner must hand off the launch or authorize the successor transition. If
+deleting an empty launch is proposed, show the old hash and deletion
+explicitly. After partial selection,
+recompute the diff and proposed hash. Obtain approval for that revision
+before replacing the file if the selected bytes differ from those approved. Approval of retirements alone leaves it in place.
+
 Owner dispositions need an explicit answer that names their items, for example
 "yes to 1-5, keep 6". Never infer one from silence, from a broader approval, or
 from agent-written status text. Record the approval source (who, when, and
@@ -97,7 +123,10 @@ or `Disposition` fields.
 
 Immediately before writing, re-read every affected file and confirm the
 inventory still holds. Drift, a new writer, or an ID collision needs a revised
-proposal. Then apply only the approved actions:
+proposal. Recheck the final retirement bytes with the real approval source
+before changing active files or publishing history. If a reader now rejects
+or is unverified, apply its required/optional rule before proceeding.
+Then apply only the approved actions:
 
 - Change only rows named in the approval. `[ ]`, `[!]`, and idle `[~]` rows may
   become `[X]`, or `[-]` naming the accepted successor row when the approved
@@ -117,7 +146,9 @@ proposal. Then apply only the approved actions:
   records.
 - Remove fixed and obsolete findings rows; keep open and deferred rows and the
   last used ID.
-- Refresh `tabilet/memory-bank/suggested.txt` only under the plan-update rules.
+- Recheck the current launch hash before any approved replacement or deletion.
+  Unknown drift or a resumed writer stops the affected change. Apply the
+  [plan-update rules](plan-update.md). Cleanup approval activates no grants.
 
 Run the project's structural checks: no ID in both active and retired storage,
 every new record and index row agreeing, and links resolving. Report the before

@@ -111,6 +111,10 @@ emit `TEST_POLICY: <resolved path or none>` in launch references. Also emit
 
 In `tabilet/memory-bank/tech-stack.md`, define the language floor, tools, dependencies,
 commands, runtime assumptions, and execution harnesses.
+Under `## Verification and testing standards`, include an optional
+`### Retirement readers` table with columns `Reader | Pinned version |
+Read-only preview invocation | Required or optional`. Leave it empty unless
+the owner declares rows and classifies each one. Preserve project declarations.
 Keep a `Risk-scaled verification contract` entry, default `none` unless a
 project contract has been approved, plus optional advisory `Milestone time
 estimates` and a `Gate maintenance threshold`, default `none`. Preserve their
@@ -548,6 +552,17 @@ remain `[ ]` or omitted unless an explicit modifier authorizes them, and then as
 grant without a `standing` block. Include recommended runner
 flags in launch comments (`# Recommended harness flags: ALLOW_UNSANDBOXED_SHELL=1`).
 <!-- BEGIN SHARED continuous-launch-planning -->
+Keep the active checksum-approved launch byte-identical, including comments.
+Record grant consumption and withdrawal in the owning status and consult it
+on resume. At closure, `SUGGESTED_UPDATE: auto` lets the coordinator prune
+the retired milestone's order entry, status-map entry and exclusive grants
+in the prepared successor within the approved horizon. Preserve denials,
+shared grants and remaining budgets. Verify the old hash, record the new hash
+in trusted session state and verify the installed bytes. Outside an authorized
+refresh, leave tidying to the next checksum proposal. Show exact removals and
+old/new raw SHA-256. If partial selection changes the bytes, show the revised
+diff and obtain matching approval.
+
 Before calculating the launch checksum, check proposed grants against global and
 milestone-local policies. For dangerous mode's intended pushes, propose narrowly
 scoped `EXTERNAL_MUTATIONS: {grant_ids: [<push grant IDs>]}` references to the
@@ -627,6 +642,10 @@ launcher additionally requires its exact authorized operation row to be `[~]`
 before invocation; the marker records selection and does not grant missing
 external-mutation authority.
 
+In the status instructions, record grant consumption and owner withdrawal in
+the owning status with grant ID, scope and evidence. Check it on resume.
+Leave the active checksum-approved launch bytes intact, including comments.
+
 ## Preserve long-term memory
 
 Create `tabilet/memory-bank/lessons.md` as a curated reference of applicable lessons:
@@ -687,8 +706,65 @@ Generate these retirement rules in `tabilet/memory-bank/milestone.md`:
   need no journal entry. Git supplies optional intermediate revision history.
 - Follow the governing commit policy, including no commits under `none`.
   Retirement requires no separate archive invocation or clean baseline.
-  Refresh existing disposable goal input for remaining active work, or remove
-  it when empty, without creating a new goal-protocol requirement.
+  Keep the active launch intact between authorized refreshes. At closure,
+  `SUGGESTED_UPDATE: auto` allows the coordinator to prune the retired
+  milestone's order entry, status-map entry and exclusive grants in the
+  prepared successor within the approved horizon. Preserve denials and shared
+  grants, verify the old hash, record the new hash in trusted session state
+  and verify the installed bytes. Propose standalone tidying with the next
+  checksum. An unapproved draft that no run owns may be refreshed under the
+  plan-update rules or removed when empty. Create a suggestion only for
+  approved goal use with a compatible goal protocol.
+
+Include the stock **Keep active memory small** closure check so a newly
+initialized project can request cleanup. Report stalled work, retired-ID
+residue, settled findings and dated decisions. Use soft budgets of 16 KiB per
+specification or Candidate Directions section, 48 KiB per status or child
+file, and 32 KiB per current-fact file unless the owner sets others. Measure
+project content. Overruns prompt a proposal and never block closure.
+
+Include the following preview procedure in the generated retirement rules.
+For delivered work explicitly accepted after a failed review, retain
+`Outcome` = `completed`, `Review` = `waived by owner`, the actual closing
+count, the human waiver source and, for a limit above 10, its separate approval.
+Preserve the failure and carried findings in the waiver evidence and literal
+status. An explicit owner disposition can use `not run` only for cancelled or
+superseded work with no completed row and zero closing iterations. Include the
+owner's source in the disposition. New API and controller retirements still
+require a passed review.
+
+<!-- BEGIN SHARED retirement-reader-preview -->
+For every ordinary or cleanup retirement, including each amendment and option,
+stage the candidate envelope, its literal sources and matching index row in
+disposable inputs. Validate the stock envelope and index against the project's
+retirement contract, using the stock reader when available. Read additional
+readers only from **Retirement readers**
+under **Verification and testing standards** in `tech-stack.md`. For an absent
+or empty declaration, report “No retirement readers declared” and continue with
+stock validation. Never infer readers, pins or requirements.
+
+For each declaration, verify the installed pin and run the declared preview,
+including its index projection if used. Work offline and read-only under
+the project's existing local verification authority. If the preview or pin
+check needs network access, credentials, elevated privileges or a live
+database, skip it and report `unverified` with the reason. Give a reader
+that rebuilds an index a disposable copy of the inputs it needs.
+Respect existing permissions and keep the live history and database untouched.
+Compare any returned ID, outcome and review value with the candidate. A successful
+exit with a blocker or a different projected value counts as `rejected`. Report
+the record ID, candidate SHA-256, reader and pin. Classify the result as `accepted`,
+`rejected` (with the diagnostic), or `unverified` (with the missing input,
+permission or capability). An incomplete declaration needs owner clarification.
+A required reader must accept. An optional gap needs an explicit owner
+exception naming the reader, affected record and consequence. Otherwise retain
+the active sources and hold only the affected retirement and its dependants.
+
+In a cleanup proposal show these results before approval. Mark prospective
+owner dispositions as drafts. Once the real approval source is available,
+validate the exact final bytes before publishing. Repeat affected previews if
+the candidate, index input, declaration or installed pin changes. Never change
+the recorded outcome to make a reader accept it.
+<!-- END SHARED retirement-reader-preview -->
 
 Existing projects adopt the contract through an explicit migration. An explicit
 cleanup request may retire old closed milestones only with adequate closure

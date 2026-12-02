@@ -653,7 +653,7 @@ class HorizonRuntimeTests(unittest.TestCase):
             before, core.row_snapshot(self.project), retirement_id="M01", review_iterations=1)
         self.assertTrue(any("needs its passed review" in p for p in problems), problems)
 
-    def test_adopted_retirement_preserves_sources_after_verified_closure(self):
+    def enable_retirement_for_completed_row(self):
         status = self.project / "tabilet/memory-bank/status-M01.md"
         status.write_text(status.read_text(encoding="utf-8").replace("`[ ]`", "`[+]`"), encoding="utf-8")
         subprocess.run(["git", "add", "-A"], cwd=self.project, check=True)
@@ -667,6 +667,10 @@ class HorizonRuntimeTests(unittest.TestCase):
             "tabilet/docs/history/index.md", "tabilet/docs/history/status-M01.md",
         ])
         self.store.update_atomic(self.receipt_path, receipt)
+        return status
+
+    def test_adopted_retirement_preserves_sources_after_verified_closure(self):
+        status = self.enable_retirement_for_completed_row()
         replies = [
             self.closure_reply("review"), self.closure_reply("acceptance"),
             self.closure_reply("consolidation"), self.closure_reply("downstream"),
@@ -678,6 +682,19 @@ class HorizonRuntimeTests(unittest.TestCase):
         self.assertEqual("verified", result["closure"]["milestones"]["M01"]["closure_state"])
         self.assertFalse(status.exists())
         self.assertTrue((self.project / "tabilet/docs/history/status-M01.md").is_file())
+
+    def test_reader_gap_reported_at_retirement_keeps_active_sources(self):
+        status = self.enable_retirement_for_completed_row()
+        failed = self.closure_reply("retirement")
+        failed.update(verified=False, final="Required reader rejected the proposed index.",
+                      evidence=["catalog 1.0 projected an unverified review"])
+        replies = [self.closure_reply(phase) for phase in ("review", "acceptance", "consolidation", "downstream")]
+        with self.assertRaises(SystemExit) as stopped:
+            self.run_horizon(replies + [failed])
+        self.assertEqual(stopped.exception.code, 17)
+        self.assertTrue(status.is_file())
+        self.assertIn("## M01 - Delivery", status.with_name("milestone.md").read_text())
+        self.assertFalse((self.project / "tabilet/docs/history/status-M01.md").exists())
 
     def test_resumed_row_receives_only_its_remaining_model_turns(self):
         status = self.project / "tabilet/memory-bank/status-M01.md"

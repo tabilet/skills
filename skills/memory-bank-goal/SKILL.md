@@ -164,6 +164,13 @@ the approved active horizon and smoothly continue, recording updated checksums i
 state; under default `SUGGESTED_UPDATE: confirm`, an edit requires fresh matching
 approval except a prepared correction under approved `CORRECTIVE_PLANNING: auto`.
 Do not accept unknown checksum drift or expand action grants through that exception.
+Record grant consumption or withdrawal in the owning status and check it on
+resume. Keep the active launch byte-identical, including comments. At a
+`SUGGESTED_UPDATE: auto` closure boundary, the coordinator may prune the
+retired milestone's order entry, status-map entry and exclusive grants in the
+prepared successor. Preserve denials and shared grants. Verify the old hash,
+record the new hash in trusted session state and verify the installed bytes.
+Outside an authorized refresh, leave tidying to the next checksum proposal.
 Only grants marked `[+]` or `[~]` become effective upon matching checksum verification;
 grants marked `[-]` are forbidden. Authorization grants marked `[ ]` remain proposed;
 pause only before an action that needs missing authority. A pending task row `[ ]`

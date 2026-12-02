@@ -4,6 +4,12 @@ Read for direct interactive Next work. These controls do not apply inside the
 Python API runner/controller, which do not consume `--email` or
 `CORRECTIVE_PLANNING` or `MODEL_POLICY` or `TEST_POLICY`; their row, commit and authorization gates still govern.
 
+When executing with approved launch input, record grant consumption and
+withdrawal in the owning status. Keep the launch byte-identical, including
+comments, and check the status evidence on resume. A goal coordinator may
+prune retired entries at an authorized closure refresh. Outside an authorized
+refresh, leave tidying to the next checksum proposal.
+
 ## Test policy
 
 Direct Next resolves the test policy itself, from this section alone. Resolve

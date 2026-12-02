@@ -1237,6 +1237,11 @@ SHARED_PLANNING_BLOCKS = {
         "skills/memory-bank-propose/references/plan-update.md",
         "skills/memory-bank-reconcile/references/plan-update.md",
     ),
+    "retirement-reader-preview": (
+        "template/tabilet/memory-bank/milestone.md",
+        "skills/memory-bank-init/references/write-contract.md",
+        "skills/memory-bank-upgrade/assets/template/tabilet/memory-bank/milestone.md",
+    ),
     "scope-control-planning": SCOPE_PLANNING_REFERENCES,
     "optional-invariant-trigger": MILESTONE_PLANNING_FILES,
     "early-consumer-check": MILESTONE_PLANNING_FILES,
@@ -3335,6 +3340,76 @@ def propose_cleanup_contract():
     upgrade = (skills / "memory-bank-upgrade/SKILL.md").read_text()
     if "Upgrade never cancels rows, waives reviews, retires milestones, or moves records" not in " ".join(upgrade.split()):
         problems.append("memory-bank-upgrade must only report cleanup findings")
+    return problems
+
+
+@check("retirement previews and launch tidying preserve owner decisions")
+def retirement_preview_contract():
+    bank = "template/tabilet/memory-bank/"
+    tech = contract_text(bank + "tech-stack.md")
+    standards = re.search(r"^## Verification and testing standards\n(.*?)(?=^## |\Z)", tech, re.M | re.S)
+    table = ("### Retirement readers", "| Reader | Pinned version | Read-only preview invocation | "
+             "Required or optional |\n|---|---|---|---|")
+    problems = []
+    if not standards or any(token not in standards[1] for token in table):
+        problems.append("tech-stack.md: retirement reader declaration missing from verification standards")
+    elif standards[1].split(table[1], 1)[1].startswith("\n|"):
+        problems.append("tech-stack.md: stock retirement readers must be empty until the owner declares them")
+
+    draft_rules = (
+        "An unapproved draft that no run owns may be refreshed under the plan-update rules or removed when empty",
+        "Create a suggestion only for approved goal use with a compatible goal protocol",
+    )
+    closure_refresh = (
+        "`SUGGESTED_UPDATE: auto`",
+        "prune the retired milestone's order entry, status-map entry and exclusive grants",
+        "prepared successor", "Verify the old hash, record the new hash in trusted session state",
+        "verify the installed bytes",
+    )
+    requirements = {
+        bank + "milestone.md": (
+            "For every ordinary or cleanup retirement, including each amendment and option",
+            "No retirement readers declared", "Never infer readers, pins or requirements",
+            "verify the installed pin", "including its index projection if used",
+            "offline and read-only under the project's existing local verification authority",
+            "needs network access, credentials, elevated privileges or a live database, skip it and report `unverified`",
+            "a blocker or a different projected value counts as `rejected`",
+            "`accepted`, `rejected`", "`unverified`", "A required reader must accept",
+            "An optional gap needs an explicit owner exception naming the reader, affected record and consequence",
+            "validate the exact final bytes before publishing", "Repeat affected previews",
+            "Leave an active checksum-approved `suggested.txt` byte-identical",
+            "Outside an authorized refresh, leave stale entries for the next checksum proposal",
+            *draft_rules, *closure_refresh,
+        ),
+        bank + "status-M01.md": ("Record grant consumption and owner withdrawal here", "check these notes"),
+        "skills/memory-bank-goal/SKILL.md": ("Keep the active launch byte-identical, including comments",
+                                            "Outside an authorized refresh, leave tidying to the next checksum proposal",
+                                            *closure_refresh),
+        "skills/memory-bank-init/references/write-contract.md": (*draft_rules, *closure_refresh),
+        "skills/memory-bank-next/references/interactive-controls.md": (
+            "withdrawal in the owning status", "Keep the launch byte-identical, including comments"),
+        "skills/memory-bank-propose/references/plan-update.md": (
+            "old/new raw SHA-256", "If partial selection changes the bytes, show the revised diff and obtain matching approval",
+            "Outside an authorized refresh, leave tidying to the next checksum proposal", *closure_refresh),
+        "skills/memory-bank-propose/references/cleanup.md": (
+            "retired IDs in its order, status map, impacts and grants",
+            "Report ambiguous matches, shared grants still in use, and denials for retention",
+            "before asking for the numbered items", "After partial selection, recompute the diff and proposed hash",
+            "before replacing the file if the selected bytes differ from those approved",
+            "before changing active files or publishing history"),
+        "skills/memory-bank-upgrade/SKILL.md": ("never populate it by discovery",),
+        "harness/prompts/tackle-next-memory-bank-todo.md": ("Retain the active sources if the preview holds retirement",),
+    }
+    for path, tokens in requirements.items():
+        problems.extend(f"{path}: missing retirement/launch safeguard {token!r}"
+                        for token in missing_contract_tokens(contract_text(path), tokens))
+    # The former unconditional closure step conflicts even if the newer guard is also present.
+    for path, old_step in (
+        (bank + "milestone.md", "Refresh an existing disposable goal suggestion to contain only remaining active work"),
+        ("skills/memory-bank-init/references/write-contract.md", "Refresh existing disposable goal input for remaining active work"),
+    ):
+        if normalized_contract_text(old_step) in normalized_contract_text(contract_text(path)):
+            problems.append(f"{path}: retirement alone would rewrite the approved launch")
     return problems
 
 

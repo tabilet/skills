@@ -1362,7 +1362,14 @@ def _closure_prompt(milestone: dict, phase: str, prior: dict) -> str:
         "acceptance": "Verify every milestone acceptance criterion against observed evidence. Run the declared verification commands and report each criterion and result.",
         "consolidation": "Consolidate verified facts and lessons in the approved closure paths. Preserve history and current product/architecture boundaries.",
         "downstream": "Reconcile downstream milestone dependencies and task references within approved closure paths. Preserve permanent IDs and completed history.",
-        "retirement": "Retire this completed milestone only if project policy explicitly adopted retirement. Preserve the full specification and status record.",
+        "retirement": (
+            "Retire only under the project's explicitly adopted procedure. Follow its reader preview "
+            "before publishing the candidate record and index or removing active sources. "
+            "Report the reader results in evidence. If a required reader cannot accept, or an optional "
+            "gap lacks a named owner exception, retain the active sources, identify the gap in final "
+            "and return verified=false. "
+            "Preserve the full specification and status record."
+        ),
     }
     return (
         f"Run API 6 closure phase {phase} for {milestone['id']} ({milestone['title']}).\n"

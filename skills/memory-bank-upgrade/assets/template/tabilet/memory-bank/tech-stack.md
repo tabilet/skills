@@ -85,6 +85,15 @@ relevant environment inputs remain unchanged. Preserve the existing preflight
 before every counted protected attempt.
 <!-- END SHARED verification-environment-preflight -->
 
+### Retirement readers
+
+The owner may declare additional readers of retired records here. Leave the
+table empty until the owner names a reader, its pin, its offline, read-only
+preview invocation (including its index projection if used), and its requirement.
+
+| Reader | Pinned version | Read-only preview invocation | Required or optional |
+|---|---|---|---|
+
 ## Model eval harnesses
 
 | Eval | Command | What it measures | Requirements |

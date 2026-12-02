@@ -100,6 +100,17 @@ policy during ordinary refreshes; an absent policy defaults to `confirm`.
 Changing that standing policy requires human approval, even inside an automatic
 correction. Omitted selectors in an existing plan preserve its explicit policy.
 <!-- BEGIN SHARED continuous-launch-planning -->
+Keep the active checksum-approved launch byte-identical, including comments.
+Record grant consumption and withdrawal in the owning status and consult it
+on resume. At closure, `SUGGESTED_UPDATE: auto` lets the coordinator prune
+the retired milestone's order entry, status-map entry and exclusive grants
+in the prepared successor within the approved horizon. Preserve denials,
+shared grants and remaining budgets. Verify the old hash, record the new hash
+in trusted session state and verify the installed bytes. Outside an authorized
+refresh, leave tidying to the next checksum proposal. Show exact removals and
+old/new raw SHA-256. If partial selection changes the bytes, show the revised
+diff and obtain matching approval.
+
 Before calculating the launch checksum, check proposed grants against global and
 milestone-local policies. For dangerous mode's intended pushes, propose narrowly
 scoped `EXTERNAL_MUTATIONS: {grant_ids: [<push grant IDs>]}` references to the

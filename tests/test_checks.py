@@ -17,6 +17,43 @@ SPEC.loader.exec_module(repository_checks)
 
 
 class CheckHelperTests(unittest.TestCase):
+    def test_retirement_and_launch_contract_rejects_unsafe_variants(self):
+        bank = "template/tabilet/memory-bank/"
+        cleanup = "skills/memory-bank-propose/references/cleanup.md"
+        cases = (
+            (bank + "tech-stack.md", "|---|---|---|---|\n\n## Model eval",
+             "|---|---|---|---|\n| Auto | 1 | read | required |\n\n## Model eval"),
+            (bank + "milestone.md", "No retirement readers declared", "Discover available readers"),
+            (bank + "milestone.md", "A required reader must accept.", "A required reader may reject."),
+            (bank + "milestone.md", "An optional gap needs an explicit owner", "An optional gap needs an agent"),
+            (bank + "milestone.md", "every ordinary or cleanup retirement", "cleanup retirement only"),
+            (bank + "milestone.md", "An unapproved draft that no run owns", "Any suggestion"),
+            (bank + "milestone.md", "approved goal use\n   with a compatible goal protocol", "ordinary retirement"),
+            (bank + "milestone.md", "prune the retired milestone's order entry", "retain every order entry"),
+            ("skills/memory-bank-goal/SKILL.md", "Outside an authorized refresh, leave tidying",
+             "Even at an authorized refresh, leave tidying"),
+            ("skills/memory-bank-propose/references/plan-update.md", "Verify the old hash, record the new hash",
+             "Trust the old hash, record the new hash"),
+            (bank + "milestone.md", "offline and read-only", "with any available credentials"),
+            (bank + "milestone.md", "skip it and report `unverified`", "request wider permissions and rerun"),
+            (bank + "milestone.md", "5. Leave an active", "Refresh an existing disposable goal suggestion "
+             "to contain only remaining active work.\n5. Leave an active"),
+            (bank + "status-M01.md", "Record grant consumption and owner withdrawal here",
+             "Append consumed comments to the live launch"),
+            (cleanup, "After partial selection,\nrecompute the diff and proposed hash",
+             "After partial selection, reuse the original proposal hash"),
+        )
+        self.assertEqual([], repository_checks.retirement_preview_contract())
+        read = repository_checks.contract_text
+        for path, original, replacement in cases:
+            with self.subTest(path=path, rule=original):
+                source = read(path)
+                self.assertIn(original, source)
+                changed = source.replace(original, replacement)
+                with mock.patch.object(repository_checks, "contract_text",
+                                       side_effect=lambda name: changed if name == path else read(name)):
+                    self.assertTrue(repository_checks.retirement_preview_contract())
+
     def test_readme_links_check_outgoing_and_incoming_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)

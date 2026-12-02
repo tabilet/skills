@@ -1133,17 +1133,19 @@ records on your own initiative.
    human owner decision may replace the passed review with an owner review
    disposition (below); an agent never authors one. Before freezing any
    milestone, make any status or state line in its status preamble agree
-   with its outcome.
-2. Create `tabilet/docs/history/status-<LANE><NN>.md` using the envelope below. Keep the
+   with its outcome. Record outstanding grant consumption or owner withdrawal
+   in the owning status before taking its final copy.
+2. Prepare `tabilet/docs/history/status-<LANE><NN>.md` using the envelope below. Keep the
    full final specification and status document in separate literal markdown
    fences, including all task text, notes, acceptance, and review evidence.
    Choose fences longer than any fence in the source. Original relative paths
    inside these literal documents retain their source-document meaning.
-3. Add one history index row using `Milestone | Outcome | Retired | Record |
+3. Prepare one history index row using `Milestone | Outcome | Retired | Record |
    Summary`; the ID, outcome, date, and record link must match the envelope.
    Outcomes are `completed`, `cancelled`, or `superseded`. The record link is
    relative to the index, for example `[M01](status-M01.md)`.
-4. For every recorded test waiter, retarget its **Test waiter ceiling references**
+4. Follow **Preview retirement readers** below before writing the record and index row.
+   For every recorded test waiter, retarget its **Test waiter ceiling references**
    entry in `tech-stack.md` to the frozen status evidence before deleting the
    active source. Verify the link and preserved original value, cumulative
    doublings and ceiling; missing or conflicting evidence pauses retirement.
@@ -1158,13 +1160,54 @@ records on your own initiative.
    resolve their old paths through the record's original-path metadata.
    After removal, confirm that no specification heading, active index row,
    status file, or maintained link for the retired ID remains in active memory.
-5. Refresh an existing disposable goal suggestion to contain only remaining
-   active work, or remove it when empty. Do not create one without a compatible
-   goal protocol. The resolved goal in the conversation remains authoritative
-   over its disposable launch input.
+5. Leave an active checksum-approved `suggested.txt` byte-identical, including
+   comments. At closure, `SUGGESTED_UPDATE: auto` allows the coordinator to
+   prune the retired milestone's order entry, status-map entry and exclusive
+   grants in a prepared successor within the approved horizon. Preserve denials
+   and shared grants. Verify the old hash, record the new hash in trusted session
+   state and verify the installed bytes. Outside an authorized refresh, leave
+   stale entries for the next checksum proposal.
+   An unapproved draft that no run owns may be refreshed under the plan-update
+   rules or removed when empty. Create a suggestion only for approved goal use
+   with a compatible goal protocol.
 6. Verify the record and links before handoff. On interruption, reconcile the
    source and destination before continuing; duplicate IDs or a missing record
    are invalid, and an existing retired record must never be overwritten.
+
+**Preview retirement readers**
+
+<!-- BEGIN SHARED retirement-reader-preview -->
+For every ordinary or cleanup retirement, including each amendment and option,
+stage the candidate envelope, its literal sources and matching index row in
+disposable inputs. Validate the stock envelope and index against the project's
+retirement contract, using the stock reader when available. Read additional
+readers only from **Retirement readers**
+under **Verification and testing standards** in `tech-stack.md`. For an absent
+or empty declaration, report “No retirement readers declared” and continue with
+stock validation. Never infer readers, pins or requirements.
+
+For each declaration, verify the installed pin and run the declared preview,
+including its index projection if used. Work offline and read-only under
+the project's existing local verification authority. If the preview or pin
+check needs network access, credentials, elevated privileges or a live
+database, skip it and report `unverified` with the reason. Give a reader
+that rebuilds an index a disposable copy of the inputs it needs.
+Respect existing permissions and keep the live history and database untouched.
+Compare any returned ID, outcome and review value with the candidate. A successful
+exit with a blocker or a different projected value counts as `rejected`. Report
+the record ID, candidate SHA-256, reader and pin. Classify the result as `accepted`,
+`rejected` (with the diagnostic), or `unverified` (with the missing input,
+permission or capability). An incomplete declaration needs owner clarification.
+A required reader must accept. An optional gap needs an explicit owner
+exception naming the reader, affected record and consequence. Otherwise retain
+the active sources and hold only the affected retirement and its dependants.
+
+In a cleanup proposal show these results before approval. Mark prospective
+owner dispositions as drafts. Once the real approval source is available,
+validate the exact final bytes before publishing. Repeat affected previews if
+the candidate, index input, declaration or installed pin changes. Never change
+the recorded outcome to make a reader accept it.
+<!-- END SHARED retirement-reader-preview -->
 
 Use this envelope, with actual values. The `Evidence` field is the observed
 full Git commit, not a claim that uncommitted work exists in that commit.
@@ -1240,6 +1283,9 @@ controller never create one.
   limit fields. A `completed` outcome also needs `**Review waiver.**` naming the
   identifiable human source. For `cancelled` or `superseded`, the
   `**Disposition.**` states the waiver.
+  If the owner accepts delivered work after a failed closing review, keep
+  the failure and carried findings in the literal status and waiver evidence.
+  Keep the actual iteration count and the separately approved limit above 10.
 - `**Review.** not run` fits only `cancelled` or `superseded` work that has no
   `[+]` row and whose closing review never started, with
   `**Review iterations.** 0`. Delivered work needs an explicit waiver instead.

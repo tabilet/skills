@@ -106,6 +106,26 @@ retire delivered work with its closing review waived, supersede it with a named
 successor, or turn an unstarted conditional milestone back into a Candidate
 Direction. Answer each one explicitly, for example "yes to 1-5, keep 6".
 
+Before approval, you see how each proposed record and its index row fared
+with the readers you declared under **Retirement readers** in
+`tech-stack.md`. Give each reader's name, pinned version, read-only invocation,
+and your choice of `required` or `optional`. Ordinary closure uses the same
+preview. Each invocation runs offline under the project's existing local
+verification authority. A reader that needs network access, credentials,
+elevated privileges or a live database is reported as `unverified`.
+An empty or absent table leaves stock validation in place. A required
+reader must accept. To proceed with an optional reader that rejects the
+record or cannot be verified, explicitly accept the named compatibility gap.
+The final record is checked again when the approval changes its bytes.
+A preview also checks the projected values. For example, a reader can exit
+successfully yet index a recorded waiver as `unverified`.
+
+If `suggested.txt` exists, cleanup can propose removing retired status-map
+entries and grants whose use or withdrawal is evidenced in status. Denials and
+shared grants still in use stay in place. You see the exact changes and both
+raw SHA-256 hashes. Selecting only some removals gives you a revised checksum
+to approve. Retirement approval by itself leaves the launch file in place.
+
 After approval, Propose rechecks the files, then retires the approved
 milestones with their complete records, changes only the named open rows to
 `[X]` (or, when you approved a successor, to `[-]` naming it), and moves dated

@@ -34,6 +34,10 @@ performed-action evidence, or a missing-authority blocker; they never prove
 approval. Required unperformed actions prevent closure. No new task marker is
 introduced, and absent authorization metadata grants no additional authority.
 
+Record grant consumption and owner withdrawal here with the grant ID, scope,
+and evidence. Leave the approved `suggested.txt` byte-identical during execution,
+including comments. On resume, check these notes before reusing a grant.
+
 Repairs under human-approved `CORRECTIVE_PLANNING: auto` suspend and resume an
 in-progress row as [standing corrective planning](milestone.md#standing-corrective-planning)
 describes. Preserve review counts and frozen history.

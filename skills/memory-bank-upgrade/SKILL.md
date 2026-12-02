@@ -87,6 +87,13 @@ executables, installed plugins, credentials, or runtime configuration. If that
 compatibility cannot be established, leave retirement adoption blocked and name
 the separate runner update/check needed; do not claim the project is ready.
 
+Offer the retirement preview for ordinary closure and cleanup, and the
+status-file rule for grant consumption and withdrawal. Preserve declarations
+in the owner's `tech-stack.md` Retirement readers table, including pins and
+required/optional decisions. An absent table means no additional readers
+declared. Offer an empty table on adoption and never populate it by discovery.
+Installation alone changes neither retirement policy nor approved launch bytes.
+
 ## Propose and obtain approval
 
 Offer the standing corrective-planning and optional approval-email guidance in

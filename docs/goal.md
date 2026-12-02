@@ -332,6 +332,14 @@ is authorized to refresh remaining milestones in `suggested.txt` and continue ex
 without pausing for new authorization; under default `SUGGESTED_UPDATE: confirm`, any edit
 requires fresh human approval except a covered corrective refresh.
 
+Record a grant's consumption or withdrawal in the owning milestone's status.
+Check that evidence on resume. Even a comment changes the approved launch
+checksum. At a closure covered by `SUGGESTED_UPDATE: auto`, the coordinator may
+remove the retired milestone's order entry, status-map entry and exclusive grants
+from the next launch. Denials and shared grants stay in force. The coordinator
+verifies the old hash, records the new hash in trusted session state and checks
+the installed bytes. Standalone tidying waits for the next checksum proposal.
+
 This illustrates a grant's scope; the example itself approves nothing:
 
 ```yaml

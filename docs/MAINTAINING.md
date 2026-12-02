@@ -470,6 +470,9 @@ spelling so an inbound link survives translation.
   During delegated goal execution, only the orchestrator refreshes it; each
   child executes its explicitly assigned milestone and never selects work from
   this shared reference.
+  Grant consumption and withdrawal belong in the owning status. Keep the
+  active launch byte-identical until an authorized hash transition. Cleanup
+  presents evidenced residue, the exact diff and raw hashes for approval.
 - `memory-bank-init` discovers one delivery boundary with a dependency-aware
   design tree and frontier rounds; its coverage roots are not a fixed question
   sequence or ceiling. It assigns permanent status IDs only to the approved
@@ -557,6 +560,10 @@ spelling so an inbound link survives translation.
   by permanent ID without retrying history or treating cancellation as success.
   Existing projects require explicit adoption, not an automatic bulk migration.
   Retirement respects every commit policy and never requires an archive run.
+  Ordinary and cleanup retirements preview candidate records and index rows in
+  disposable inputs. The owner declares additional readers, pins, invocations
+  and required/optional status in the verification standards. A required gap
+  holds the affected retirement. An optional gap needs a named owner exception.
   An explicit owner decision may instead retire stopped, withdrawn or
   superseded work, or delivered work accepted without its closing review,
   through an owner review disposition (`waived by owner`, or `not run` for

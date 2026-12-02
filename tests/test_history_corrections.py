@@ -78,6 +78,29 @@ class HistoryCorrectionsTests(unittest.TestCase):
             with self.subTest(hidden=hidden), self.assertRaises(ValueError):
                 index.parse_document(path, 'history_status', bad, digest(bad))
 
+    def test_preview_preserves_failed_review_evidence_across_readers(self):
+        status = '| Task | `[+]` | Delivered. Final review failed at 12/12; findings carried. |\n'
+        fields = {'Review': 'waived by owner', 'Review iterations': '12', 'Review limit': '12',
+                  'Review waiver': 'Owner accepted delivery and carried the remaining findings',
+                  'Review limit approval': 'The owner approved the review extension to 12.',
+                  'Verification': 'Record and retained status checked.'}
+        name = 'status-M01.md'
+        text = h.retirement_text(status, **fields)
+        for reader in (core.retired_record, core.historical_record):
+            with self.subTest(reader=reader.__name__):
+                record = reader(text, name)
+                self.assertEqual(record['status'], status)
+                self.assertEqual({key: record['metadata'][key] for key in fields}, fields)
+        projected = index.parse_document('tabilet/docs/history/' + name, 'history_status', text, digest(text))
+        row, = projected['index_milestone_projection']
+        self.assertEqual((row['closure_state'], row['review_evidence'], row['source_sha256']),
+                         ('completed', 'waived by owner', digest(text)))
+        # Strict parsing succeeds even when lookup cannot interpret the approval.
+        ambiguous = text.replace(fields['Review limit approval'], 'Owner approved two more iterations.')
+        self.assertEqual(core.retired_record(ambiguous, name)['metadata']['Review'], 'waived by owner')
+        projected = index.parse_document('tabilet/docs/history/' + name, 'history_status', ambiguous, digest(ambiguous))
+        self.assertEqual(projected['index_milestone_projection'][0]['review_evidence'], 'unverified')
+
     def marker_operation(self, text, item='Task'):
         status = core.fenced_document(text.rsplit('\n## Status record\n', 1)[1])
         row = next(row for row in core.status_table_rows(status) if row['cells'][0] == item)
