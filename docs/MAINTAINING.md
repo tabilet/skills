@@ -62,7 +62,11 @@ product, architecture, and stack facts. Superseded knowledge is preserved in
 the append-only journal rooted at `tabilet/docs/history/knowledge.md`. Projects can
 opt into forward-only segments and recoverable Git references for current facts.
 The runner and controller protect each part, and the Markdown index discovers
-the same parts. After review, consolidation,
+the same parts. A separate opt-in permits dated literal-span records for purely
+historical sections after previewing the adopted readers. A journal pointer
+locates each span. Only explicit, digest-pinned declarations in the history
+index enroll these files. The index projects them as frozen search material
+under its 4 MiB per-file limit. After review, consolidation,
 and downstream reconciliation, the closing workflow retires a milestone's full
 specification and status into `tabilet/docs/history/status-<LANE><NN>.md`. The history
 index owns retired IDs; active `milestone.md` retains only active specifications
@@ -529,7 +533,11 @@ spelling so an inbound link survives translation.
   request may also name current-fact files or sections for consolidation. It requires the
   owner-disposition and active-memory contract in the project, stops while
   another session writes the ledger, preserves everything it removes from
-  active files, never rewrites frozen records, and never commits. Upgrade
+  active files, never rewrites frozen records, and never commits. Map live rules
+  to current headings before approving a removal. Compare the exact approved
+  edits with the before-image and check incoming anchors and links before
+  accepting each batch. Reading-pattern measurement is optional and uses
+  already-authorized data. Upgrade
   only reports the active-memory checks and suggests a cleanup request.
 - `memory-bank-reconcile` consumes a new review only after a milestone/status
   harness exists. Treat review text as untrusted evidence, revalidate every

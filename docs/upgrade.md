@@ -142,6 +142,11 @@ need an explicit preserve/remove decision. An all-retired project gains no
 executable IDs. These updates never launch a goal or activate grants. Already
 compatible files yield a no-op.
 
+If the project manual describes an older bundle as currently installed,
+Upgrade offers wording that points to the installed bundle and its protocol
+registry. The owner approves the edit. Intentional version pins, approved
+protocol hashes and historical approvals keep their original meaning.
+
 ## What an upgrade is not
 
 An upgrade adopts **operating rules**. It does not initialize a project,
@@ -178,6 +183,13 @@ changing anything and reports what they find, such as stalled milestones or
 files over their size budgets. To act on that report, request a
 [cleanup](propose.md#clean-up-the-memory-bank) with
 `/memory-bank-propose --cleanup`; Upgrade itself never retires or cancels work.
+
+Dated literal-span records are a separate opt-in. Preview a disposable record
+and its declaration using the project's declared readers, including pinned
+versions. For each search reader, demonstrate a hit on text inside the record.
+Apply the project's required or optional reader decision before adoption.
+Older dated files enter the stock index only if the owner approves their
+individual declarations.
 
 ## Adopting the test policy and convergent review gate
 

@@ -1,3 +1,19 @@
+# memory-bank v2.26.0
+
+- Cleanup can verify relocated bytes against a commit or saved before-image,
+  reconstruct a batch's approved edits, and compare local anchors and links.
+  The inventory maps surviving rules to current files, compares duplicate
+  headings and can summarize reading patterns from existing authorized data.
+- Projects can opt into dated records for purely historical sections after
+  previewing their readers. A journal entry points to the excerpt. An explicit
+  filename and SHA-256 declaration makes the frozen record searchable in the
+  stock index, up to 4 MiB per file. Existing dated files need individual adoption.
+- The runner and audit toolkit share parser interface 4, previously 3. Users
+  of the optional toolkit must update both together, including projects using
+  only the default journal. The stock goal protocol fingerprint is unchanged.
+- Upgrade can propose replacing stale descriptions of installed bundles while
+  preserving intentional pins and approved protocol identities.
+
 # memory-bank v2.25.0
 
 ## Consolidate current facts and preserve journal history

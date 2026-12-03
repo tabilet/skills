@@ -102,6 +102,13 @@ project's installed readers (including its runner and indexer if used) support
 them. Preserve existing journal bytes, links and open milestone baselines.
 A rule merge never consolidates current facts or rotates a journal itself.
 
+Offer dated literal-span records separately. Preview a disposable record and
+its declaration offline with the stock tools in use and declared retirement
+readers at their pinned versions. Demonstrate a hit inside the record for
+each search reader. Apply the required/optional reader rules before adoption.
+Keep existing dated files and declarations intact. Enroll existing files
+only with individual approval.
+
 ## Propose and obtain approval
 
 Offer the standing corrective-planning and optional approval-email guidance in
@@ -185,6 +192,12 @@ or remove. Its package identity is `selected-protocol sha256:<hash>`.
   rules; the user decides, and goal runs stop on it until it is reduced;
 - anything else, including a project record: keep it as the addendum, and flag
   any rule in it that would weaken a stock gate.
+
+If a maintained manual describes a previous installed bundle version as
+current, offer to replace that installation observation with a direction to
+resolve the installed bundle and registry at launch or resume. Preserve
+intentional version pins, owner-approved protocol hashes and historical
+approvals. Show the proposed wording for approval.
 
 Never write a merged protocol, synthesize one from memory, or execute it during
 upgrade. Rewrite `AGENTS.md` and `milestone.md` pointers that describe

@@ -84,8 +84,10 @@ Sort the items:
    cancelled or superseded one, propose how the dependency is reconciled:
    point it at the accepted successor, remove it, or revise its acceptance.
 3. **Relocations.** Move a dated approval or decision section verbatim to the
-   knowledge journal when every milestone it governs is retired, or to the
-   status file of the active milestone it governs. A section that still
+   knowledge journal when every milestone it governs is retired. If the
+   project has adopted dated literal-span records, a purely historical ledger
+   section may instead use one with a journal pointer. For a section governing
+   an active milestone, its status file is the relocation destination. A section that still
    governs active work stays unless the owner chooses to move it.
 4. **Follow-up.** Knowledge files over budget need their own consolidation
    proposal: current facts stay, superseded wording goes to the journal. Include
@@ -100,6 +102,26 @@ and subtree bytes. Sum only direct bytes for the file total. Identify repeated f
 dated decisions and run notes. List the constraints, commands, applicable
 lessons, evidence and link targets that must survive. Mark uncertain wording
 for retention. An over-budget report alone does not authorize edits.
+
+A date or retired milestone in a heading establishes its context. For every
+section proposed for removal, map each still-binding rule to a current file
+and heading, or show the sentence to carry forward and its implementation or
+governing policy evidence. Keep uncertain rules active. The independent
+reviewer answers current-behavior questions from current files and historical
+questions through the history links.
+
+Inventory matching headings across the four current-fact files with
+`duplicates BANK_DIR`. Compare their bodies, propose a current home for each
+shared fact, and preserve a meaningful anchor at each approved source.
+Similar headings are candidates for inspection. Include additional files in
+the approval before touching them.
+
+Put frequently needed current material at the top of the file. Report active
+bytes saved separately from observed reads. If an already-authorized audit
+contains tool-call evidence, optionally summarize full reads, line ranges,
+head reads and searches with the observation window and session coverage.
+Unknown read patterns stay unknown. This inventory grants no new capture or
+transcript access. Estimate tokens only for the content actually loaded.
 
 Offer selected sections or a whole-file outline with a soft byte target for
 either choice. For sections, the owner can
@@ -125,6 +147,10 @@ the actual file and journal bytes with the last reviewed batch to avoid
 duplicate entries. Drift or changes to the approved outline, files or scope
 need a revised proposal. Stop once within target, or explain the remaining
 size required by current facts. Report before/after bytes and review results.
+
+Run the bundled read-only [batch comparisons](batch-verification.md) for
+exact edits, anchor counts and local link changes. The reviewer checks that
+surviving anchors lead to the intended current answer or historical excerpt.
 
 The bundled [read-only helper](../scripts/consolidation.py) can calculate
 direct and subtree sizes for ATX headings (`sections FILE`, with other heading styles inventoried manually) and the next journal path
@@ -200,8 +226,13 @@ Then apply only the approved actions:
 - Move dated decision sections verbatim with a link back. For approved
   current-fact consolidation, preserve each removed excerpt using the
   project's adopted knowledge-journal format.
+  Where adopted, move purely historical sections to a dated literal-span
+  record, declare its digest in the history index and append a journal pointer.
+  For condensed current guidance, keep the original under the adopted journal
+  policy. Verify each literal span against the exact before-image.
   Never discard content: everything removed from active files is preserved in
-  a retired record, the knowledge journal, a status file, or, for a fixed or
+  a retired record, the knowledge journal or its declared literal-span records,
+  a status file, or, for a fixed or
   obsolete findings row, the fixing task's status record. Never rewrite frozen
   records.
 - Remove fixed and obsolete findings rows; keep open and deferred rows and the

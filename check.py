@@ -3348,7 +3348,11 @@ def propose_cleanup_contract():
                 "Resolve omissions and recheck that batch before the next one",
                 "If independent review is unavailable, pause consolidation",
                 "75% of the stock index's 4 MiB per-file limit", "segment adoption through Upgrade",
-                "--working-lines FIRST LAST",
+                "map each still-binding rule to a current file and heading",
+                "reviewer answers current-behavior questions from current files",
+                "duplicates BANK_DIR", "already-authorized audit", "no new capture",
+                "declare its digest in the history index and append a journal pointer",
+                "batch-verification.md", "--working-lines FIRST LAST",
                 "Stop once within target")))
     milestone = contract_text(JOURNAL_RULE_FILES[0])
     problems.extend(f"milestone.md: missing consolidation contract {token!r}"
@@ -3358,12 +3362,19 @@ def propose_cleanup_contract():
                         "Keep the excerpt verbatim if reachability or byte identity cannot be proved",
                         "Keep existing journal bytes and links in place", "strictly below 4 MiB",
                         "keep the source in place", "projected root size",
+                        "After explicit adoption, a purely historical section",
+                        "verify that search returns a phrase inside the record",
+                        "zero-based half-open byte range", "grants no authority",
+                        "reads explicitly declared records up to 4 MiB",
                         "opening and closing bytes, signed change and soft budget",
                         "as shared growth", "mark the change unknown", "never blocks closure")))
     for other in ("init", "goal", "next", "reconcile", "upgrade", "archive"):
         if (skills / f"memory-bank-{other}/references/cleanup.md").exists():
             problems.append(f"cleanup.md belongs only to memory-bank-propose, not {other}")
     upgrade = (skills / "memory-bank-upgrade/SKILL.md").read_text()
+    problems.extend(f"memory-bank-upgrade: missing {token!r}" for token in missing_contract_tokens(upgrade, (
+        "Offer dated literal-span records separately", "declared retirement readers at their pinned versions",
+        "intentional version pins, owner-approved protocol hashes and historical approvals")))
     if "Upgrade never cancels rows, waives reviews, retires milestones, or moves records" not in " ".join(upgrade.split()):
         problems.append("memory-bank-upgrade must only report cleanup findings")
     return problems

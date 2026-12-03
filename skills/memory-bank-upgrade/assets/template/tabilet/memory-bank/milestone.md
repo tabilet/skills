@@ -1109,6 +1109,39 @@ The owner can adopt each option independently for future entries.
   actual segment and anchor. Confirm installed history readers support segments
   before adoption. Keep the history index pointing to the root journal.
 
+- **Dated literal-span records.** After explicit adoption, a purely historical
+  section may move verbatim into a frozen dated record with a short journal
+  pointer. For a section condensed into current guidance, preserve its original
+  through the project's adopted journal format and link the replacement.
+  Keep literal milestone retirement envelopes under their own procedure.
+  Before adoption, preview the record and declaration on disposable inputs,
+  offline under existing verification authority. Check the stock tools in use
+  and the project's declared retirement readers at their pinned versions.
+  For a search reader, verify that search returns a phrase inside the record.
+  A required reader must accept. An optional gap needs an explicit owner
+  exception naming the reader and consequence.
+
+  Use a lowercase descriptive basename ending in `-YYYYMMDD.md` beside the
+  history index. Reserve status and family filename prefixes for their owners.
+  Record the approval source and “grants no authority”. For each original file
+  identify its project-relative path, source commit when it identifies the
+  actual bytes, whole-file byte count and SHA-256. For uncommitted or non-Git
+  input, identify the captured before-image by its digest. Give each span a
+  stable heading, zero-based half-open byte range, SHA-256, and the original
+  base for relative links. Use a text fence of at least five backticks, longer
+  than every backtick run in the excerpt. Preserve raw bytes including line
+  endings. A separator before the closing fence is outside the recorded range.
+
+  Add a link to each span from the journal and declare the completed record in
+  `tabilet/docs/history/index.md` on an unfenced line of the form below, with
+  the record's actual basename twice and its full raw SHA-256. The stock index
+  reads explicitly declared records up to 4 MiB each as frozen, searchable
+  history. Append corrections in a new linked record under fresh approval.
+
+```markdown
+- [planning-20260115.md](planning-20260115.md) <!-- literal-span sha256:<64 lowercase hex digits> -->
+```
+
 Directory entry for the first size-only segment
 
 ```markdown

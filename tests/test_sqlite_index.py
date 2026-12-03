@@ -145,6 +145,67 @@ class IndexTests(unittest.TestCase):
         with self.assertRaisesRegex(a.AuditError, 'journal segment and directory disagree'):
             self.sync()
 
+    def test_literal_span_index_is_explicit_searchable_and_frozen(self):
+        history = self.root / 'tabilet/docs/history'
+        history.mkdir(parents=True, exist_ok=True)
+        record = history / 'planning-20260115.md'
+        index = history / 'index.md'
+        record.write_bytes(b'## M99 old excerpt\r\n\n`````text\n| T01 | `[ ]` | fossil evidence |\n`````\n')
+        def declaration():
+            digest = hashlib.sha256(record.read_bytes()).hexdigest()
+            return f'- [{record.name}]({record.name}) <!-- literal-span sha256:{digest} -->\n'
+        pointer = f'- [{record.name}]({record.name})\n'
+        index.write_text(pointer + '````markdown\n' + declaration() + '````\n')
+        workspace = self.sync()['workspace_id']
+        ready = ix.readiness(self.c, workspace, self.root)['ready']
+        def hits():
+            return ix.search(self.c, workspace, 'fossil evidence', kind='literal_history')['results']
+        self.assertEqual(hits(), [])
+        index.write_text(index.read_text() + declaration())
+        generation = self.sync()['generation']
+        path = record.relative_to(self.root).as_posix()
+        self.assertEqual([r['path'] for r in hits()], [path])
+        self.assertEqual(ix.show(self.c, workspace, path)['tasks'], [])
+        self.assertEqual(ix.readiness(self.c, workspace, self.root)['ready'], ready)
+        for table in ('index_relationships', 'index_milestones'):
+            self.assertEqual(self.c.execute(f'SELECT COUNT(*) FROM {table} WHERE path=?', (path,)).fetchone()[0], 0)
+        record.write_bytes(record.read_bytes() + b'edited\n')
+        with self.assertRaisesRegex(a.AuditError, 'record digest mismatch'):
+            self.sync()
+        self.assertEqual(ix.status(self.c, workspace)['generation'], generation)
+        index.write_text(declaration())
+        self.assertTrue(any('frozen literal-span' in message for message in self.sync()['diagnostics']))
+        index.write_text(pointer)
+        self.assertTrue(any('declaration removed' in message for message in self.sync()['diagnostics']))
+        self.assertEqual(hits(), [])
+
+    def test_literal_span_declarations_reject_unsafe_or_unreadable_sources(self):
+        directory = self.root / 'tabilet/docs/history'
+        directory.mkdir(parents=True, exist_ok=True)
+        index = directory / 'index.md'
+        name = 'notes-20260115.md'
+        def line(target, digest='a' * 64):
+            return f'- [{target}]({target}) <!-- literal-span sha256:{digest} -->\n'
+        workspace = self.sync()['workspace_id']
+        for declaration in (line('../' + name), line(name, 'bad'), line(name) * 2, line('status-20260115.md')):
+            with self.subTest(declaration=declaration):
+                index.write_text(declaration)
+                self.assertEqual(ix.readiness(self.c, workspace, self.root)['source_freshness'], 'unavailable')
+                with self.assertRaisesRegex(a.AuditError, 'malformed or duplicate'):
+                    self.sync()
+        index.write_text(line(name))
+        with self.assertRaisesRegex(a.AuditError, 'previous generation retained'):
+            self.sync()
+        file = directory / name
+        file.symlink_to(self.source)
+        with self.assertRaisesRegex(a.AuditError, 'symlink'):
+            self.sync()
+        file.unlink()
+        with file.open('wb') as stream:
+            stream.truncate(ix.MAX_BYTES + 1)
+        with self.assertRaisesRegex(a.AuditError, 'bounded regular Markdown'):
+            self.sync()
+
     def test_provisional_stages_are_searchable_without_execution_edges(self):
         baseline=self.sync(); workspace=baseline['workspace_id']
         ready_before=ix.readiness(self.c,workspace,self.root)['ready']

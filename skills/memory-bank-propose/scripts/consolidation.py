@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+from itertools import accumulate
 from pathlib import Path
 import re
 import signal
@@ -49,6 +50,42 @@ def section_sizes(path):
         if section["level"]:
             parents.append(section)
     return sections
+
+
+def duplicate_headings(bank):
+    from batch_checks import markdown_inventory
+    groups = {}
+    scanned = []
+    for name in ("architecture.md", "product.md", "tech-stack.md", "lessons.md"):
+        path = bank / name
+        if not path.exists():
+            continue
+        data = path.read_bytes()
+        scanned.append(name)
+        headings = []
+        markdown_inventory(data, headings=headings)
+        offsets = list(accumulate(map(len, data.splitlines(keepends=True)), initial=0))
+        # In reverse order the next heading at each level is already known.
+        boundaries = [len(data)] * 7
+        occurrences = []
+        for first, last, level, title, anchor in reversed(headings):
+            end = min(boundaries[1:level + 1])
+            body = memoryview(data)[offsets[last]:end]
+            visible = re.sub(r"\s+\{#[^}\s]+\}\s*$", "", title)
+            key = " ".join(visible.casefold().split())
+            occurrences.append((key, {
+                "file": name, "line": first, "heading": title,
+                "anchor": anchor, "body_sha256": hashlib.sha256(body).hexdigest(),
+            }))
+            boundaries[level] = offsets[first - 1]
+        for key, occurrence in reversed(occurrences):
+            groups.setdefault(key, []).append(occurrence)
+    duplicates = []
+    for key, matches in sorted(groups.items()):
+        if len({row["file"] for row in matches}) > 1:
+            identical = len({row["body_sha256"] for row in matches}) == 1
+            duplicates.append(dict(heading=key, identical_bodies=identical, occurrences=matches))
+    return {"scanned": scanned, "duplicates": duplicates}
 
 
 def journal_size(history):
@@ -160,14 +197,9 @@ def git_reference(path, first, last, commit, remote, ref, working_lines=None):
     if git("cat-file", "-t", commit).strip() != b"commit":
         raise ValueError("expected a commit object")
     blob = git("cat-file", "blob", f"{commit}:{relative}")
-    # Git line numbers use LF. Preserve CR and the final missing newline.
-    def excerpt(data, first, last):
-        lines = data.split(b"\n")
-        if first < 1 or last < first or last > len(lines) - int(lines[-1] == b""):
-            raise ValueError("range outside source")
-        return b"\n".join(lines[first - 1:last]) + (b"\n" if last < len(lines) else b"")
-    source = excerpt(path.read_bytes(), *(working_lines or (first, last)))
-    if source != excerpt(blob, first, last):
+    from batch_checks import raw_line_span
+    source = raw_line_span(path.read_bytes(), *(working_lines or (first, last)))
+    if source != raw_line_span(blob, first, last):
         raise ValueError("source differs from the committed excerpt")
     env.update(SSH_ASKPASS_REQUIRE="never", SSH_ASKPASS="", GIT_ASKPASS="", GCM_INTERACTIVE="never")
     if "GIT_SSH_COMMAND" not in env and "GIT_SSH" not in env:
@@ -189,10 +221,30 @@ def git_reference(path, first, last, commit, remote, ref, working_lines=None):
 
 
 def main():
+    # Loading bundled helpers during a preview must not create a checkout or bundle cache.
+    sys.dont_write_bytecode = True
+    import batch_checks
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
     sections = actions.add_parser("sections")
     sections.add_argument("file", type=Path)
+    duplicates = actions.add_parser("duplicates", help="compare headings across the four current-fact files")
+    duplicates.add_argument("bank", type=Path)
+    verify = actions.add_parser("verify", help="compare a batch with its approved edit plan")
+    verify.add_argument("file", type=Path)
+    verify.add_argument("plan", type=Path)
+    verify.add_argument("--root", type=Path, default=Path.cwd(), help="project root of paths in the plan")
+    anchors = actions.add_parser("anchors", help="inventory anchor identities and compare counts")
+    anchors.add_argument("file", type=Path)
+    for action in (verify, anchors):
+        baseline = action.add_mutually_exclusive_group(required=action is verify)
+        baseline.add_argument("--base", help="local source commit")
+        baseline.add_argument("--before", type=Path, help="exact saved before-image")
+    links = actions.add_parser("links", help="compare project-local Markdown link occurrences")
+    links.add_argument("root", type=Path)
+    baseline = links.add_mutually_exclusive_group(required=True)
+    baseline.add_argument("--base", help="local source commit")
+    baseline.add_argument("--before-dir", type=Path, help="saved before-image of the project tree")
     size = actions.add_parser("journal-size")
     size.add_argument("history", type=Path)
     segment = actions.add_parser("segment")
@@ -210,10 +262,24 @@ def main():
     reference.add_argument("--working-lines", nargs=2, type=int, metavar=("FIRST", "LAST"),
                            help="current working-file span if it differs from the committed span")
     args = parser.parse_args()
+    failed = False
     try:
-        if args.action == "reference":
+        if args.action == "verify":
+            before = batch_checks.before_bytes(args.file, args.base, args.before)
+            result = batch_checks.verify_batch(args.root.resolve(), args.file,
+                                               json.loads(args.plan.read_bytes()), before)
+        elif args.action == "anchors":
+            before = batch_checks.before_bytes(args.file, args.base, args.before) if args.base or args.before else None
+            result = batch_checks.anchor_report(args.file.read_bytes(), before)
+            failed = bool(result.get("removed"))
+        elif args.action == "links":
+            result = batch_checks.link_report(args.root.resolve(), args.base, args.before_dir)
+            failed = bool(result["newly_unresolved"])
+        elif args.action == "reference":
             result = git_reference(args.file, args.first, args.last, args.commit, args.remote, args.ref,
                                    args.working_lines)
+        elif args.action == "duplicates":
+            result = duplicate_headings(args.bank)
         elif args.action == "journal-size":
             result = journal_size(args.history)
         elif args.action == "segment":
@@ -225,6 +291,8 @@ def main():
             sys.exit("Reference unverified. Keep the excerpt verbatim.")
         sys.exit(str(error))
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if failed:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

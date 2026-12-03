@@ -66,6 +66,9 @@ class ConsolidationTests(unittest.TestCase):
             self.assertEqual([], repository_checks.propose_cleanup_contract())
             for name, clause in ((cleanup, 'including the final'), (cleanup, 'For selected sections and whole files'),
                                  (cleanup, 'independent read-only reviewer'), (cleanup, '75%'),
+                                 (cleanup, 'still-binding rule'), (cleanup, 'already-authorized audit'),
+                                 (milestone, 'reads explicitly declared records'),
+                                 ('skills/memory-bank-upgrade/SKILL.md', 'intentional version pins'),
                                  (milestone, 'strictly below 4 MiB'),
                                  (milestone, 'as shared growth'), (milestone, 'mark the change unknown'),
                                  (milestone, 'never blocks closure')):
@@ -207,6 +210,38 @@ except OSError: print('detached')
                     if time.monotonic() >= deadline:
                         self.fail('transport survived timeout')
                     time.sleep(0.02)
+
+    def test_declared_frozen_records_bind_execution_closure_and_recovery(self):
+        core = history.core
+        repo = history.h.make_repo(self.root / 'repo')
+        directory = repo / 'tabilet/docs/history'
+        directory.mkdir(parents=True, exist_ok=True)
+        record = directory / 'notes-20260115.md'
+        index = directory / 'index.md'
+        record.write_bytes(b'# History\r\nFrozen text.\r\n')
+        def declare():
+            digest = hashlib.sha256(record.read_bytes()).hexdigest()
+            index.write_text(f'- [{record.name}]({record.name}) <!-- literal-span sha256:{digest} -->\n')
+        self.assertNotIn(record.name, core.history_snapshot(repo)['digests'])
+        declare()
+        original = core.row_snapshot(repo)
+        self.assertEqual(original['history']['problems'], [])
+        self.assertIn(record.name, original['history']['digests'])
+        history.h.run('git', 'config', 'core.autocrlf', 'false', cwd=repo)
+        history.h.run('git', 'add', '-A', cwd=repo)
+        history.h.run('git', 'commit', '-qm', 'frozen record', cwd=repo)
+        recovered = history.recovery._snapshot_at(core, repo, core.git_head(repo))
+        self.assertEqual(history.horizon.snapshot_digest(original), history.horizon.snapshot_digest(recovered))
+        record.write_bytes(b'changed\n')
+        self.assertTrue(any('digest mismatch' in msg for msg in core.history_snapshot(repo)['problems']))
+        declare()
+        for remove in (False, True):
+            if remove:
+                index.write_text('')
+            after = core.row_snapshot(repo)
+            for issues in (core.validate_row_transition(original, after),
+                           history.horizon._closure_integrity_problems(original, after)):
+                self.assertTrue(any(record.name in msg for msg in issues))
 
     def test_append_only_parts_bind_row_closure_and_recovery(self):
         h = history.h

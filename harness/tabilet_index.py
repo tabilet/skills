@@ -27,7 +27,7 @@ DERIVED_TABLES = TABLES + EXPLORER_TABLES
 TOOLKIT_INTERFACE = 4
 # The index uses the runner's row, status-note and journal parsers.
 # `check_toolkit` refuses a runner that declares another value.
-PARSER_INTERFACE = 3
+PARSER_INTERFACE = 4
 INDEX_PROJECTION = 'v13'
 EXTERNAL_DEPENDENCIES_SCHEMA = 'tabilet.index.external-dependencies/v1'
 
@@ -78,6 +78,17 @@ def inventory(root):
         path=root/name
         no_symlinks(root,path)
         if path.exists():found[name]=kind
+    history_index = 'tabilet/docs/history/index.md'
+    if history_index in found:
+        index_text, _, _ = read_document(root, history_index)
+        try:
+            declarations = parser().literal_span_declarations(index_text)
+        except ValueError as exc:
+            raise AuditError(str(exc)) from exc
+        for name in declarations:
+            relative = 'tabilet/docs/history/' + name
+            no_symlinks(root, root/relative)
+            found[relative] = 'literal_history'
     for path in parser().journal_segment_files(root/'tabilet/docs/history'):
         no_symlinks(root,path)
         found[path.relative_to(root).as_posix()]='knowledge_history'
@@ -261,9 +272,9 @@ def parse_document(path,kind,text,digest,corrections=None):
     parsed['index_sections']=list(headings(text))
     parsed['index_search'].append(dict(line=1,kind=kind,milestone_id=None,state=None,text=text))
     for section in parsed['index_sections']:
-        match = re.match(r'('+p.MILESTONE_ID+r')(?:\s|$)', section['heading'])
+        match = kind != 'literal_history' and re.match(r'('+p.MILESTONE_ID+r')(?:\s|$)', section['heading'])
         parsed['index_search'].append(dict(line=section['line'],kind='section',milestone_id=match[1] if match else None,state=None,text=section['text']))
-    if kind == 'history_corrections':
+    if kind in ('history_corrections', 'literal_history'):
         return parsed
     if kind == 'stages':
         # Stages describe future intent. Their prose cannot create executable
@@ -473,6 +484,11 @@ def validate_projection(documents, parsed, corrections=None):
     milestones={};diagnostics=[]
     specs={}; milestone_paths={}; family_documents={}
     p=parser()
+    declarations = p.literal_span_declarations(documents.get('tabilet/docs/history/index.md', {}).get('text', ''))
+    expected = {'tabilet/docs/history/' + name: digest for name, digest in declarations.items()}
+    observed = {path: doc['sha256'] for path, doc in documents.items() if doc['kind'] == 'literal_history'}
+    if observed != expected:
+        raise AuditError('literal-span inventory or record digest mismatch')
     journal_root = 'tabilet/docs/history/knowledge.md'
     segment_names = [pathlib.PurePosixPath(path).name for path, doc in documents.items()
                      if doc['kind'] == 'knowledge_history' and path != journal_root]
@@ -683,6 +699,8 @@ def sync(connection, project_root, *, rebuild=False, force_literal=False, depend
                 parsed[path]=parts
             else:parsed[path]=parse_document(path,kind,text,digest,corrections)
         for path, old in previous.items():
+            if old['kind'] == 'literal_history' and documents.get(path, {}).get('sha256') != old['sha256']:
+                diagnostics.append(f'{path}: frozen literal-span record changed or declaration removed since indexed observation')
             if path.startswith('tabilet/docs/history/knowledge/') and old['kind'] == 'knowledge_history':
                 current = documents.get(path)
                 if current is None or not current['text'].startswith(old['text']):

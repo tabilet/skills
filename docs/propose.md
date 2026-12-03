@@ -129,7 +129,8 @@ to approve. Retirement approval by itself leaves the launch file in place.
 After approval, Propose rechecks the files, then retires the approved
 milestones with their complete records, changes only the named open rows to
 `[X]` (or, when you approved a successor, to `[-]` naming it), and moves dated
-decision sections verbatim to the knowledge journal. Whatever leaves the active
+decision sections verbatim to the journal or, where adopted, a dated record
+with a journal pointer. Whatever leaves the active
 files is kept in history, the journal or a status record. It keeps counters and
 grants and does not commit. Cleanup stops while another session is running the
 active ledger, and a project that has not adopted these rules is sent to
@@ -152,6 +153,20 @@ A closure report shows opening bytes, closing bytes, signed change and budget
 for each current-fact file. Shared intervals and unknown baselines are labelled.
 Over-budget files prompt a proposal and work can continue.
 
+For each section marked for removal, the proposal shows where every live rule
+will be found afterwards. A reviewer must be able to answer current-behavior
+questions from the current files. The bundled `duplicates` command compares
+matching headings across the four files and reports each source anchor and
+whether their bodies match. Put frequently consulted material first. Report
+bytes saved separately from any read or search patterns observed in existing,
+authorized audit data.
+
+The read-only `verify` command recovers literal spans from their destination
+fences and compares the whole edited file with the approved replacements.
+`anchors` compares fragment names and occurrence counts. `links` reports added
+links and newly broken local links across the project. Compare with a local
+commit or a saved before-image when the batch starts from uncommitted work.
+
 By default superseded text goes verbatim into one journal. With explicit
 adoption, new entries may cite an exact excerpt at a commit verified reachable
 from an owner-accepted remote branch or tag. The excerpt hash checks recovered
@@ -160,6 +175,13 @@ local-only excerpts stay verbatim. Separately, new entries may roll over by
 byte size, optionally grouped by stage or year. Earlier entries and anchors
 stay at their original locations, and `knowledge.md` links to the segments.
 
+Projects may separately adopt frozen, dated records for purely historical
+sections. Each journal pointer links to the preserved span. The history index
+lists each approved record by filename and SHA-256. The stock index can then
+find a phrase inside the record. Keep each record within the 4 MiB per-file
+limit and any lower reader limit. When a live rule is condensed, preserve its
+original through the project's adopted journal format.
+
 Cleanup warns when the root journal reaches 3 MiB (75% of the stock index's
 4 MiB per-file limit). Upgrade can adopt forward-only segments while the root
 still has room for links. Set rollover below 4 MiB. An entry larger than
@@ -167,6 +189,6 @@ rollover can occupy its own part up to the reader limit. If it exceeds that
 limit, keep the source and revise the proposal. Rotation cannot shrink an
 already oversized root.
 
-If you use the audit toolkit, reinstall it and the API runner together when
-upgrading to v2.25.0, including for single-file journals. The toolkit rejects
+If you use the audit toolkit, update it and the API runner together when the
+parser interface changes, including for single-file journals. The toolkit rejects
 a runner with a different parser interface.
