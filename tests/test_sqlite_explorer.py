@@ -78,6 +78,31 @@ class ExplorerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("/api/overview", script)
 
+    def test_overview_and_todo_explain_failed_refresh_and_stale_head(self):
+        token = self.bootstrap()
+        source = self.project / 'tabilet/memory-bank/status-M01.md'
+        source.write_text(source.read_text().replace('`[ ]`', '[ ]'))
+        for args in (('add', str(source)), ('commit', '-m', 'Synthetic unreadable status')):
+            result = harness.run('git', *args, cwd=self.project)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        status, failure = self.request('POST', '/api/refresh', token=token,
+                                       origin=f'http://127.0.0.1:{self.port}', body={})
+        self.assertNotEqual(status, 200, failure)
+        with mock.patch.object(explorer.index, 'status', wraps=explorer.index.status) as index_status:
+            status, overview = self.request('GET', '/api/overview', token=token)
+        self.assertEqual(index_status.call_count, 1)
+        self.assertEqual(status, 200)
+        status, todo = self.request('GET', '/api/todo', token=token)
+        self.assertEqual(status, 200)
+        self.assertFalse(todo['validated'])
+        self.assertEqual(overview['index']['generation'], todo['index']['generation'])
+        for view in (overview, todo):
+            self.assertTrue(view['index']['refresh_failed'])
+            self.assertTrue(view['index']['head_mismatch'])
+        for text in ('Index refresh failed', 'Indexed HEAD', 'status-M01.md'):
+            self.assertTrue(any(text in item['message'] for item in overview['attention']))
+            self.assertIn(text, todo['validation_reason'])
+
     def test_port_scoped_cookie_and_response_headers(self):
         connection=http.client.HTTPConnection(self.host,self.port,timeout=5)
         connection.request('GET','/',headers={'Host':f'127.0.0.1:{self.port}'})

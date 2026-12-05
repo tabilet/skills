@@ -141,7 +141,12 @@ credentials, or claims of a write that was not observed in this extension.
 4. Finish with `tabilet-audit --project /absolute/project audit finish RUN_ID RESULT`. Results are
    `completed`, `blocked`, `failed`, `cancelled`, `interrupted`, or `unknown`.
    Choose from observed evidence, independently of process exit or a commit.
-   Finish refreshes the current Markdown index; failures are reported as gaps.
+   Finish refreshes the current Markdown index. Check the returned `index.complete`
+   and `index.error`, even when the command exits successfully. If the refresh
+   fails, lead the audit portion of the final handoff with the error and say that
+   the previous generation was retained, if one exists. Use read-only
+   `audit status` for the retained generation and HEAD comparison when needed.
+   Keep the observed run result and leave any further sync to separately authorized work.
    Waiting for user approval is not successful completion. Retain the run while
    waiting, or close it as blocked and start a new run when work resumes. Abrupt
    interruption may leave a run unfinished; never infer that it completed.

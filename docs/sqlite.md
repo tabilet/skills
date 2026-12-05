@@ -327,6 +327,26 @@ unchanged source rows may be reused.
 Read commands report the indexed generation, source hashes, and refresh time;
 they do not watch files or validate that the source is still current. Run sync
 after manual edits or branch changes. Read live Markdown before acting on results.
+The read-only `audit status` and `index status` commands also show the current
+checkout's HEAD, whether it differs from the indexed HEAD, and the latest
+refresh error if the attempt failed. Explorer's Overview and To-do show both
+conditions. To-do also checks live source hashes for uncommitted changes.
+`audit status` omits the full index diagnostics list. Use `index status` for
+that list. In `audit status`, `index.error` reports a failed health lookup and
+appears alongside the saved `enabled` setting. In `audit finish`, the same field
+reports a failed refresh.
+SQLite may create WAL coordination sidecars when a read-only open finds them
+absent.
+
+Status reports the embedded reader's SHA-256 and parser interface. The optional
+pilot manifest is `<bin>/../manifest.json`, where `<bin>` is the directory of
+the reader file after symlinks are resolved. It uses schema
+`tabilet.audit-toolkit-manifest/v1`. The
+`reader.sha256` string must match the embedded reader's SHA-256 for status to
+include `reader.base_release_tag` and `reader.base_release_commit`, which are
+strings naming the stock tag and commit. A missing manifest or a mismatched
+schema or hash leaves those two fields absent.
+
 Malformed statuses or interrupted reads retain the last published generation with
 `complete=false` and diagnostics. Repair the source and sync again. A rebuild
 reparses all current sources; it never clears audit or legacy snapshots.

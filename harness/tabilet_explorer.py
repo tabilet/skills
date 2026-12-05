@@ -116,7 +116,7 @@ class ExplorerApp:
                   "setup_required": False, "index": None, "diagnostics": [], "activity": None}
         workspace_id = workspace["workspace_id"]
         result.update({"database_available": True, "workspace_id": workspace_id})
-        result["index"] = index.status(connection, workspace_id)
+        result["index"] = index.status(connection, workspace_id, project_root=self.project)
         result["diagnostics"] = result["index"].get("diagnostics", [])
         result["branch"] = result["index"].get("branch") or workspace.get("branch")
         result["project"] = {"name": self.project.name, "project_root": str(self.project),
@@ -155,7 +155,7 @@ class ExplorerApp:
         with self.read() as (connection, workspace):
             health = self._health(connection, workspace)
             workspace_id = workspace["workspace_id"]
-            state = index.status(connection, workspace_id)
+            state = health["index"]
             tables = set(audit.schema_tables(connection))
             required = {'index_documents', 'index_milestones', 'index_tasks'}
             if not required.issubset(tables):
@@ -189,13 +189,15 @@ class ExplorerApp:
             for key, kind in (("history", "history_status"), ("archives", "context_archive")):
                 counts[key] = connection.execute("SELECT COUNT(*) FROM index_documents WHERE workspace_id=? AND kind=?", (workspace_id, kind)).fetchone()[0]
             counts["evolution"] = connection.execute("SELECT COUNT(*) FROM index_documents WHERE workspace_id=? AND kind LIKE 'evolution_%'", (workspace_id,)).fetchone()[0]
-            attention = [{"message": str(item), "kind": "diagnostic", "view": "todo"}
-                         for item in state.get("diagnostics", [])]
+            attention = [{"message": warning, "kind": "index", "view": "todo"}
+                         for warning in index.health_warnings(state)]
+            attention.extend({"message": str(item), "kind": "diagnostic", "view": "todo"}
+                             for item in state.get("diagnostics", []) if item != state.get("refresh_error"))
             unfinished = connection.execute("SELECT COUNT(*) FROM runs WHERE workspace_id=? AND completed_at IS NULL", (workspace_id,)).fetchone()[0]
             if unfinished:
                 attention.append({"message": f"{unfinished} workflow run(s) have no terminal result",
                                   "kind": "unfinished", "view": "timeline", "outcome": "unfinished"})
-            readiness = index.readiness(connection, workspace_id, self.project)
+            readiness = index.readiness(connection, workspace_id, self.project, index_status=state)
             for item in readiness['blocked']:
                 attention.append({'message': item['reason'], 'kind': 'blocked',
                                   'milestone_id': item['task']['milestone_id'],
@@ -623,7 +625,7 @@ class ExplorerApp:
             workspace_id = workspace["workspace_id"]
             readiness = index.readiness(connection, workspace_id, self.project)
             validation = {'valid': readiness['source_freshness'] == 'current' and bool(readiness['index'].get('complete')),
-                          'diagnostics': readiness.get('freshness_diagnostics', [])}
+                          'diagnostics': index.health_warnings(readiness['index']) + readiness['freshness_diagnostics']}
             def flatten(items):
                 result = []
                 for item in items:

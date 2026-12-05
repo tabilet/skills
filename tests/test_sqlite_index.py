@@ -28,6 +28,30 @@ class IndexTests(unittest.TestCase):
     def sync(self,**kwargs):return ix.sync(self.c,self.root,**kwargs)
     def hashes(self):return {str(p.relative_to(self.root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (self.root/'tabilet').rglob('*.md')}
 
+    def test_reader_provenance_requires_a_matching_manifest_hash(self):
+        reader = self.base / 'pilot/bin/tackle-memory-bank-api-loop'
+        reader.parent.mkdir(parents=True)
+        reader.write_bytes(b'fixture reader')
+        manifest = reader.parent.parent / 'manifest.json'
+        pinned = {'sha256': hashlib.sha256(reader.read_bytes()).hexdigest(),
+                  'base_release_tag': 'v2.26.0', 'base_release_commit': 'a' * 40}
+        with mock.patch.object(ix, 'parser', return_value=types.SimpleNamespace(__file__=str(reader))):
+            manifest.write_text(json.dumps({'schema': 'tabilet.audit-toolkit-manifest/v1', 'reader': pinned}))
+            identity = ix._reader_identity()
+            for key, value in pinned.items():
+                self.assertEqual(identity[key], value)
+            manifest.write_text(json.dumps({'schema': 'tabilet.skill-bundle-manifest/v1', 'reader': pinned}))
+            wrong_schema = ix._reader_identity()
+            self.assertEqual(wrong_schema['sha256'], pinned['sha256'])
+            self.assertNotIn('base_release_tag', wrong_schema)
+            self.assertNotIn('base_release_commit', wrong_schema)
+            manifest.write_text(json.dumps({'schema': 'tabilet.audit-toolkit-manifest/v1', 'reader': pinned}))
+            reader.write_bytes(b'other fixture reader')
+            actual = ix._reader_identity()
+            self.assertNotEqual(actual['sha256'], pinned['sha256'])
+            self.assertNotIn('base_release_tag', actual)
+            self.assertNotIn('base_release_commit', actual)
+
     def metadata_api(self, platform, **changed):
         original = ix.os.fstat
         def fstat(fd):

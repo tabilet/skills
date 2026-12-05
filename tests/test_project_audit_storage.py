@@ -169,6 +169,151 @@ class ProjectStorageTests(unittest.TestCase):
         other = harness.make_repo(self.base / 'other')
         self.assertIn('different projects', self.command('--project', other, 'index', 'sync', self.project, ok=False))
 
+    def test_audit_status_reports_refresh_failure_and_head_lag_independently(self):
+        missing = self.command('audit', 'status', self.project)
+        self.assertIsNone(missing['index']['generation'])
+        self.assertFalse(missing['index']['refresh_failed'])
+        self.assertFalse(self.path().exists())
+
+        self.command('audit', 'enable', self.project)
+        baseline = self.command('index', 'sync', self.project)
+        source = self.project / 'tabilet/memory-bank/status-M01.md'
+        original = source.read_text()
+        source.write_text(original.replace('`[ ]`', '[ ]'))
+        for args in (('add', str(source)), ('commit', '-m', 'Synthetic unreadable status')):
+            result = harness.run('git', *args, cwd=self.project)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        stale = self.command('audit', 'status', self.project)['index']
+        self.assertTrue(stale['head_mismatch'])
+        self.assertFalse(stale['refresh_failed'])
+        self.assertTrue(stale['complete'])
+        self.command('audit', 'begin', self.project, 'goal', '--run-id', 'failed-refresh')
+        finished = self.command('--project', self.project, 'audit', 'finish', 'failed-refresh', 'completed')
+        self.assertEqual(finished['result'], 'completed')
+        self.assertFalse(finished['index']['complete'])
+
+        observed = self.command('audit', 'status', self.project)
+        indexed = self.command('index', 'status', self.project)
+        self.assertTrue(observed['enabled'])
+        self.assertNotIn('diagnostics', observed['index'])
+        for view in (observed['index'], indexed):
+            self.assertEqual(view['generation'], baseline['generation'])
+            self.assertEqual(view['refreshed_at'], baseline['refreshed_at'])
+            self.assertEqual(view['git_head'], baseline['git_head'])
+            self.assertEqual(view['current_git_head'], stale['current_git_head'])
+            self.assertTrue(view['head_mismatch'])
+            self.assertTrue(view['refresh_failed'])
+            self.assertFalse(view['complete'])
+            self.assertIn(view['refresh_error'], finished['index']['error'])
+            self.assertEqual(view['reader']['sha256'],
+                             hashlib.sha256((CLI.parent / 'tackle-memory-bank-api-loop').read_bytes()).hexdigest())
+        source.write_text(original)
+        self.command('index', 'sync', self.project)
+        current = self.command('audit', 'status', self.project)['index']
+        self.assertTrue(current['complete'])
+        self.assertFalse(current['head_mismatch'])
+        self.assertFalse(current['refresh_failed'])
+        self.assertIsNone(current['refresh_error'])
+
+    def test_index_status_reports_a_failed_first_refresh(self):
+        source = self.project / 'tabilet/memory-bank/status-M01.md'
+        source.write_text(source.read_text().replace('`[ ]`', '[ ]'))
+        failure = self.command('index', 'sync', self.project, ok=False)
+        self.assertIn('status-M01.md', failure)
+        for status in (self.command('audit', 'status', self.project)['index'],
+                       self.command('index', 'status', self.project)):
+            self.assertIsNone(status['generation'])
+            self.assertFalse(status['complete'])
+            self.assertTrue(status['refresh_failed'])
+            self.assertIsNone(status['head_mismatch'])
+            self.assertIn(status['refresh_error'], failure)
+
+    def test_non_git_and_detached_checkouts_report_head_when_known(self):
+        unversioned = self.base / 'unversioned'
+        shutil.copytree(self.project, unversioned, ignore=shutil.ignore_patterns('.git'))
+        self.command('index', 'sync', unversioned)
+        status = self.command('index', 'status', unversioned)
+        self.assertIsNone(status['current_git_head'])
+        self.assertIsNone(status['head_mismatch'])
+
+        result = harness.run('git', 'checkout', '--detach', cwd=self.project)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.command('index', 'sync', self.project)
+        status = self.command('index', 'status', self.project)
+        expected = harness.run('git', 'rev-parse', 'HEAD', cwd=self.project).stdout.strip()
+        self.assertIsNone(status['branch'])
+        self.assertEqual(status['git_head'], expected)
+        self.assertEqual(status['current_git_head'], expected)
+        self.assertFalse(status['head_mismatch'])
+
+    def test_audit_status_uses_the_selected_linked_worktree_index(self):
+        lease = self.lease()
+        result = harness.run('git', 'commit', '--allow-empty', '-m', 'Synthetic lease HEAD', cwd=lease)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.command('audit', 'enable', self.project)
+        primary = self.command('index', 'sync', self.project)
+        linked = self.command('index', 'sync', lease)
+        self.assertNotEqual(primary['workspace_id'], linked['workspace_id'])
+        self.assertNotEqual(primary['git_head'], linked['git_head'])
+        observed = self.command('audit', 'status', lease)
+        self.assertTrue(observed['enabled'])
+        self.assertEqual(observed['project_root'], str(self.project))
+        self.assertEqual(observed['database_path'], str(self.path()))
+        self.assertEqual(observed['index']['workspace_id'], linked['workspace_id'])
+        self.assertEqual(observed['index']['generation'], linked['generation'])
+        self.assertEqual(observed['index']['current_git_head'], linked['git_head'])
+        self.assertFalse(observed['index']['head_mismatch'])
+
+    def test_audit_status_keeps_opt_in_when_index_enrichment_fails(self):
+        self.command('audit', 'enable', self.project)
+        self.command('index', 'sync', self.project)
+        with contextlib.closing(sqlite3.connect(self.path())) as database, database:
+            database.execute('UPDATE index_state SET diagnostics_json=?', ('invalid JSON',))
+        observed = self.command('audit', 'status', self.project)
+        self.assertTrue(observed['enabled'])
+        self.assertEqual(set(observed['index']), {'error'})
+        self.assertIn('invalid JSON', observed['index']['error'])
+        self.assertIn('invalid JSON', self.command('index', 'status', self.project, ok=False))
+
+    def test_status_reads_preserve_database_bytes_and_sidecar_inventory(self):
+        self.command('audit', 'enable', self.project)
+        path = self.path()
+        wal = path.with_name(path.name + '-wal')
+        shm = path.with_name(path.name + '-shm')
+
+        def storage_state():
+            return (hashlib.sha256(path.read_bytes()).hexdigest(),
+                    sorted(file.name for file in path.parent.glob(path.name + '-*')),
+                    wal.read_bytes() if wal.exists() else None)
+
+        def check_status_reads():
+            baseline = storage_state()
+            for command in ('audit', 'index'):
+                self.command(command, 'status', self.project)
+                self.assertEqual(storage_state(), baseline, command)
+
+        # Each status command starts from the default WAL state left by sync.
+        for command in ('audit', 'index'):
+            self.command('index', 'sync', self.project)
+            digest, sidecars, _ = storage_state()
+            self.assertEqual(sidecars, [])
+            self.command(command, 'status', self.project)
+            after_digest, after_sidecars, _ = storage_state()
+            self.assertEqual(after_digest, digest, command)
+            # SQLite may create the coordination sidecars during a read-only open.
+            self.assertLessEqual(set(after_sidecars), {wal.name, shm.name}, command)
+
+        # Check a live WAL and a rollback-journal copy. SQLite read marks may
+        # change the contents of -shm, so compare its name only.
+        with contextlib.closing(sqlite3.connect(path)) as database:
+            self.assertEqual(database.execute('PRAGMA journal_mode').fetchone(), ('wal',))
+            database.execute('SELECT COUNT(*) FROM index_state').fetchone()
+            self.assertEqual(storage_state()[1], [shm.name, wal.name])
+            check_status_reads()
+            self.assertEqual(database.execute('PRAGMA journal_mode=DELETE').fetchone(), ('delete',))
+        self.assertEqual(storage_state()[1], [])
+        check_status_reads()
+
     def test_copied_database_is_rejected_by_implicit_current_directory_reads(self):
         self.command('audit', 'enable', self.project)
         other = harness.make_repo(self.base / 'other')

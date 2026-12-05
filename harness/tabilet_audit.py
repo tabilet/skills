@@ -968,7 +968,23 @@ def audit_enabled(connection):
     return value == ('1',)
 
 
-def audit_status(project_root, path=None):
+def _index_status_for_audit(connection, project_root):
+    try:
+        import tabilet_index as index
+        if connection is None:
+            return index.status(None, None, project_root=project_root)
+        with index.read_snapshot(connection):
+            workspace = index.workspace_id(connection, project_root, required=False)
+            result = index.status(connection, workspace, project_root=project_root)
+            result.pop('diagnostics', None)
+            return result
+    except Exception as exc:
+        # Index health is optional. An enrichment error must leave the saved
+        # opt-in available to the skill that asked for it.
+        return {'error': str(exc) or type(exc).__name__}
+
+
+def audit_status(project_root, path=None, *, include_index=False):
     """Read the saved opt-in without creating storage or changing evidence."""
     owner = project_storage_root(project_root)
     database = project_database_path(resolve_database_path(path, project_root=project_root), [owner, project_root])
@@ -977,6 +993,10 @@ def audit_status(project_root, path=None):
     if result['exists']:
         with contextlib.closing(open_readonly_database(database, project_root=project_root)) as connection:
             result['enabled'] = audit_enabled(connection)
+            if include_index:
+                result['index'] = _index_status_for_audit(connection, project_root)
+    elif include_index:
+        result['index'] = _index_status_for_audit(None, project_root)
     return result
 
 

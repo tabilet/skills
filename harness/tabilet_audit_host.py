@@ -212,7 +212,7 @@ def dispatch(args):
     database=audit.default_database_path(project_root=routing_root)
     if args.group == 'audit' and action in ('enable', 'disable', 'status'):
         if not routing_root.is_dir():raise audit.AuditError('project must be an existing directory')
-        if action == 'status':return audit.audit_status(routing_root, database)
+        if action == 'status':return audit.audit_status(routing_root, database, include_index=True)
         index.layout_check(routing_root)
         if action == 'disable' and not database.exists():return audit.audit_status(routing_root, database)
         owner = audit.project_storage_root(routing_root)
@@ -293,7 +293,7 @@ def dispatch(args):
                     mapping={'schema':index.EXTERNAL_DEPENDENCIES_SCHEMA,'references':[]}
                 return {**index.sync(connection,root,rebuild=args.rebuild,force_literal=args.literal,dependency_map=mapping), 'database_path':str(database)}
             workspace=index.workspace_id(connection,root)
-            if action=='status':return {**index.status(connection,workspace), 'database_path':str(database)}
+            if action=='status':return {**index.status(connection,workspace,project_root=root), 'database_path':str(database)}
             if action=='show':return index.show(connection,workspace,args.path)
             return index.search(connection,workspace,args.query,kind=args.kind,milestone_id=args.milestone_id,state=args.state,limit=args.limit,offset=args.offset)
         if action=='begin':return {**begin_run(connection,root,args), 'database_path':str(database)}

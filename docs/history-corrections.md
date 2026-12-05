@@ -18,7 +18,7 @@ rows retain their original cells and physical line numbers, including legacy
 summary pipes; identity, duplicate, outcome, date, link and record checks still
 apply across all retirement tables. Hash-bound standalone citations and strict
 new-retirement parsing keep their existing rules. Disposable projection revision
-`v12` rebuilds cached interpretations without changing the database schema.
+`v13` rebuilds cached interpretations without changing the database schema.
 
 Supported older envelopes include status-section aliases (`Status`, `Status
 document`, `Full status document`, `Final status`, `Source status ledger`,
@@ -62,30 +62,35 @@ Supported operations have these exact additional fields:
 | `recover-document` | `document`, `content`, `sha256`, `source` | Supply the full literal `specification` or `status` from reviewed source evidence. |
 | `supply-metadata` | `field`, `value`, `evidence` | Interpret a missing closure field, or normalize an annotated review count without changing its number. |
 | `quote-completed-marker` | `line`, `item`, `evidence` | Quote one literal `[+]` task-state cell as `` `[+]` `` in the interpreted status only. `line` is one-based within the complete retained status document; `item` must match the row's first cell. Evidence cites the complete physical frozen-record row. |
-| `normalize-worktree-spelling` | `recorded`, `value`, `evidence` | Normalize only `includes uncommitted closure changes` to `includes uncommitted changes`, citing the exact recorded envelope field. The literal provenance remains unchanged. |
+| `normalize-worktree-spelling` | `recorded`, `value`, `evidence` | Normalize `includes uncommitted closure changes` or `includes untracked NAME (sha256:HEX, untouched)` to `includes uncommitted changes`, citing the exact envelope field. The literal provenance remains unchanged. |
+| `normalize-review-pass-spelling` | `evidence` | Interpret an explicit envelope field of the form `PASS at iteration N/L (annotation)`. Cite the whole field. Both numbers must match the recorded count and limit. The reader still checks the annotation and retained review for conflicting results. |
 | `blocker` | `message`, `evidence` | Preserve an unresolved evidence gap. It cannot be removed by interpreting terminal task markers as acceptance. |
 
 Metadata fields are limited to the strict envelope's identity, outcome, date,
 source paths, provenance, review, verification and consolidation fields, plus
 review-limit evidence. Existing contradictory values cannot be overwritten.
 Multiline metadata, arbitrary field patches, task-state changes and authorization
-fields are unsupported. The two spelling operations above are explicit,
-hash-bound exceptions for presentation only: they neither change a task's
-meaning nor invent provenance. Marker corrections require the actual State
-column of a task row, reject review/example rows and all other markers, and
-cannot cite a different recovered document. Duplicate row corrections and
-conflicting Worktree operations fail closed. Strict new-retirement and active
-task-marker validation remain unchanged. Index search preserves the literal
-task row while the shared interpreted projection exposes its completed state.
-These corrections do not supply review acceptance or remove other blockers.
+fields are unsupported. Spelling operations are hash-bound and preserve the
+literal record. Marker corrections require the actual State column of a task
+row, reject review/example rows and all other markers, and cite the record's
+own literal row. Duplicate row corrections and conflicting Worktree operations
+fail closed, as does combining `normalize-review-pass-spelling` with
+`supply-metadata` for `Review`. Strict new-retirement and active task-marker
+validation remain unchanged. Index search preserves the literal task row while
+the shared interpreted projection exposes its completed state. The marker and
+Worktree spelling operations neither change a task's meaning nor invent
+provenance. They leave review acceptance and blockers unchanged.
+Review pass spelling supplies no acceptance beyond the record's own literal
+`PASS`.
 
-A passed-review correction requires an explicit,
-standalone recorded result such as `Review: passed` or `| Review | passed |`;
-an instruction, a merely performed review, or a negative statement cannot
-support it. A literal `Whole review N/L PASS with no P1/P2.` is also supported
-when its iteration matches the recorded counter and does not exceed its stated
-limit. One earlier numbered failure in the same literal line is allowed only
-when it has the same limit and a lower iteration. The complete line must be
+A `supply-metadata` correction that supplies a passed review requires an
+explicit, standalone recorded result such as `Review: passed` or
+`| Review | passed |`. An instruction, a merely performed review, or a
+negative statement cannot support it. The reader also accepts a literal
+`Whole review N/L PASS with no P1/P2.` when its iteration matches the recorded
+counter and does not exceed its stated limit. One earlier numbered failure in
+the same literal line is allowed only when it has the same limit and a lower
+iteration. The complete line must be
 cited; a task review, prospective instruction, later conflicting text or an
 unmatched counter cannot supply a pass. For both canonical and numbered pass
 forms, the cited literal line must be unfenced and belong to the frozen record's
@@ -94,8 +99,15 @@ result in the status metadata preamble remains supported. Numbered results must
 occur in a review section, match the recorded iteration and limit, and not
 conflict with other recorded outcomes. Fenced or headed examples, templates,
 prospective instructions and specification statements cannot supply a result.
-Two readings apply, and which one depends on whether a correction supplies the
-review pass.
+Two readings apply. `normalize-review-pass-spelling` uses the reading for a
+record that carries its own pass. The verdict, iteration and limit come from
+the frozen envelope's literal `PASS at iteration N/L (annotation)` field. The
+reader requires a citation to that whole field and verifies the numbers against
+the recorded count and limit. A mismatch at that step is a read error. Within
+the annotation, reversals, conditions and conflicting counters become blockers
+while the record remains readable. The SQLite index marks the review
+`unverified` and the API runner reports a history validation problem.
+Unrecognized, non-adverse annotation prose produces a `warning:` diagnostic.
 
 When a correction supplies the pass, the conservative rule holds: unrecognized
 prose following an explicit final review pass in the envelope, status preamble

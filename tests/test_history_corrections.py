@@ -263,6 +263,104 @@ class HistoryCorrectionsTests(unittest.TestCase):
             core.history_corrections(manifest([entry(text, [operation,
                 dict(kind='supply-metadata', field='Worktree', value='clean', evidence=operation['evidence'])])]))
 
+    def test_normalize_annotated_envelope_preserves_literal_provenance(self):
+        worktree = 'includes untracked suggested.txt (sha256:' + 'a' * 64 + ', untouched)'
+        review = 'PASS at iteration 2/10 (recorded in whole-review-2.md).'
+
+        def check(worktree_value):
+            text = h.retirement_text('| Task | `[+]` | verified |\n', Evidence='b' * 40,
+                                     Worktree=worktree_value, Review=review)
+            operations = [
+                dict(kind='normalize-worktree-spelling', recorded=worktree_value,
+                     value='includes uncommitted changes', evidence=self.envelope_citation(text, 'Worktree')),
+                dict(kind='normalize-review-pass-spelling', evidence=self.envelope_citation(text, 'Review')),
+            ]
+            with self.assertRaisesRegex(ValueError, 'worktree provenance'):
+                core.retired_record(text, 'status-M01.md')
+            return core.historical_record(text, 'status-M01.md', entry(text, operations))
+
+        record = check(worktree)
+        self.assertEqual(record['literal_metadata']['Review'], review)
+        self.assertEqual(record['literal_metadata']['Worktree'], worktree)
+        self.assertEqual(record['metadata']['Review'], 'passed')
+        self.assertEqual(record['metadata']['Worktree'], 'includes uncommitted changes')
+        self.assertEqual(record['blockers'], [])
+        with self.assertRaisesRegex(ValueError, 'unsupported worktree'):
+            check(worktree.replace('untouched', 'removed'))
+
+    def envelope_citation(self, text, field):
+        number, quote = next((n, line) for n, line in enumerate(text.splitlines(), 1)
+                             if line.startswith(f'**{field}.** '))
+        return [dict(start_line=number, end_line=number, quote=quote)]
+
+    def annotated_review_fixture(self, review='PASS at iteration 2/10 (recorded in whole-review-2.md).',
+                                 iterations='2', retained=''):
+        text = h.retirement_text('| Task | `[+]` | verified |\n' + retained,
+                                 Review=review, **{'Review iterations': iterations})
+        operation = dict(kind='normalize-review-pass-spelling', evidence=self.envelope_citation(text, 'Review'))
+        return text, operation
+
+    def test_passthrough_of_literal_review_annotation_warnings_and_blockers(self):
+        cases = [
+            ('The review used a bespoke scoring rubric.', False),
+            ('The review was revoked.', True),
+            ('Conditional on further checks.', True),
+            ('The review passed at iteration 3/10.', True),
+        ]
+        for annotation, blocked in cases:
+            with self.subTest(annotation=annotation):
+                text, operation = self.annotated_review_fixture(f'PASS at iteration 2/10 ({annotation})')
+                correction = entry(text, [operation])
+                path = correction['record_path']
+                record = core.historical_record(text, 'status-M01.md', correction)
+                if blocked:
+                    self.assertIn('ambiguous wording in recorded review pass annotation', record['blockers'])
+                else:
+                    self.assertEqual(record['blockers'], [])
+                    self.assertIn(f'unrecognized review wording: "{annotation.rstrip(".")}"', record['warnings'])
+                parsed = index.parse_document(path, 'history_status', text, digest(text), {path: correction})
+                self.assertEqual(parsed['index_milestones'][0]['review'], 'unverified' if blocked else 'passed')
+
+    def test_normalized_review_must_match_the_literal_verdict_and_counters(self):
+        exact_field = 'requires its exact recorded envelope field'
+        cases = [
+            ('PASS at iteration 1/10 (review log)', '2', 'review iteration mismatch'),
+            ('PASS at iteration 2/11 (review log)', '2', 'review limit mismatch'),
+            ('PASS at iteration 11/10 (review log)', '11', 'within its recorded limit'),
+            ('FAIL at iteration 2/10 (review log)', '2', exact_field),
+            ('pass at iteration 2/10 (review log)', '2', exact_field),
+            ('PASS at iteration 2/10', '2', exact_field),
+        ]
+        for review, iterations, error in cases:
+            with self.subTest(review=review), self.assertRaisesRegex(ValueError, error):
+                text, operation = self.annotated_review_fixture(review, iterations)
+                core.historical_record(text, 'status-M01.md', entry(text, [operation]))
+
+    def test_normalized_review_requires_a_unique_envelope_operation(self):
+        review = 'PASS at iteration 2/10 (review log)'
+        quote = f'**Review.** {review}'
+        text, operation = self.annotated_review_fixture(review, retained=f'\n## Review\n\n{quote}\n')
+        retained_line = max(n for n, line in enumerate(text.splitlines(), 1) if line == quote)
+        other_location = dict(operation, evidence=[dict(start_line=retained_line, end_line=retained_line, quote=quote)])
+        supplied_pass = dict(kind='supply-metadata', field='Review', value='passed', evidence=operation['evidence'])
+        for operations, error in [
+            ([other_location], 'requires its exact recorded envelope field'),
+            ([operation, operation], 'duplicate or conflicting history correction'),
+            ([operation, supplied_pass], 'conflicting Review corrections'),
+        ]:
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
+                core.historical_record(text, 'status-M01.md', entry(text, operations))
+
+    def test_normalized_review_coexists_with_annotated_review_iterations(self):
+        text, operation = self.annotated_review_fixture(iterations='2 (recorded count)')
+        count = dict(kind='supply-metadata', field='Review iterations', value='2',
+                     evidence=self.envelope_citation(text, 'Review iterations'))
+        record = core.historical_record(text, 'status-M01.md', entry(text, [operation, count]))
+        self.assertEqual(record['metadata']['Review'], 'passed')
+        self.assertEqual(record['metadata']['Review iterations'], '2')
+        self.assertEqual(record['literal_metadata']['Review iterations'], '2 (recorded count)')
+        self.assertEqual(record['blockers'], [])
+
     def test_literal_m152_review_is_readable_but_missing_closure_blocks_readiness(self):
         name = 'status-M152.md'
         raw = (FIXTURES / (name + '.literal')).read_text()

@@ -89,3 +89,11 @@ test('narrow layout remains navigable and visible polling observes a new run', a
   await expect(page.getByText('Polling discovered this run')).toBeVisible({ timeout: 8000 });
   await expect(page.locator('#detail-panel')).toHaveCSS('width', '600px');
 });
+
+test('overview shows a failed refresh with no published index', async ({ page }) => {
+  await page.route('**/api/overview', route => route.fulfill({
+    json: { index: { complete: false, generation: null, refresh_failed: true } },
+  }));
+  await page.goto(baseURL);
+  await expect(page.locator('#overview-freshness')).toHaveText('Index refresh failed · No published index');
+});

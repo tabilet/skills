@@ -1318,6 +1318,7 @@ def history_corrections(text: str) -> dict:
         'supply-metadata': {'field', 'value', 'evidence'},
         'quote-completed-marker': {'line', 'item', 'evidence'},
         'normalize-worktree-spelling': {'recorded', 'value', 'evidence'},
+        'normalize-review-pass-spelling': {'evidence'},
         'blocker': {'message', 'evidence'},
     }
     for entry in value['records']:
@@ -1351,7 +1352,10 @@ def history_corrections(text: str) -> dict:
                     or not isinstance(correction['item'], str) or not correction['item'].strip()):
                 raise ValueError('invalid completed-marker location')
             if kind == 'normalize-worktree-spelling' and (
-                    correction['recorded'] != 'includes uncommitted closure changes'
+                    not isinstance(correction['recorded'], str)
+                    or not re.fullmatch(r'includes (?:uncommitted closure changes|untracked '
+                                        r'[A-Za-z0-9][A-Za-z0-9_.-]* \(sha256:[a-f0-9]{64}, untouched\))',
+                                        correction['recorded'])
                     or correction['value'] != 'includes uncommitted changes'):
                 raise ValueError('unsupported worktree spelling normalization')
             key = (kind, correction.get('line') if kind == 'quote-completed-marker' else
@@ -1412,6 +1416,8 @@ def history_corrections(text: str) -> dict:
             raise ValueError('conflicting evidence corrections')
         if ('normalize-worktree-spelling', '') in seen and ('supply-metadata', 'Worktree') in seen:
             raise ValueError('conflicting Worktree corrections')
+        if ('normalize-review-pass-spelling', '') in seen and ('supply-metadata', 'Review') in seen:
+            raise ValueError('conflicting Review corrections')
         found[path] = entry
     return found
 
@@ -2231,6 +2237,8 @@ def historical_record(text: str, name: str, correction: dict | None = None) -> d
     numbered_review_results = []
     zero_defect_task_pass = False
     corrected_pass = False
+    annotated_pass_line = None
+    pass_annotation = None
     for op in operations:
         if op['kind'] == 'normalize-worktree-spelling':
             literal = '**Worktree.** ' + op['recorded']
@@ -2240,6 +2248,17 @@ def historical_record(text: str, name: str, correction: dict | None = None) -> d
                     and lines[c['start_line'] - 1].strip() == literal for c in op['evidence']):
                 raise ValueError('worktree normalization requires its exact recorded envelope field')
             metadata['Worktree'] = op['value']
+        elif op['kind'] == 'normalize-review-pass-spelling':
+            recorded = metadata.get('Review', '')
+            match = re.fullmatch(r'PASS at iteration ([1-9][0-9]*)/([1-9][0-9]*) \((.+)\)\.?', recorded)
+            if not match or not any(recorded_review_citation(c) == 'envelope'
+                                    and c['quote'].strip() == '**Review.** ' + recorded
+                                    for c in op['evidence']):
+                raise ValueError('review pass normalization requires its exact recorded envelope field')
+            count, limit, pass_annotation = match.groups()
+            numbered_review_results.append((count, limit))
+            annotated_pass_line = '**Review.** ' + recorded
+            metadata['Review'] = 'passed'
         elif op['kind'] == 'supply-metadata':
             field, value = op['field'], op['value']
             old = metadata.get(field)
@@ -2549,7 +2568,12 @@ def historical_record(text: str, name: str, correction: dict | None = None) -> d
                             review_warnings.append(f'unrecognized review wording: "{_printable_excerpt(bare)}"')
                     mentioned = mentioned or nouns
             return False
-        envelope_lines = [(line, True) for _, line in envelope_unfenced]
+        if pass_annotation and (adverse_review_wording(pass_annotation, final_iteration, True, True)
+                                or unrecognized_review_sentence(pass_annotation, True)):
+            review_conflicts.append('ambiguous wording in recorded review pass annotation')
+        review_envelope = [(number, '**Review.** passed' if line == annotated_pass_line else line)
+                           for number, line in envelope_unfenced]
+        envelope_lines = [(line, True) for _, line in review_envelope]
         review_lines = envelope_lines + [(line, trusted) for line, trusted, _, _ in status_lines.values()]
         for line, trusted in review_lines:
             if not trusted:
@@ -2736,7 +2760,7 @@ def historical_record(text: str, name: str, correction: dict | None = None) -> d
                     after_final_pass = True
             return bool(after_final_pass and lenient and adverse_paragraph())
         envelope_context = [(line, True, True, True, False, number)
-                            for number, line in envelope_unfenced]
+                            for number, line in review_envelope]
         review_scan = [(line, trusted, in_review or preamble, False, preamble, number)
                           for number, (line, trusted, in_review, preamble) in status_lines.items()]
         status_fields = [(line, trusted, True, False, preamble, number)

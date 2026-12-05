@@ -71,7 +71,12 @@
   }
   function renderOverview(data) {
     const body = obj(data); const root = $("overview-content"); clear(root);
-    $("overview-freshness").textContent = body.index && body.index.refreshed_at ? `Indexed ${body.index.refreshed_at}` : "Index status unavailable";
+    const index = obj(body.index);
+    const indexStatus = [];
+    if (index.refresh_failed) indexStatus.push("Index refresh failed");
+    if (index.head_mismatch) indexStatus.push("Indexed HEAD is stale");
+    indexStatus.push(index.refreshed_at ? `Indexed ${index.refreshed_at}` : "No published index");
+    $("overview-freshness").textContent = indexStatus.join(" · ");
     if (body.summary) root.append(el("p", { class: "card", text: body.summary }));
     if (list(body.attention).length) {
       root.append(el("h3", {}, ["Needs attention"])); const attention = el("ul", { class: "attention-list" });

@@ -720,16 +720,57 @@ def sync(connection, project_root, *, rebuild=False, force_literal=False, depend
         raise AuditError(f'index refresh failed; previous generation retained: {exc}') from exc
 
 
-def status(connection, workspace):
-    if not connection.execute("SELECT 1 FROM sqlite_master WHERE name='index_state'").fetchone():
-        return {'workspace_id':workspace,'generation':None,'complete':False,'diagnostic':'index requires writer migration and explicit sync'}
-    rows=records(connection,'SELECT * FROM index_state WHERE workspace_id=?',(workspace,))
-    if not rows:return {'workspace_id':workspace,'generation':None,'complete':False}
-    result=rows[0]
-    result['diagnostics']=strict_json_loads(result.pop('diagnostics_json'))
-    result['complete']=bool(result['complete'])
-    result['source_freshness']='not_checked'
+def _reader_identity():
+    reader = pathlib.Path(parser().__file__).resolve()
+    identity = {'parser_interface': PARSER_INTERFACE, 'index_projection': INDEX_PROJECTION,
+                'sha256': hashlib.sha256(reader.read_bytes()).hexdigest()}
+    # A pilot can identify the stock base of this exact reader. Stock installs
+    # without a manifest can still report the bytes they are using.
+    try:
+        manifest = strict_json_loads((reader.parent.parent / 'manifest.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return identity
+    if isinstance(manifest, dict) and manifest.get('schema') == 'tabilet.audit-toolkit-manifest/v1':
+        pin = manifest.get('reader')
+        if isinstance(pin, dict) and pin.get('sha256') == identity['sha256']:
+            for field in ('base_release_tag', 'base_release_commit'):
+                if isinstance(pin.get(field), str):
+                    identity[field] = pin[field]
+    return identity
+
+
+def status(connection, workspace, *, project_root=None):
+    result = {'workspace_id': workspace, 'generation': None, 'complete': False}
+    if connection is not None:
+        if not connection.execute("SELECT 1 FROM sqlite_master WHERE name='index_state'").fetchone():
+            result['diagnostic'] = 'index requires writer migration and explicit sync'
+        elif workspace is not None:
+            rows = records(connection, 'SELECT * FROM index_state WHERE workspace_id=?', (workspace,))
+            if rows:
+                result = rows[0]
+                result['diagnostics'] = strict_json_loads(result.pop('diagnostics_json'))
+                result['complete'] = bool(result['complete'])
+                result['source_freshness'] = 'not_checked'
+    if project_root is not None:
+        head = git_context(project_root)['git_head']
+        indexed_head = result.get('git_head')
+        failed = bool(result.get('last_attempt') and not result['complete'])
+        result.update(current_git_head=head,
+                      head_mismatch=head != indexed_head if head and indexed_head else None,
+                      refresh_failed=failed,
+                      refresh_error=next(iter(result.get('diagnostics', [])), None) if failed else None,
+                      reader=_reader_identity())
     return result
+
+
+def health_warnings(info):
+    warnings = []
+    if info.get('refresh_failed'):
+        reason = info.get('refresh_error') or 'no reason recorded'
+        warnings.append(f'Index refresh failed. {reason}')
+    if info.get('head_mismatch'):
+        warnings.append(f'Stale index. Indexed HEAD {info["git_head"]} differs from current HEAD {info["current_git_head"]}.')
+    return warnings
 
 
 @contextlib.contextmanager
@@ -764,13 +805,12 @@ def _current_source_state(connection, workspace, root):
     return 'current', []
 
 
-def _readiness(connection, workspace, project_root=None):
+def _readiness(connection, workspace, project_root, info):
     """Return explained, read-only task readiness for the explorer To-do view.
 
     This function never chooses an execution owner and never changes source or
     audit data. Buckets explain indexed evidence and are not execution gates.
     """
-    info=status(connection,workspace)
     result={
         'workspace_id':workspace, 'index':info,
         'source_freshness':'not_checked', 'freshness_diagnostics':[],
@@ -1015,16 +1055,19 @@ def _readiness(connection, workspace, project_root=None):
     return result
 
 
-def readiness(connection, workspace, project_root=None):
+def readiness(connection, workspace, project_root=None, *, index_status=None):
+    """Classify readiness, optionally reusing status read in the same snapshot."""
     with read_snapshot(connection):
-        return _readiness(connection, workspace, project_root)
+        if index_status is None:
+            index_status = status(connection, workspace, project_root=project_root)
+        return _readiness(connection, workspace, project_root, index_status)
 
 
-def workspace_id(connection, project_root):
+def workspace_id(connection, project_root, *, required=True):
     root=str(pathlib.Path(project_root).expanduser().resolve())
     row=connection.execute('SELECT workspace_id FROM workspaces WHERE project_root=?',(root,)).fetchone()
-    if not row:raise AuditError('project has no indexed or audited workspace; use index sync')
-    return row[0]
+    if not row and required:raise AuditError('project has no indexed or audited workspace; use index sync')
+    return row[0] if row else None
 
 
 def _search(connection, workspace, query, *, kind=None, milestone_id=None, state=None, limit=50, offset=0, force_literal=False):
