@@ -1,3 +1,17 @@
+# memory-bank v2.26.1
+
+- **Audit index health.** `audit status`, `index status`, and Explorer show
+  failed refreshes and whether the indexed Git HEAD differs from the current
+  checkout. A failed refresh retains the last published generation. Audited
+  goal handoffs report refresh failures and keep the observed run result.
+- **Frozen retirement records.** Hash-bound corrections can interpret
+  annotated Worktree and closing-review fields while preserving the original
+  Markdown. Conflicting review wording remains a blocker. Unrecognized
+  non-adverse wording is reported as a warning.
+- **Optional toolkit update.** Reinstall the API runner and audit toolkit
+  together before adopting the new correction operation. The SQLite schema,
+  parser interface, and stock `GOAL.md` fingerprint match v2.26.0.
+
 # memory-bank v2.26.0
 
 - Cleanup can verify relocated bytes against a commit or saved before-image,
