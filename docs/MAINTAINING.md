@@ -57,6 +57,9 @@ found by glob and rows are parsed out of markdown tables. Real deployments run
 
 ### Long-term memory
 
+Keep problem-solving knowledge and evidence-linked judgement active. Use the
+adopted journal rules when removing superseded bug-fix material.
+
 `lessons.md` holds curated applicable learning with evidence, alongside current
 product, architecture, and stack facts. Superseded knowledge is preserved in
 the append-only journal rooted at `tabilet/docs/history/knowledge.md`. Projects can
@@ -93,10 +96,12 @@ The full checks verify the generated files and their shared reference.
 Projects compare the retained documents with their active sources and run any
 additional declared previews.
 
-For the release after v2.27.0, extend `approval_statement` in the historical
-reader to accept the template's approval form. Narrow `later_approval_reference`
-to statements that qualify or reverse the review extension. Verify the new
-projection before re-pinning the reader in Kinet.
+On 2026-12-06 the owner deferred the review-limit reader fix. Keep the v2.27.0
+warning and manual approval check. Revisit only when a new milestone needs a
+whole-review limit above 10. The two options considered were to broaden the
+approval prose the reader accepts, or to use a versioned approval value for new
+retirements with a narrow history-only correction for frozen records. Verify
+the new projection before re-pinning the reader in Kinet.
 
 ### The agent loop (`harness/tackle-memory-bank-api-loop`)
 

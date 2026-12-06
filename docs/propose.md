@@ -154,6 +154,9 @@ A closure report shows opening bytes, closing bytes, signed change and budget
 for each current-fact file. Shared intervals and unknown baselines are labelled.
 Over-budget files prompt a proposal and work can continue.
 
+For a mixed lesson, the proposal identifies each surviving rule, its current
+home or enforcing test, and where the original wording can be recovered.
+
 For each section marked for removal, the proposal shows where every live rule
 will be found afterwards. A reviewer must be able to answer current-behavior
 questions from the current files. The bundled `duplicates` command compares

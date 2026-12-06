@@ -1,3 +1,11 @@
+# memory-bank v2.28.0
+
+Init and Upgrade prioritize knowledge needed to solve the problem. Cleanup can
+move enforced bug-fix accounts out of active memory while preserving original
+text and pointing to the code, tests or current guidance. A separate cleanup
+approval covers those moves. The stock goal-protocol fingerprint and API runner
+are unchanged from v2.27.0.
+
 # memory-bank v2.27.0
 
 - **Interactive retirement.** Goal, Next, and Propose require Python 3.9 or

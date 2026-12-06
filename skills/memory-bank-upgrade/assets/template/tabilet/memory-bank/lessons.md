@@ -1,13 +1,23 @@
 # Lessons
 
-Keep concise, reusable lessons that still affect decisions. Consult the topics
-relevant to the current task before substantial changes; this is not a session
-log or a requirement to produce one lesson per milestone.
+Give priority to knowledge learned to solve the problem (type 1). Keep the
+contracts, limits, version pins, commands, outside facts and design rationale
+that people still need in their current subject files. Use lessons for
+approaches, trade-offs and judgement calls no tool can make. Record when a
+lesson applies and link its evidence. Consult relevant topics before
+substantial changes and consolidate them at closure. A useful lesson can
+outlive the milestone that supplied its evidence. This is not a session log or
+a requirement to produce one lesson per milestone, and neither closing a task
+nor reaching an arbitrary file size is a reason to discard useful type-1
+knowledge.
 
-Maintain relevant lessons when ordinary work produces reusable, evidence-backed
-learning, and consolidate them during milestone closure. A still-applicable
-lesson stays here even after its supporting milestone retires; closing a task
-or reaching an arbitrary file size is not a reason to discard useful knowledge.
+Knowledge learned while fixing a bug in earlier code (type 2) arises from that
+defect. Record the fix and its verification in the fixing task's status record
+and, where available, Git. Once code and tests enforce the fix, keep its
+narrative out of active memory, even if it can be phrased as a reusable rule.
+If part of the account still states a current constraint or judgement that
+people must apply, keep that part in its current home. Existing entries follow
+the preservation rules below when they move.
 
 Before recording a lesson about a mistake, ask whether a deterministic check
 (a linter rule, test, or CI job) could catch it. If so, propose the check; keep

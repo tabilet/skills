@@ -654,6 +654,12 @@ when no lessons are established. Do not invent lessons or repeat the domain
 model, architecture contracts, or commands. The read order consults relevant
 topics before substantial changes; it does not read the whole history on boot.
 
+Generate the distinction between knowledge learned to solve the problem
+(type 1) and knowledge learned while fixing earlier code (type 2). Keep
+evidence-linked trade-offs and judgement calls active. Direct the fix
+narrative to its task status and Git. Once the fix is enforced by code and
+tests, rephrasing it as a rule does not give it a place in active memory.
+
 Generate these retirement rules in `tabilet/memory-bank/milestone.md`:
 
 - After the review gate passes within its persisted approved review limit, verification

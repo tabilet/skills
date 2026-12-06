@@ -36,6 +36,13 @@ retired milestones; and dated approval sections. Report existing history
 records that the shared reader rejects; their correction needs its own
 approval under the history-corrections rules and is not part of cleanup.
 
+A significant share of active memory devoted to earlier bug fixes (type 2) is
+a cleanup candidate, including in files within their soft budgets. If useful, report
+type-2 bytes divided by total active bytes in the inspected files. Name the
+files, count each source byte once, and identify mixed or unclassified spans.
+An estimate is sufficient if labelled. The share prompts a proposal and grants
+no authority to move text.
+
 Measure the root journal with `journal-size HISTORY_DIR`. At or above 3 MiB
 (75% of the stock index's 4 MiB per-file limit), report its bytes and remaining
 headroom. For a single journal, point to segment adoption through Upgrade.
@@ -89,9 +96,10 @@ Sort the items:
    section may instead use one with a journal pointer. For a section governing
    an active milestone, its status file is the relocation destination. A section that still
    governs active work stays unless the owner chooses to move it.
-4. **Follow-up.** Knowledge files over budget need their own consolidation
-   proposal: current facts stay, superseded wording goes to the journal. Include
-   that work only when the owner asks for it in this cleanup.
+4. **Follow-up.** Knowledge files over budget, or devoting a significant share
+   to earlier bug fixes, need their own consolidation proposal: current facts
+   stay, superseded wording goes to the journal. Include that work only when
+   the owner asks for it in this cleanup.
 
 ### Consolidate current facts on request
 
@@ -102,6 +110,18 @@ and subtree bytes. Sum only direct bytes for the file total. Identify repeated f
 dated decisions and run notes. List the constraints, commands, applicable
 lessons, evidence and link targets that must survive. Mark uncertain wording
 for retention. An over-budget report alone does not authorize edits.
+
+Within the requested scope, classify each assertion as knowledge learned to
+solve the problem (type 1), knowledge learned while fixing earlier code
+(type 2), or a historical record such as a past qualification result. Split a mixed
+entry into its assertions. For each proposed move, name the source span and
+history destination. For every surviving rule, name the enforcing code and
+regression test or the current file and heading where a person will find it.
+Keep an unenforced constraint or judgement active, including when its source
+entry moves. Keep uncertain material active for review. Preserve the exact
+removed wording under the adopted journal rules. Use a dated literal-span
+record and journal pointer only where adopted and eligible. Verify against the
+before-image in each approved batch.
 
 A date or retired milestone in a heading establishes its context. For every
 section proposed for removal, map each still-binding rule to a current file

@@ -177,6 +177,8 @@ predates them.
 
 Existing projects require explicit adoption. There is no automatic bulk
 migration, and retirement respects every commit policy.
+Upgrade can offer the lessons convention while preserving existing entries.
+Moving earlier bug-fix accounts needs a separately approved cleanup.
 
 After adoption, Upgrade runs the template's active-memory checks without
 changing anything and reports what they find, such as stalled milestones or

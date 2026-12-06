@@ -172,6 +172,12 @@ is sufficient. Keep current facts and frozen history intact; if resolving a
 conflict would materially supersede knowledge, propose that separate maintenance
 work rather than silently changing it as an upgrade.
 
+Compare the project's lessons convention with the bundled type 1 and type 2
+distinction. Offer the missing rule as an approval item and preserve
+compatible local wording. Report existing bug-fix material as a cleanup
+candidate. Moving or rewriting existing entries requires its own approved
+cleanup scope.
+
 The goal protocol now ships with the skills: this bundle carries the stock
 [GOAL.md](GOAL.md) and its fingerprint registry `goal-protocol.json`, and
 projects no longer keep a copy. A project's `tabilet/GOAL.md`, when present, is a

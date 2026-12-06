@@ -1063,6 +1063,7 @@ relevant lessons during ordinary work, not only at closure, and keep them active
 while applicable even after their supporting milestone retires. This removes
 accumulated history from active context, not a fixed number of tokens or files;
 genuinely active work and useful knowledge can still grow.
+Apply the retention rule in `lessons.md` when reconciling a bug fix.
 
 Before materially superseding or removing knowledge from those documents,
 preserve it through the journal below. This applies outside milestones too.
