@@ -1,4 +1,4 @@
-# memory-bank v2.27.0 (draft)
+# memory-bank v2.27.0
 
 - **Interactive retirement.** Goal, Next, and Propose require Python 3.9 or
   later on the host to check new retirement records. The bundled validator
@@ -16,8 +16,7 @@
   `2b876a56b1f0d3604812627b569bcb7e7d2a6457c70c41425185b11187dc2475`.
   Existing history and corrections use the same reader semantics and parser
   interface 4.
-- **Goal protocol identity.** The release version advances while the stock
-  `GOAL.md` fingerprint remains
+- **Goal protocol identity.** The stock `GOAL.md` fingerprint is
   `4facf0102dd672fc43ff6e4a79384b3a5d0bbfe77a06ed2e55c401a8650d05ae`.
 
 # memory-bank v2.26.1
