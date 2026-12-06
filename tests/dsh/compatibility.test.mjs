@@ -250,6 +250,10 @@ test('incomplete source bundles stop installation and update before any changes'
     'memory-bank-next/scripts/email_notify.py',
     'memory-bank-next/references/email-notifications.md',
     'memory-bank-next/references/interactive-controls.md',
+    ...['goal', 'next', 'propose'].flatMap(name => [
+      `memory-bank-${name}/scripts/validate_retirement.py`,
+      `memory-bank-${name}/references/retirement-validation.md`,
+    ]),
     'memory-bank-init/references/discovery.md',
     'memory-bank-propose/references/discovery.md',
     'memory-bank-propose/references/plan-update.md',

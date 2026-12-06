@@ -83,6 +83,21 @@ described in [historical record compatibility](history-corrections.md).
 Corrections preserve literal sources, remain separate from execution approval,
 and do not relax the strict contract for newly retired records.
 
+Goal, Next, and Propose bundle an offline checker for new retirement records.
+It uses the strict envelope reader, the historical reader, and the index-row
+preview from `harness/tackle-memory-bank-api-loop`. Add new reader dependencies
+to the `names` set in `check.py`. The symbol-table check reports unresolved
+globals. After updating either reader or the checker entry point, run
+`python3 check.py --sync-retirement-validator` to regenerate the three scripts.
+The full checks verify the generated files and their shared reference.
+Projects compare the retained documents with their active sources and run any
+additional declared previews.
+
+For the release after v2.27.0, extend `approval_statement` in the historical
+reader to accept the template's approval form. Narrow `later_approval_reference`
+to statements that qualify or reverse the review extension. Verify the new
+projection before re-pinning the reader in Kinet.
+
 ### The agent loop (`harness/tackle-memory-bank-api-loop`)
 
 Python 3, standard library only (`urllib`, no `requests`/SDKs) — deliberate, per

@@ -17,6 +17,9 @@ For direct skill execution, read [references/interactive-controls.md](references
 before selecting work. It resolves optional `--email ADDRESS`,
 `CORRECTIVE_PLANNING`, `MODEL_POLICY` and `TEST_POLICY` from the human request and defines
 scoped repair suspension/resumption. These controls are outside the shared API instruction.
+For direct interactive retirement, follow the bundled
+[retirement validation](references/retirement-validation.md) before removing
+active sources.
 
 <!-- shared-execution-start -->
 Before reading project state for this workflow, inspect the root layout. If

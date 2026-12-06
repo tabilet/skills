@@ -106,8 +106,9 @@ retire delivered work with its closing review waived, supersede it with a named
 successor, or turn an unstarted conditional milestone back into a Candidate
 Direction. Answer each one explicitly, for example "yes to 1-5, keep 6".
 
-Before approval, you see how each proposed record and its index row fared
-with the readers you declared under **Retirement readers** in
+Before approval, Propose uses its bundled Python validator to check each
+candidate envelope. The preview also checks the index row and shows how
+the record fared with the readers you declared under **Retirement readers** in
 `tech-stack.md`. Give each reader's name, pinned version, read-only invocation,
 and your choice of `required` or `optional`. Ordinary closure uses the same
 preview. Each invocation runs offline under the project's existing local

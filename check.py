@@ -19,6 +19,7 @@ This file checks `skills` itself. It is not payload: a project that copies
 from __future__ import annotations
 
 import ast
+import builtins
 import concurrent.futures
 import hashlib
 import importlib.machinery
@@ -31,6 +32,7 @@ import re
 import shutil
 import sqlite3
 import subprocess
+import symtable
 import sys
 import tempfile
 import unicodedata
@@ -309,6 +311,7 @@ def harness_parses():
         ROOT / "harness/tabilet_cli.py", ROOT / "harness/tabilet_reflect.py", ROOT / "harness/tabilet",
         SKILLS_DIR / "memory-bank-goal/scripts/email_notify.py",
         SKILLS_DIR / "memory-bank-next/scripts/email_notify.py",
+        *(SKILLS_DIR / bundle / RETIREMENT_VALIDATOR_PATH for bundle in RETIREMENT_VALIDATOR_BUNDLES),
     ):
         try:
             ast.parse(path.read_text())
@@ -434,6 +437,177 @@ GOAL_BUNDLES = (
 )
 GOAL_REGISTRY_NAME = "goal-protocol.json"
 GOAL_RELEASE_PATHS = ("GOAL.md", "template/GOAL.md", "template/tabilet/GOAL.md")
+
+RETIREMENT_VALIDATOR_BUNDLES = ("memory-bank-goal", "memory-bank-next", "memory-bank-propose")
+RETIREMENT_VALIDATOR_PATH = "scripts/validate_retirement.py"
+RETIREMENT_VALIDATION_REF = "references/retirement-validation.md"
+RETIREMENT_VALIDATOR_SYNC = "--sync-retirement-validator"
+
+
+def retirement_validator_source() -> bytes:
+    """Package the runner's literal and historical retirement readers."""
+    names = {
+        "STATE_MARKERS", "ROOT_ID", "MILESTONE_ID", "STATUS_NAME", "status_identity",
+        "_table_cells", "_scan_fences", "unfenced_lines", "table_rows", "MARKER_LIKE",
+        "_plain_header", "NOTES_HEADERS", "LEGEND_HEADERS", "status_table_rows",
+        "status_rows", "status_task_rows", "status_notes", "status_marker_problems",
+        "fenced_document", "OWNER_REVIEW_DISPOSITIONS", "retired_record",
+        "HISTORY_INPUT_LIMIT", "read_journal_file", "historical_record",
+        "code_line_numbers", "HISTORY_CORRECTIONS_SCHEMA", "_history_json_pairs", "history_corrections",
+        "RECOGNIZED_PROSE", "_ADVERSE_PHRASE", "_ADVERSE_STRONG", "_TABLE_DELIMITER_CELL",
+        "_REVERSAL_ANYWHERE", "_ADVERSE_WEAK", "_ADVERSE_REVISED", "_ANY_ADVERSE", "_COMPLEMENT_TAKING",
+        "_RESULT_SUBJECT", "_REFERENCE_SUBJECT", "_MILESTONE_REVIEW_SUBJECT", "_TASK_REVIEW",
+        "_BARE_VERDICT", "_NOUN_SUBJECT", "_NEGATION", "_CLAUSE_BREAK", "_EARLIER_FAILURE",
+        "_BENIGN_FAILURE", "_REVIEW", "_COUNT", "_NO_FINDINGS_BODY", "_NO_FINDINGS",
+        "RECOGNIZED_REVIEW_SENTENCES", "_OWN_REFERENCE", "_REVIEW_MENTION", "_GENERIC_SUBJECT",
+        "_without_format_characters", "_adverse_predicate", "_GOVERNED_ADVERSE", "_POSITIVE_CLAIM",
+        "_NOUN_PHRASE_LEAD", "_bare_verdict", "_affirmed_reversal", "_printable_excerpt",
+        "_negated", "adverse_review_wording", "historical_index_rows", "historical_index_cells",
+        "retirement_index_entry_matches",
+    }
+    source = HARNESS.read_text(encoding="utf-8")
+    lines = source.splitlines(keepends=True)
+    definitions = {}
+    for node in ast.parse(source).body:
+        if isinstance(node, ast.FunctionDef):
+            name = node.name
+        elif isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+        else:
+            continue
+        if name in names:
+            definitions[name] = "".join(lines[node.lineno - 1:node.end_lineno])
+    if missing := names - definitions.keys():
+        raise ValueError(f"retirement reader definitions missing: {', '.join(sorted(missing))}")
+    header = '''#!/usr/bin/env python3
+"""Validate a candidate retirement record offline.
+
+Generated from harness/tackle-memory-bank-api-loop by check.py. Edit those
+sources, then run python3 check.py --sync-retirement-validator.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import pathlib
+import re
+import stat
+import sys
+import unicodedata
+'''
+    cli = r'''
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Validate a candidate retirement record offline.")
+    parser.add_argument("candidate", nargs="+", type=pathlib.Path)
+    parser.add_argument("--index", type=pathlib.Path, help="also check candidate rows in this history index")
+    parser.add_argument("--expect-sha256", help="require these exact bytes for one candidate")
+    args = parser.parse_args()
+    if args.expect_sha256 is not None:
+        if len(args.candidate) != 1 or not re.fullmatch(r"[0-9a-f]{64}", args.expect_sha256):
+            parser.error("--expect-sha256 requires one candidate and 64 lowercase hexadecimal digits")
+
+    index_rows = None
+    if args.index is not None:
+        try:
+            index = read_journal_file(args.index, kind="history index").decode("utf-8")
+            index_rows = historical_index_rows(index)
+        except (ValueError, OSError) as exc:
+            print(f"{args.index}: {exc}", file=sys.stderr)
+            return 1
+
+    approval_warning = "recorded review limit approval is ambiguous or unsupported"
+    failed = False
+    for path in args.candidate:
+        try:
+            raw = read_journal_file(path, HISTORY_INPUT_LIMIT, kind="retirement candidate")
+            digest = hashlib.sha256(raw).hexdigest()
+            if args.expect_sha256 is not None and args.expect_sha256 != digest:
+                raise ValueError(f"candidate SHA-256 changed: expected {args.expect_sha256}, got {digest}")
+            text = raw.decode("utf-8")
+            retired_record(text, path.name, first_column=False, collect_metadata_errors=True)
+            record = historical_record(text, path.name)
+            warnings = list(record["warnings"])
+            if approval_warning in record["blockers"]:
+                warnings.append(approval_warning)
+            for warning in warnings:
+                print(f"{path}: warning: {warning}", file=sys.stderr)
+            blockers = [blocker for blocker in record["blockers"] if blocker != approval_warning]
+            if index_rows is not None:
+                metadata = record["metadata"]
+                identity = status_identity(path.name)
+                matches = [row["cells"] for row in index_rows if row["cells"][0] == identity]
+                if len(matches) != 1:
+                    blockers.append("missing, duplicate, or inconsistent history index entry")
+                else:
+                    cells = historical_index_cells(matches[0])
+                    if cells != matches[0]:
+                        blockers.append("new retirement index entry requires a legacy summary repair")
+                    if not retirement_index_entry_matches(cells, metadata, path.name):
+                        blockers.append("missing, duplicate, or inconsistent history index entry")
+            if blockers:
+                raise ValueError("\n".join(blockers))
+        except (ValueError, OSError) as exc:
+            failed = True
+            for diagnostic in str(exc).splitlines():
+                print(f"{path}: {diagnostic}", file=sys.stderr)
+        else:
+            print(f"{path}: accepted sha256:{digest}")
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+'''
+    return (header + "\n\n" + "\n\n".join(definitions.values()) + "\n" + cli).encode("utf-8")
+
+
+def sync_retirement_validators() -> int:
+    source = retirement_validator_source()
+    for bundle in RETIREMENT_VALIDATOR_BUNDLES:
+        target = SKILLS_DIR / bundle / RETIREMENT_VALIDATOR_PATH
+        target.parent.mkdir(exist_ok=True)
+        target.write_bytes(source)
+    print(f"synced the retirement validator into {len(RETIREMENT_VALIDATOR_BUNDLES)} bundles")
+    return 0
+
+
+@check("interactive retirement validators match the runner's strict reader")
+def retirement_validators():
+    source = retirement_validator_source()
+    problems = [
+        f"{path.relative_to(ROOT)} is missing or stale; run python3 check.py {RETIREMENT_VALIDATOR_SYNC}"
+        for bundle in RETIREMENT_VALIDATOR_BUNDLES
+        if not (path := SKILLS_DIR / bundle / RETIREMENT_VALIDATOR_PATH).is_file()
+        or path.read_bytes() != source
+    ]
+    # Python's compiler walks the AST and resolves names per scope, including
+    # closure variables, comprehensions, and future annotations.
+    module = symtable.symtable(source.decode("utf-8"), RETIREMENT_VALIDATOR_PATH, "exec")
+    defined = {symbol.get_name() for symbol in module.get_symbols()
+               if symbol.is_assigned() or symbol.is_imported() or symbol.is_namespace()}
+    allowed = defined | vars(builtins).keys() | {"__name__"}
+    scopes = [module]
+    unresolved = set()
+    while scopes:
+        scope = scopes.pop()
+        scopes.extend(scope.get_children())
+        unresolved.update(symbol.get_name() for symbol in scope.get_symbols()
+                          if symbol.is_referenced() and symbol.is_global() and symbol.get_name() not in allowed)
+    if unresolved:
+        problems.append(f"retirement validator has unresolved globals: {', '.join(sorted(unresolved))}")
+    canonical = SKILLS_DIR / RETIREMENT_VALIDATOR_BUNDLES[0] / RETIREMENT_VALIDATION_REF
+    if not canonical.is_file():
+        return problems + [f"{canonical.relative_to(ROOT)} is missing"]
+    content = canonical.read_bytes()
+    for bundle in RETIREMENT_VALIDATOR_BUNDLES[1:]:
+        path = SKILLS_DIR / bundle / RETIREMENT_VALIDATION_REF
+        if not path.is_file() or path.read_bytes() != content:
+            problems.append(f"{path.relative_to(ROOT)} must match {canonical.relative_to(ROOT)}")
+    return problems
 
 
 def expected_goal_registry() -> tuple[str | None, list[str]]:
@@ -1075,7 +1249,8 @@ def corrective_email_contract():
     for block in fenced_blocks((ROOT / "docs/DSH.md").read_text()) if (ROOT / "docs/DSH.md").exists() else []:
         if 'cp -R "$MEMORY_BANK_CHECKOUT/skills/$bundle"' in block:
             for resource in ("scripts/email_notify.py", "references/email-notifications.md",
-                             "references/interactive-controls.md"):
+                             "references/interactive-controls.md", RETIREMENT_VALIDATOR_PATH,
+                             RETIREMENT_VALIDATION_REF):
                 if f'test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/{resource}"' not in block:
                     problems.append(f"docs/DSH.md: install/update preflight omits {resource}")
     for relative in ("skills/memory-bank-init/references/write-contract.md",
@@ -3406,6 +3581,8 @@ def retirement_preview_contract():
     requirements = {
         bank + "milestone.md": (
             "For every ordinary or cleanup retirement, including each amendment and option",
+            "their bundled retirement validator as part of this preview",
+            "A required checker must accept the final bytes before removing active sources",
             "No retirement readers declared", "Never infer readers, pins or requirements",
             "verify the installed pin", "including its index projection if used",
             "offline and read-only under the project's existing local verification authority",
@@ -3421,14 +3598,33 @@ def retirement_preview_contract():
         bank + "status-M01.md": ("Record grant consumption and owner withdrawal here", "check these notes"),
         "skills/memory-bank-goal/SKILL.md": ("Keep the active launch byte-identical, including comments",
                                             "Outside an authorized refresh, leave tidying to the next checksum proposal",
+                                            "references/retirement-validation.md",
+                                            "absolute checker path and its SHA-256",
                                             *closure_refresh),
+        f"skills/memory-bank-goal/{RETIREMENT_VALIDATION_REF}": (
+            "python3 -I -B", ' --index "<candidate-index-path>"',
+            "Require exit status zero", "Never edit, bypass or substitute the checker",
+            "rejects every reader error", "recorded review limit approval is ambiguous or unsupported",
+            "All other blockers stop retirement",
+            "When this warning appears, confirm that `Review limit approval` names the "
+            "actual human approval and the same ceiling as `Review limit`.",
+            "Confirm that nothing later in the retained status negates, conditions, or withdraws that approval.",
+            "If either check fails or cannot be confirmed, hold retirement and ask the owner.",
+            "Never reword approval evidence to clear the warning.",
+            "hold the affected retirement and its dependants", "Keep the active sources",
+            "--expect-sha256", 'git show ":<repository-relative-history-path>"',
+            "Require both the Git read and the checker to succeed",
+            "Keep each active source until every record required for its retirement passes",
+        ),
         "skills/memory-bank-init/references/write-contract.md": (*draft_rules, *closure_refresh),
+        "skills/memory-bank-next/SKILL.md": ("references/retirement-validation.md",),
         "skills/memory-bank-next/references/interactive-controls.md": (
             "withdrawal in the owning status", "Keep the launch byte-identical, including comments"),
         "skills/memory-bank-propose/references/plan-update.md": (
             "old/new raw SHA-256", "If partial selection changes the bytes, show the revised diff and obtain matching approval",
             "Outside an authorized refresh, leave tidying to the next checksum proposal", *closure_refresh),
         "skills/memory-bank-propose/references/cleanup.md": (
+            "[retirement validation](retirement-validation.md)",
             "retired IDs in its order, status map, impacts and grants",
             "Report ambiguous matches, shared grants still in use, and denials for retention",
             "before asking for the numbered items", "After partial selection, recompute the diff and proposed hash",
@@ -4667,8 +4863,10 @@ if __name__ == "__main__":
         sys.argv.remove("--no-cache")
     if sys.argv[1:] == ["--sync-goal-protocol"]:
         raise SystemExit(sync_goal_protocol())
+    if sys.argv[1:] == [RETIREMENT_VALIDATOR_SYNC]:
+        raise SystemExit(sync_retirement_validators())
     if sys.argv[1:] == ["--readme"]:
         raise SystemExit(main(readme_only=True))
     if sys.argv[1:]:
-        raise SystemExit("usage: check.py [--no-cache] [--readme | --sync-goal-protocol]")
+        raise SystemExit("usage: check.py [--no-cache] [--readme | --sync-goal-protocol | --sync-retirement-validator]")
     raise SystemExit(main())

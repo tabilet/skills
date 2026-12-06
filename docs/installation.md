@@ -16,6 +16,11 @@ The canonical seven skills and the DSH companion use the same project Markdown.
 Version 2.0.0 places project-owned files under `tabilet/`. Existing v1.5.0
 projects need an explicit [one-time migration](upgrade.md#migrate-a-v150-project-to-v2).
 Python is required for that migration and for the optional API runner.
+Goal, Next, and Propose also need Python 3.9 or later on the host that
+checks a new retirement. Each complete Goal, Next, and Propose bundle includes
+the validator.
+It runs offline with the standard library. If the validator cannot run,
+the skill holds the affected retirement and leaves its active sources in place.
 
 ## Claude Code
 

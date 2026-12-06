@@ -1268,9 +1268,14 @@ records on your own initiative.
 <!-- BEGIN SHARED retirement-reader-preview -->
 For every ordinary or cleanup retirement, including each amendment and option,
 stage the candidate envelope, its literal sources and matching index row in
-disposable inputs. Validate the stock envelope and index against the project's
-retirement contract, using the stock reader when available. Read additional
-readers only from **Retirement readers**
+disposable inputs. Validate the envelope, compare the complete retained
+documents and closing-review counter with the sources, and verify the index
+row against the project's retirement contract. Goal, Next, and Propose run
+their bundled retirement validator as part of this preview. For manual
+retirement, a project may declare the checker as required in the Retirement
+readers table in `tech-stack.md` and record its local path and SHA-256 there.
+A required checker must accept the final bytes before removing active sources.
+Read additional readers only from **Retirement readers**
 under **Verification and testing standards** in `tech-stack.md`. For an absent
 or empty declaration, report “No retirement readers declared” and continue with
 stock validation. Never infer readers, pins or requirements.

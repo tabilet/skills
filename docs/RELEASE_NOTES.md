@@ -1,3 +1,25 @@
+# memory-bank v2.27.0 (draft)
+
+- **Interactive retirement.** Goal, Next, and Propose require Python 3.9 or
+  later on the host to check new retirement records. The bundled validator
+  catches malformed envelopes, historical reader blockers, and inconsistent
+  index rows before active sources are removed. Missing Python or checker
+  access holds the affected retirement.
+- **Extended review limits.** The checker warns when the historical reader
+  cannot verify the recorded approval. Before retiring, confirm the actual
+  human approval and matching ceiling, and check for later wording that negates,
+  conditions, or withdraws the approval. Until the reader is fixed, affected
+  records make the stock API runner exit 11, the status and horizon tools
+  report that history needs review, and the index projects Review as
+  `unverified`. Retirement is held if the project requires the stock projection.
+- **Reader compatibility.** The runner SHA-256 is now
+  `2b876a56b1f0d3604812627b569bcb7e7d2a6457c70c41425185b11187dc2475`.
+  Existing history and corrections use the same reader semantics and parser
+  interface 4.
+- **Goal protocol identity.** The release version advances while the stock
+  `GOAL.md` fingerprint remains
+  `4facf0102dd672fc43ff6e4a79384b3a5d0bbfe77a06ed2e55c401a8650d05ae`.
+
 # memory-bank v2.26.1
 
 - **Audit index health.** `audit status`, `index status`, and Explorer show

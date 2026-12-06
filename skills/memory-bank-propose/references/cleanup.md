@@ -179,10 +179,11 @@ outcome. Show the expected
 size change, the counters and grants that are preserved, and what stays.
 
 Preview every proposed retirement under the project's **Preview retirement
-readers** procedure, including child records and index projections. An older
-project with no reader declaration reports “No retirement readers declared”
-and uses its existing structural checks. Show stock validation and each
-declared reader's result before asking for the numbered items.
+readers** procedure, including child records and index projections. Run the
+bundled [retirement validation](retirement-validation.md) even for an older
+project with no reader declaration. In that case report “No retirement readers
+declared”. Show stock validation and each declared reader's result before
+asking for the numbered items.
 An owner disposition may be previewed with a clearly marked draft
 source. Obtain any optional-reader exception separately and explicitly in the
 same proposal. A required reader gap holds that retirement and its dependants.
@@ -208,8 +209,11 @@ or `Disposition` fields.
 Immediately before writing, re-read every affected file and confirm the
 inventory still holds. Drift, a new writer, or an ID collision needs a revised
 proposal. Recheck the final retirement bytes with the real approval source
-before changing active files or publishing history. If a reader now rejects
-or is unverified, apply its required/optional rule before proceeding.
+using the [retirement validation](retirement-validation.md) before changing
+active files or publishing history. For a reader error or blocker in
+retained text, follow [Correct a rejected candidate](retirement-validation.md#correct-a-rejected-candidate)
+within the scope of the approved cleanup. If an additional reader now rejects or is
+unverified, apply its required/optional rule before proceeding.
 Then apply only the approved actions:
 
 - Change only rows named in the approval. `[ ]`, `[!]`, and idle `[~]` rows may

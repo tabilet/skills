@@ -68,7 +68,8 @@ the optional `harness/tabilet` controller (installed with its runtime modules an
 verified planning bundles by `harness/tabilet_install.py`), the optional
 `harness/tabilet_audit_host.py` (installed as `tabilet-audit` with its
 audit/index modules and runner parser), and
-`skills/memory-bank-upgrade/migrate-v1.5-to-v2.py`. Goal and Next also bundle the
+`skills/memory-bank-upgrade/migrate-v1.5-to-v2.py`. Goal, Next, and Propose
+bundle `scripts/validate_retirement.py` for new retirement records. Goal and Next also bundle the
 optional `scripts/email_notify.py` approval-alert helper and its reference,
 plus `references/model-policy.md` for opt-in host model selection.
 `check.py` verifies this

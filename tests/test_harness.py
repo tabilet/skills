@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import http.server
 import importlib.machinery
 import importlib.util
+import itertools
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sqlite3
 import sys
@@ -200,6 +203,364 @@ def retire_fixture(repo: pathlib.Path, milestone_id: str = "M01", **fields: str)
         "# Milestones\n\n[History](../docs/history/index.md)\n"
     )
     return destination
+
+
+class RetirementValidatorTests(unittest.TestCase):
+    command = (sys.executable, "-I", "-B", str(ROOT / "skills/memory-bank-goal/scripts/validate_retirement.py"))
+
+    def test_installed_validators_accept_clean_envelope_and_report_p20_fields(self) -> None:
+        status = "# Status P23\n\nReview gate iterations: 4\n\n| Task | `[+]` | Verified. |\n"
+        clean = retirement_text(status, "P23", **{
+            "Evidence": "a" * 40, "Worktree": "includes uncommitted changes", "Review iterations": "4",
+        })
+        annotated = retirement_text(status.replace("P23", "P20"), "P20", **{
+            "Evidence": "a" * 40 + " (review-4 records commit " + "b" * 40 + ")",
+            "Worktree": "includes untracked suggested.txt (SHA-256 recorded)",
+            "Review": "PASS at iteration 4/10 (result link)", "Review iterations": "4",
+        })
+        with self.assertRaisesRegex(ValueError, "evidence must be a full commit or unversioned"):
+            harness.retired_record(annotated, "status-P20.md", first_column=False)
+        for name in ("goal", "next", "propose"):
+            with self.subTest(skill=name), tempfile.TemporaryDirectory() as tmp:
+                directory = pathlib.Path(tmp)
+                script = directory / "scripts/validate_retirement.py"
+                script.parent.mkdir()
+                shutil.copyfile(ROOT / "skills" / f"memory-bank-{name}" / "scripts" / script.name, script)
+                passing = directory / "status-P23.md"
+                failing = directory / "status-P20.md"
+                passing.write_bytes(clean.encode().replace(b"\n", b"\r\n"))
+                failing.write_text(annotated, encoding="utf-8")
+                digest = hashlib.sha256(passing.read_bytes()).hexdigest()
+                result = run(sys.executable, "-I", "-B", str(script), "--", str(passing), cwd=directory)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("accepted sha256:" + digest, result.stdout)
+                result = run(sys.executable, "-I", "-B", str(script), "--", str(failing), str(passing), cwd=directory)
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("accepted sha256:" + digest, result.stdout)
+                for message in (
+                    "Evidence must be a full Git commit",
+                    "Worktree must be clean, includes uncommitted changes, or unversioned",
+                    "Review must say passed with a positive Review iterations count",
+                ):
+                    self.assertIn("status-P20.md: " + message, result.stderr)
+                self.assertEqual(failing.read_text(encoding="utf-8"), annotated)
+
+    def test_metadata_diagnostics_preserve_strict_parser_decisions(self) -> None:
+        delivered = "# Status\n\n| Task | `[+]` | Verified. |\n"
+        cancelled = delivered.replace("`[+]`", "`[X]`")
+        cases = [
+            ("status-M01.md", "M01", delivered, {}),
+            ("amend-M01-01.md", "M01-01", delivered, {"Source status": "tabilet/memory-bank/amend-M01-01.md"}),
+            ("status-M01.md", "M01", cancelled, {
+                "Outcome": "cancelled", "Review": "not run", "Review iterations": "0", "Disposition": "Owner withdrew",
+            }),
+            ("status-M01.md", "M01", cancelled, {
+                "Outcome": "superseded", "Review": "not run", "Review iterations": "0",
+                "Disposition": "Owner selected the replacement", "Successor": "M02",
+            }),
+            ("option-M01-01.md", "M01-01", "# Deferred option\n", {
+                "Source status": "tabilet/memory-bank/option-M01-01.md",
+                "Outcome": "cancelled", "Review": "not applicable", "Review iterations": "0", "Disposition": "Owner declined",
+            }),
+            ("status-M01.md", "M01", delivered, {
+                "Review": "waived by owner", "Review iterations": "12", "Review limit": "12",
+                "Review limit approval": "Owner approved 12", "Review waiver": "Owner accepted without review",
+            }),
+            ("status-M01.md", "M01", delivered, {
+                "Review": "legacy", "Review iterations": "not recorded", "Legacy closure": "Predates the review gate",
+            }),
+        ]
+        for name, identity, status, fields in cases:
+            with self.subTest(name=name, fields=fields):
+                candidate = retirement_text(status, identity, **fields)
+                accepted = harness.retired_record(candidate, name, first_column=False)
+                self.assertEqual(harness.retired_record(
+                    candidate, name, first_column=False, collect_metadata_errors=True), accepted)
+        for evidence, worktree, review, iterations, limit in itertools.product(
+            ("unversioned", "a" * 40, "annotated", ""),
+            ("unversioned", "clean", "dirty", ""),
+            ("passed", "legacy", "not run", "waived by owner", "PASS note", ""),
+            ("0", "2", "11", "not recorded", ""),
+            ("10", "11", "bad"),
+        ):
+            candidate = retirement_text(delivered, **{
+                "Evidence": evidence, "Worktree": worktree, "Review": review,
+                "Review iterations": iterations, "Review limit": limit,
+            })
+            with self.subTest(evidence=evidence, worktree=worktree, review=review, count=iterations, limit=limit):
+                try:
+                    accepted = harness.retired_record(candidate, "status-M01.md", first_column=False)
+                except ValueError:
+                    with self.assertRaises(ValueError):
+                        harness.retired_record(candidate, "status-M01.md", first_column=False,
+                                               collect_metadata_errors=True)
+                else:
+                    self.assertEqual(harness.retired_record(
+                        candidate, "status-M01.md", first_column=False, collect_metadata_errors=True), accepted)
+
+    def test_first_error_and_collected_metadata_messages(self) -> None:
+        delivered = "# Status M01\n\n| Task | `[+]` | Verified. |\n"
+        with self.assertRaises(ValueError) as calendar_error:
+            harness.datetime.date.fromisoformat("2026-02-31")
+        cases = (
+            ({"Evidence": ""}, "missing retirement metadata", "missing retirement fields: Evidence"),
+            ({"Milestone": "M02"}, "retired milestone ID does not match its filename", "Milestone must be M01"),
+            ({"Source status": "elsewhere.md"}, "source status path does not match the retired ID",
+             "Source status must be tabilet/memory-bank/status-M01.md or memory-bank/status-M01.md"),
+            ({"Source specification": "elsewhere.md"}, "missing original milestone specification anchor",
+             "Source specification must be [tabilet/]memory-bank/milestone.md#<anchor>"),
+            ({"Outcome": "stopped"}, "invalid retirement outcome", "Outcome must be completed, cancelled, or superseded"),
+            ({"Retired": "12/23/2026"}, "retirement date must use YYYY-MM-DD", "Retired must use YYYY-MM-DD"),
+            ({"Retired": "2026-02-31"}, str(calendar_error.exception),
+             "Retired must be a valid calendar date in YYYY-MM-DD form"),
+            ({"Evidence": "a" * 8}, "evidence must be a full commit or unversioned",
+             "Evidence must be a full Git commit (40 or 64 lowercase hexadecimal digits) or unversioned"),
+            ({"Worktree": "dirty"}, "invalid worktree provenance",
+             "Worktree must be clean, includes uncommitted changes, or unversioned"),
+            ({"Worktree": "clean"}, "inconsistent unversioned provenance",
+             "Evidence and Worktree must both say unversioned when Git is absent"),
+            ({"Review": "legacy"}, "legacy retirement requires a completed outcome, 'not recorded' iterations, and a Legacy closure note",
+             "Review: legacy retirement requires a completed outcome, 'not recorded' iterations, and a Legacy closure note"),
+            ({"Review limit": "eleven"}, "retirement review limit must be a positive integer",
+             "Review limit must be a positive integer"),
+            ({"Review limit": "11"}, "retirement above the default review limit needs approval provenance",
+             "Review limit approval must identify the human approval for a limit above 10"),
+            ({"Review": "waived by owner", "Review waiver": "Owner approved", "Review iterations": "11"},
+             "owner review disposition needs the recorded closing-review counter within its limit",
+             "Review iterations must be the recorded closing-review count within the approved limit"),
+            ({"Review": "not run", "Review iterations": "0"},
+             "a review that was not run needs a cancelled or superseded outcome, 0 iterations, and no delivered row",
+             "Review: a review that was not run needs a cancelled or superseded outcome, 0 iterations, and no delivered row"),
+            ({"Review": "waived by owner"}, "a completed retirement with a waived review needs its Review waiver source",
+             "Review waiver must identify the owner approval for a waived completed retirement"),
+            ({"Review iterations": "11"}, "retirement requires a passed review within its recorded limit (default 10)",
+             "Review must say passed with a positive Review iterations count within its limit (default 10), "
+             "or use an applicable owner disposition, legacy closure, or rowless option form"),
+            ({"Outcome": "cancelled"}, "cancellation or supersession needs its authorized disposition",
+             "Disposition must identify the owner decision for cancellation or supersession"),
+            ({"Outcome": "superseded", "Disposition": "Owner approved"}, "supersession needs its accepted successor",
+             "Successor must name the accepted replacement"),
+        )
+        for fields, first_error, diagnostic in cases:
+            candidate = retirement_text(delivered, **fields)
+            with self.subTest(fields=fields):
+                with self.assertRaises(ValueError) as caught:
+                    harness.retired_record(candidate, "status-M01.md", first_column=False)
+                self.assertEqual(str(caught.exception), first_error)
+                with self.assertRaises(ValueError) as caught:
+                    harness.retired_record(candidate, "status-M01.md", first_column=False, collect_metadata_errors=True)
+                self.assertEqual(str(caught.exception).splitlines(), [diagnostic])
+
+    def test_default_structural_error_messages(self) -> None:
+        status = "# Status M01\n\n| Task | `[+]` | Verified. |\n"
+        text = retirement_text(status)
+        cases = (
+            ("other.md", text, "invalid retired status ID or child suffix"),
+            ("status-M01.md", text.replace("## Status record\n\n`````markdown", "## Ledger\n\n`````markdown"),
+             "expected Milestone specification and Status record sections"),
+            ("status-M01.md", text.replace("**Review.** passed", "**Review.** passed\n**Review.** passed"),
+             "duplicate retirement field: Review"),
+            ("status-M01.md", text.replace("## Status record\n\n`````markdown", "## Status record\n\n`````text"),
+             "expected one fenced markdown document"),
+            ("status-M01.md", text + "Prose after the closing fence.\n", "document fence closes early or is missing"),
+            ("status-M01.md", retirement_text("\n"), "retired source documents are empty"),
+            ("status-M01.md", text.replace("## M01 - Delivery", "## M02 - Delivery"),
+             "retired specification does not match its milestone ID"),
+            ("status-M01.md", text.replace("| `[+]` | Verified.", "| `[x]` | Verified."),
+             "retired task has an line 3: unknown or non-backticked state marker"),
+            ("status-M01.md", text.replace("| `[+]` | Verified.", "| `[ ]` | Verified."),
+             "retired status must contain only closed task rows"),
+            ("status-M01.md", text.replace("| `[+]` | Verified.", "| `[-]` | Verified."),
+             "closed-historical row has no named successor"),
+        )
+        for name, candidate, message in cases:
+            with self.subTest(message=message), self.assertRaises(ValueError) as caught:
+                harness.retired_record(candidate, name, first_column=False)
+            self.assertEqual(str(caught.exception), message)
+
+    def test_collect_reports_missing_fields_malformed_fields_and_fence(self) -> None:
+        text = retirement_text("# Status M01\n\n| Task | `[+]` | Verified. |\n", **{
+            "Evidence": "", "Verification": "", "Worktree": "dirty",
+            "Review": "PASS at iteration 2/10 (review result)",
+        }).replace("## Status record\n\n`````markdown", "## Status record\n\n`````text")
+        with self.assertRaises(ValueError) as caught:
+            harness.retired_record(text, "status-M01.md", first_column=False, collect_metadata_errors=True)
+        lines = str(caught.exception).splitlines()
+        self.assertEqual(lines[:3], [
+            "missing retirement fields: Evidence, Verification",
+            "Worktree must be clean, includes uncommitted changes, or unversioned",
+            "Status record: expected one fenced markdown document",
+        ])
+        self.assertTrue(lines[3].startswith("Review must say passed"))
+        text = retirement_text("| Task | `[+]` | Verified. |\n", **{"Review": "", "Review iterations": "unknown"})
+        with self.assertRaises(ValueError) as caught:
+            harness.retired_record(text, "status-M01.md", collect_metadata_errors=True)
+        self.assertEqual(str(caught.exception).splitlines(), [
+            "missing retirement fields: Review",
+            "Review iterations must be a nonnegative integer or not recorded for a legacy closure",
+        ])
+
+    def test_reader_errors_and_review_conflicts_fail_but_warnings_pass(self) -> None:
+        clean = "# Status P23\n\n| Task | `[+]` | Verified. |\n"
+        cases = (
+            (clean.replace("# Status P23", "# Status P22"), "2", ("historical status identity does not match the record",)),
+            (clean + "\n**Review gate iterations.** 1\n", "2", ("retained review counter conflicts with retirement metadata",)),
+            (clean.replace("| Task", (
+                "**Verification.** Whole review `1/10 PASS` and cited live run `1/3 PASS`.\n\n"
+                "The review result was later invalidated after Whole review 1/3 PASS.\n\n| Task"
+            )), "1", ("conflicting whole review result", "ambiguous recorded review-result reference")),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = pathlib.Path(tmp)
+            candidate = directory / "status-P23.md"
+            for status, iterations, diagnostics in cases:
+                with self.subTest(diagnostics=diagnostics):
+                    record = retirement_text(status, "P23", **{"Review iterations": iterations})
+                    harness.retired_record(record, candidate.name, first_column=False)
+                    candidate.write_text(record, encoding="utf-8")
+                    result = run(*self.command, "--", str(candidate), cwd=directory)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    for diagnostic in diagnostics:
+                        self.assertIn(diagnostic, result.stderr)
+            candidate.write_text(retirement_text(
+                clean + "\n## Review\n\nReview: passed\nThe review took two hours.\n", "P23"), encoding="utf-8")
+            result = run(*self.command, "--", str(candidate), cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('warning: unrecognized review wording: "The review took two hours"', result.stderr)
+            self.assertIn("accepted sha256:", result.stdout)
+
+    def test_extended_review_approval_warns_without_hiding_other_blockers(self) -> None:
+        template = ROOT / "template/tabilet/memory-bank/status-M01.md"
+        status = template.read_text(encoding="utf-8").replace('| `[ ]` | [Notes.] |', '| `[+]` | Verified. |')
+        fields = {
+            "Review iterations": "11",
+            "Review limit": "12",
+            "Review limit approval": "The owner approved the review limit increase to 12.",
+        }
+        approval_warning = "recorded review limit approval is ambiguous or unsupported"
+        counter_conflict = "retained review counter conflicts with retirement metadata"
+        contradictory = "\n## Review\n\nReview: passed\nThe review took two hours.\n\n**Review gate iterations.** 10\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = pathlib.Path(tmp)
+            candidate = directory / "status-M01.md"
+            for extra, blockers in (("", []), (contradictory, [counter_conflict])):
+                with self.subTest(blockers=blockers):
+                    text = retirement_text(status + extra, **fields)
+                    historical = harness.historical_record(text, candidate.name)
+                    self.assertEqual(historical["blockers"], [approval_warning, *blockers])
+                    candidate.write_text(text, encoding="utf-8")
+                    result = run(*self.command, "--", str(candidate), cwd=directory)
+                    self.assertEqual(result.returncode, int(bool(blockers)), result.stderr)
+                    self.assertEqual(result.stderr.count(f"{candidate}: warning: {approval_warning}\n"), 1)
+                    if blockers:
+                        self.assertIn(f"{candidate}: {counter_conflict}\n", result.stderr)
+                        self.assertIn('warning: unrecognized review wording: "The review took two hours"', result.stderr)
+                        self.assertEqual(result.stdout, "")
+                    else:
+                        self.assertIn("accepted sha256:", result.stdout)
+
+            for override, diagnostic in (
+                ({"Review limit approval": ""}, "Review limit approval must identify"),
+                ({"Review iterations": "13"}, "Review must say passed"),
+            ):
+                with self.subTest(override=override):
+                    candidate.write_text(retirement_text(status, **{**fields, **override}), encoding="utf-8")
+                    result = run(*self.command, "--", str(candidate), cwd=directory)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn(diagnostic, result.stderr)
+                    self.assertNotIn(approval_warning, result.stderr)
+
+    def test_index_preview_checks_identity_shape_and_exact_outcome(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = pathlib.Path(tmp)
+            candidate, index = directory / "status-M01.md", directory / "index.md"
+            text = retirement_text("| Task | `[+]` | Verified. |\n")
+            candidate.write_text(text, encoding="utf-8")
+            header = "| Milestone | Outcome | Retired | Record | Summary |\n|---|---|---|---|---|\n"
+            valid = "| M01 | completed | 2026-09-12 | [M01](status-M01.md) | Delivered |\n"
+            for row, diagnostic in (
+                (valid, ""),
+                (valid + valid, "missing, duplicate, or inconsistent history index entry"),
+                (valid.replace("completed", "superseded"), "missing, duplicate, or inconsistent history index entry"),
+                (valid.replace("status-M01.md", "status-M02.md"), "missing, duplicate, or inconsistent history index entry"),
+                (valid.replace("Delivered", "`old | summary`"), "new retirement index entry requires a legacy summary repair"),
+            ):
+                with self.subTest(row=row):
+                    index.write_text(header + row, encoding="utf-8")
+                    result = run(*self.command, "--index", str(index), "--", str(candidate), cwd=directory)
+                    self.assertEqual(result.returncode, bool(diagnostic), result.stderr)
+                    if diagnostic:
+                        self.assertIn(diagnostic, result.stderr)
+            candidate.write_text(text.replace("**Milestone.** M01\n", "**Milestone.** M01  \n"), encoding="utf-8")
+            index.write_text(header + valid, encoding="utf-8")
+            result = run(*self.command, "--index", str(index), "--", str(candidate), cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("accepted sha256:", result.stdout)
+
+    def test_cli_usage_and_invalid_paths(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = pathlib.Path(tmp)
+            candidate = directory / "status-M01.md"
+            link = directory / "status-M02.md"
+            link.symlink_to(candidate)
+            for args in ((), ("--expect-sha256", "A" * 64, "--", candidate),
+                         ("--expect-sha256", "a" * 64, "--", candidate, link)):
+                with self.subTest(args=args):
+                    result = run(*self.command, *map(str, args), cwd=directory)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn("usage:", result.stderr)
+            for path in (candidate, link):
+                result = run(*self.command, "--", str(path), cwd=directory)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(f"expected a regular retirement candidate: {path.name}", result.stderr)
+            candidate.write_text(retirement_text("| Task | `[+]` | Verified. |\n"), encoding="utf-8")
+            result = run(*self.command[:3], "-OO", self.command[3], "--", str(candidate), cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_recheck_rejects_changed_destination_and_staged_bytes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            scratch = pathlib.Path(tmp)
+            directory = scratch / "repo"
+            directory.mkdir()
+            self.assertEqual(run("git", "init", "-q", cwd=directory).returncode, 0)
+            history = directory / "history/status-M01.md"
+            active = directory / "active/status-M01.md"
+            for path in (history, active):
+                path.parent.mkdir()
+            original_status = b"# Status M01\n\n| Task | `[+]` | Verified. |\n"
+            active.write_bytes(original_status)
+            original = retirement_text(original_status.decode()).encode()
+            history.write_bytes(original)
+            digest = hashlib.sha256(original).hexdigest()
+            command = (*self.command, "--expect-sha256", digest, "--")
+            self.assertEqual(run(*command, str(history), cwd=directory).returncode, 0)
+
+            history.write_bytes(original.replace(b"tests passed", b"tests passed again"))
+            changed = run(*command, str(history), cwd=directory)
+            self.assertEqual(changed.returncode, 1)
+            self.assertIn("candidate SHA-256 changed", changed.stderr)
+            self.assertEqual(run("git", "add", "history/status-M01.md", cwd=directory).returncode, 0)
+            history.write_bytes(original)
+            staged = scratch / history.name
+            staged.write_bytes(subprocess.check_output(
+                ["git", "show", ":history/status-M01.md"], cwd=directory))
+            changed = run(*command, str(staged), cwd=directory)
+            self.assertEqual(changed.returncode, 1)
+            self.assertIn("candidate SHA-256 changed", changed.stderr)
+            self.assertEqual(active.read_bytes(), original_status)
+            self.assertEqual(history.read_bytes(), original)
+
+            self.assertEqual(run("git", "config", "core.autocrlf", "true", cwd=directory).returncode, 0)
+            working = original.replace(b"\n", b"\r\n")
+            history.write_bytes(working)
+            self.assertEqual(run("git", "add", "history/status-M01.md", cwd=directory).returncode, 0)
+            staged.write_bytes(subprocess.check_output(
+                ["git", "show", ":history/status-M01.md"], cwd=directory))
+            self.assertEqual(working.replace(b"\r\n", b"\n"), staged.read_bytes())
+            result = run(*command, str(staged), cwd=directory)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(f"accepted sha256:{digest}", result.stdout)
 
 
 class RetirementTests(unittest.TestCase):

@@ -6,6 +6,26 @@ The original specification, status text, metadata and source locations remain
 separate from interpreted metadata and task cells. New retirement records still
 use the strict envelope; historical compatibility cannot authorize a new format.
 
+For interactive Goal, Next, and Propose retirements, the bundled
+`scripts/validate_retirement.py` checks the literal envelope and runs the
+historical reader without corrections. Reader errors hold retirement.
+The checker reports `recorded review limit approval is ambiguous or unsupported`
+as a warning. The strict envelope requires approval provenance for limits
+above 10 and a count within the recorded limit. All other blockers hold
+retirement.
+
+Until the reader is fixed, a record with this warning makes the stock API
+runner exit 11 for invalid status/history. The status and horizon tools report
+that history needs review, and the index projects Review as `unverified`.
+A project that declares the stock projection as a required Retirement reader
+holds retirement because a different projected value counts as a rejection.
+
+The checker needs only Python 3.9 or later and reports
+the accepted file's SHA-256. With `--index` it checks the candidate row against
+the envelope and rejects rows that need legacy summary repair. The project
+still compares retained content with the sources and previews declared
+readers. Corrections apply when reading already-frozen history.
+
 Both the standalone reader and SQLite projection select historical index rows
 through the same table parser. An explicit Markdown header followed immediately
 by a matching delimiter row identifies its table. Only the retirement header

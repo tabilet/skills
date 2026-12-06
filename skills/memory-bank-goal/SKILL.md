@@ -35,6 +35,10 @@ and commit policy. This skill resolves the launch
 request; it does not define a second execution loop.
 Closure never appends progress paragraphs to `AGENTS.md`; the project's
 `milestone.md` retirement procedure says what changes there.
+The executor responsible for retirement must follow the bundled
+[retirement validation](references/retirement-validation.md) before removing
+active sources. Any handoff that assigns retirement must give the absolute
+checker path and its SHA-256 from the coordinator's loaded bundle.
 When `tabilet/stages.md` exists, consult it before deriving an order from the
 active milestone index. Stage IDs never enter `STATUS_ORDER` or `STATUS_PRIORITY`, and provisional
 future stages do not add status files. Preserve the protocol's dependency gate.

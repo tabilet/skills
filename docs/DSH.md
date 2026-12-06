@@ -121,7 +121,8 @@ DSH does not consume this repository's plugin manifest.
 
 ## Install the seven bundles
 
-These source-checkout commands target the v2.16.2 tree with seven skills.
+These source-checkout commands target the current skills tree. For a pinned
+older release such as v2.16.2, use the instructions from that tag.
 
 The primary destination is `$DSH_HOME/skills`, defaulting to `~/.dsh/skills`.
 Set `MEMORY_BANK_CHECKOUT` to the absolute release checkout path. Run the
@@ -171,6 +172,11 @@ export MEMORY_BANK_CHECKOUT=/absolute/path/to/skills
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/email-notifications.md"
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/model-policy.md" ;;
     esac
+    case "$bundle" in
+      memory-bank-goal|memory-bank-next|memory-bank-propose)
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/scripts/validate_retirement.py"
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/retirement-validation.md" ;;
+    esac
     if test "$bundle" = memory-bank-next; then
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/interactive-controls.md"
     fi
@@ -207,6 +213,9 @@ for invocation syntax and optional native continuation. Goal and Next include
 includes `references/interactive-controls.md`. Both also carry the identical
 `references/model-policy.md` for opt-in host model/effort checks and fresh
 whole-milestone reviewers; installing the bundles selects no model. Preserve these complete bundles.
+The current Goal, Next, and Propose bundles also carry
+`scripts/validate_retirement.py` and `references/retirement-validation.md`.
+Their retirement check uses Python 3.9 or later.
 Approval email requires the user's explicit flag, private Cloudflare setup and
 local sender check; installation sends no email. Native continuation must load
 the Goal bundle before relying on notifications. DSH returns a skill's directory as its resource base. Relative
@@ -293,6 +302,11 @@ bundles are backed up before any replacement is copied.
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/scripts/email_notify.py"
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/email-notifications.md"
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/model-policy.md" ;;
+    esac
+    case "$bundle" in
+      memory-bank-goal|memory-bank-next|memory-bank-propose)
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/scripts/validate_retirement.py"
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/retirement-validation.md" ;;
     esac
     if test "$bundle" = memory-bank-next; then
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/interactive-controls.md"
