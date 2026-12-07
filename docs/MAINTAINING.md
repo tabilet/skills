@@ -103,6 +103,17 @@ approval prose the reader accepts, or to use a versioned approval value for new
 retirements with a narrow history-only correction for frozen records. Verify
 the new projection before re-pinning the reader in Kinet.
 
+### Registered current chapters
+
+After owner adoption, Propose can mechanically relocate a self-contained design
+chapter in a separately approved heavy cleanup. The startup H2 is the sole
+registry. Keep the shared chapter parser in the runner and regenerate its four
+standalone readers with `python3 check.py --sync-chapters`. The index uses its
+bounded reader and repeats registration checks at publication. Task and closure
+prompts follow the owning stub and retain shared-writer and exact-path limits.
+A verified relocation records the map, reason, counts and hashes in the journal.
+Condensed or superseded wording follows the adopted preservation rules.
+
 ### The agent loop (`harness/tackle-memory-bank-api-loop`)
 
 Python 3, standard library only (`urllib`, no `requests`/SDKs) — deliberate, per

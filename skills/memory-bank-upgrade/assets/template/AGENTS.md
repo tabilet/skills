@@ -117,6 +117,10 @@ Tool versions, installation notes, CI, and runtime assumptions are maintained in
   using the project's adopted milestone retirement rules.
   This also applies outside milestone closure; routine wording edits need no
   journal entry.
+  Where the owner adopts current chapters, follow the relevant marked startup
+  stub, update its authoritative chapter with the code, and name the chapter
+  path for review. The parent's shared-writer restrictions cover its chapters.
+  Verified current-to-current moves use the journal rule in `milestone.md`.
 - Keep verified archive files frozen. Later implementation updates current
   `product.md` and `architecture.md` plus its status history, not the archive.
 - Keep one `tabilet/memory-bank/status-<LANE><NN>.md` file for each active milestone listed in

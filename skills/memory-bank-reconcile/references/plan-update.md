@@ -1,5 +1,8 @@
 # Safe update of an existing plan
 
+Where adopted, follow the startup stub to the registered chapter that owns a
+current design fact. Include its exact path in any proposed correction and review.
+
 ## Authorization declarations and proposed grants
 
 Keep optional `AUTHORIZATION_REQUIREMENTS` in the owning milestone

@@ -21,6 +21,9 @@ For direct interactive retirement, follow the bundled
 [retirement validation](references/retirement-validation.md) before removing
 active sources.
 
+For an adopted chapter inventory, run the bundled `scripts/current_chapters.py
+chapters FILE`. Supply `--opening SAVED` at closure to compare the recorded inventory.
+
 <!-- shared-execution-start -->
 Before reading project state for this workflow, inspect the root layout. If
 `GOAL.md`, `memory-bank/`, `evolution/`, `docs/history/`, or
@@ -63,6 +66,9 @@ markers alone do not prove milestone acceptance. When no closure is incomplete,
 select the next dependency-ready `[ ]` row and mark it `[~]` before implementation.
 When the project uses the current-fact growth report, capture opening bytes at
 the first row and reuse them on resume. Record the advisory result at closure.
+For adopted chapters include the opening registrations and per-path bytes once.
+At closure compare added and removed paths, individual chapters, their subtotal,
+startup-plus-chapters total and separate journal growth under the project rules.
 
 For substantial discoveries, follow the milestone-family contract in
 `tabilet/memory-bank/milestone.md`. Required `amend-` children defer parent
@@ -151,6 +157,8 @@ Tackle exactly one row:
   behavior, mocks, compile-only checks and deferred integration proof; claim
   only what the evidence demonstrates.
 - Update current memory-bank facts invalidated by this row in the same change.
+  Follow relevant registered chapter pointers, update the authoritative chapter
+  with the code, and give its path to the reviewer. Apply its parent's shared-writer restrictions.
   A later documentation row does not defer these current-fact corrections.
   Update other relevant docs within this row's scope. Before committing,
   compare the implementation with maintained product, architecture, and stack

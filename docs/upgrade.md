@@ -1,5 +1,7 @@
 # Upgrade
 
+Upgrade can propose chapter registration and the journal exception for verified current-to-current moves. It validates existing registrations. A separate Propose approval covers registering existing stubs or moving reviewed material.
+
 ## Migrate a v1.5.0 project to v2
 
 v2 keeps `AGENTS.md` at the project root and moves Memory Bank files under

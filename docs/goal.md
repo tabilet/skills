@@ -34,6 +34,8 @@ commit rules; a goal `COMMIT_POLICY` does not override either API path. The
 controller rejects linked worktrees. See the
 [API execution scope](https://github.com/tabilet/skills/blob/main/docs/EXECUTION.md#changes-since-v240).
 
+In an adopting project the coordinator includes registered chapter paths in task and review handoffs. Chapters share the parent file’s writer restrictions. Closure compares opening and closing registrations under the project’s growth-report contract.
+
 ## When to use it
 
 When several milestones should run in a defined order, rather than one task at

@@ -1082,6 +1082,8 @@ def _row_prompt(selection: dict) -> str:
         f"Required checks: {json.dumps(task['verification'], ensure_ascii=False)}\n"
         f"Only change these paths: {json.dumps(task['approved_paths'], ensure_ascii=False)}\n"
         "When the project uses the current-fact growth report, capture its opening sizes in the owning status at the first row and reuse them on resume. "
+        "Where adopted, capture chapter registrations and per-path bytes once. Follow the relevant stub, update "
+        "its authoritative chapter with the code only with exact approved path coverage, and name it in the status notes for review. "
         "Read AGENTS.md and the live milestone/status files first. Change this selected row from `[~]` to a terminal marker only when the work and checks are complete. Do not run Git commands. Report external_actions as a JSON array in your final object; no external action is authorized. Return final JSON with a concise summary."
     )
 
@@ -1362,12 +1364,14 @@ def _run_task(core, controller, args, repo, store, receipt_path, receipt, execut
 
 def _closure_prompt(milestone: dict, phase: str, prior: dict) -> str:
     phase_instructions = {
-        "review": "Review the complete milestone against its acceptance criteria. Fix P0/P1/P2 findings within approved closure paths, then report all findings and severity.",
+        "review": "Review the complete milestone against its acceptance criteria. Read the owning status notes and inspect each affected registered chapter at its recorded path. Fix P0/P1/P2 findings within approved closure paths, then report all findings and severity.",
         "acceptance": "Verify every milestone acceptance criterion against observed evidence. Run the declared verification commands and report each criterion and result.",
         "consolidation": (
             "Consolidate verified facts and lessons in the approved closure paths. Preserve history and "
             "current product/architecture boundaries. Where adopted, report current-fact file growth "
             "against budget in the closure evidence. Label shared intervals and unknown baselines. "
+            "For adopted chapters compare opening and closing registrations, additions and removals, each chapter, "
+            "their subtotal, startup-plus-chapters total and separate journal growth. Write only exact approved paths. "
             "An overrun prompts a proposal and never blocks closure."
         ),
         "downstream": "Reconcile downstream milestone dependencies and task references within approved closure paths. Preserve permanent IDs and completed history.",

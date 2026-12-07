@@ -19,6 +19,8 @@ its planning contract. Planning tools are read-only. Direct skill invocations
 remain planning-only; the controller's `confirm` is a separate authorization
 for the exact displayed planning diff and one bounded local horizon.
 
+For adopted chapters, row and closure writes require the exact chapter path in the approved scope. The reviewer follows the startup stub to inspect the changed rule.
+
 ## Install and prepare Docker
 
 Use Linux, Python 3.9 or later, Git, and a local Docker daemon reached through a

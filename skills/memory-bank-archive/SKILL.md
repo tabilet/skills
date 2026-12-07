@@ -61,7 +61,7 @@ continue only after the user accepts that weaker provenance.
 A partial archive run may be resumed only when `HEAD` still equals its recorded
 baseline and every worktree change is a declared output of that archive run:
 `tabilet/docs/archive-<LANE><NN>.md`, `tabilet/memory-bank/product.md`, or
-`tabilet/memory-bank/architecture.md`, and approved additions to
+`tabilet/memory-bank/architecture.md`, their explicitly approved registered chapters, and approved additions to
 `tabilet/docs/history/knowledge.md`, its adopted segments and its index link. Stop on any source change or
 unrelated file.
 
@@ -116,6 +116,10 @@ Present, without writing:
 5. The facts to create or refresh in `tabilet/memory-bank/product.md` and
    `tabilet/memory-bank/architecture.md`.
 6. Every file action: create, merge, preserve, or omit.
+
+Where the project has adopted current chapters, follow the owning startup stub
+and propose factual corrections at the authoritative chapter path. The archive
+lane registry and index stay in `architecture.md`.
 
 When refreshing existing summaries, include preservation of materially
 superseded knowledge in the proposal. Preserve the previous source/heading,

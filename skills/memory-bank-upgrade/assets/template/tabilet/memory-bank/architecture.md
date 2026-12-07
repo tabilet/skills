@@ -52,7 +52,8 @@
 No archive baseline is registered. Large existing packages may use frozen
 `tabilet/docs/archive-<LANE><NN>.md` context snapshots before initialization. When they
 exist, replace this paragraph with the archive lane registry and index; current
-system truth remains in this file.
+system truth lives here and, after explicit adoption, in the current design
+chapters registered by this file.
 
 ## Risky change workflow
 

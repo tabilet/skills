@@ -100,6 +100,13 @@ record owner acceptance of the durable remote and history-retention dependency.
 For segments record the chosen grouping, byte limit and evidence that the
 project's installed readers (including its runner and indexer if used) support
 them. Preserve existing journal bytes, links and open milestone baselines.
+Offer current-chapter adoption explicitly, including retrieval, shared writing,
+growth reporting, and the journal exception for verified moves. Inspect existing
+registrations with `python3 -I scripts/current_chapters.py chapters FILE` from
+this bundle. Report invalid stubs, backlinks and reader incompatibilities before
+approval. Leave chapter relocation and registration of existing unmarked stubs
+to separately approved Propose edits.
+
 A rule merge never consolidates current facts or rotates a journal itself.
 
 Offer dated literal-span records separately. Preview a disposable record and

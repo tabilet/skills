@@ -141,6 +141,10 @@ gate iteration.
 
 ## Keep current truth separate from target work
 
+Where the project has adopted current chapters, follow the owning startup stub
+and propose factual corrections at the authoritative chapter path. The archive
+lane registry and index stay in `architecture.md`.
+
 Correct `tabilet/memory-bank/product.md`, `tabilet/memory-bank/architecture.md`, or
 `tabilet/memory-bank/tech-stack.md` only when current repository evidence proves their
 existing factual description is stale. Do not write a proposed fix or target

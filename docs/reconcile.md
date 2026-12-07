@@ -21,6 +21,8 @@ repository-relative, or remote.
 For direct skill-folder installs, see the
 [invocation prefixes](installation.md#invoke-a-skill).
 
+When an adopting project’s current design is stale, name the owning registered chapter in the proposed correction and its review evidence.
+
 ## When to use it
 
 Whenever a code, architecture, security, or other engineering review arrives

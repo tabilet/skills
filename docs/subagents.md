@@ -13,6 +13,8 @@ they retain serial execution and their own commit contracts. The controller
 rejects linked worktrees. See the
 [API execution scope](https://github.com/tabilet/skills/blob/main/docs/EXECUTION.md#changes-since-v240).
 
+Registered chapters inherit their startup file’s shared-writer restriction. A child gives the coordinator the chapter path, heading, proposed wording and evidence.
+
 ## Goals and non-goals
 
 Goals:

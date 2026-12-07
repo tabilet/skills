@@ -207,6 +207,10 @@ remediation work without modifying retired records. Propose evidence-backed
 lesson updates and preservation of superseded knowledge when applicable.
 Reconciliation does not retire milestones or migrate legacy history.
 
+Where the project has adopted current chapters, follow the owning startup stub
+and propose factual corrections at the authoritative chapter path. The archive
+lane registry and index stay in `architecture.md`.
+
 Propose current `product.md`, `architecture.md`, or `tech-stack.md` corrections
 only for facts established by the current repository. Keep recommended future
 behavior in milestone scope and acceptance until implementation makes it true.

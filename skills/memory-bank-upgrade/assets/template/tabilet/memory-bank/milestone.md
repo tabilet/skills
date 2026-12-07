@@ -1004,6 +1004,8 @@ notes identify the consumed attempt or supersession and its accepted successor:
    product scope, domain terminology, concept relationships, or business
    invariants. Update `architecture.md` or `tech-stack.md` if it changed
    boundaries, dependencies, commands, data flow, or runtime assumptions.
+   Follow the registered chapter when it owns the affected design. Give the
+   reviewer that chapter path and the relevant heading.
    Then run an environment retro on the mistakes found during the milestone.
    Classify each first: a mechanical one that a linter, test, or CI check could
    catch becomes a proposed deterministic check; a judgement call becomes a
@@ -1069,6 +1071,21 @@ Before materially superseding or removing knowledge from those documents,
 preserve it through the journal below. This applies outside milestones too.
 Create the journal only when needed and link it from the history index.
 Routine edits need no journal entry.
+
+After explicit adoption, a verified current-to-current chapter move records
+the source-to-chapter map, reason, byte counts and before/after SHA-256 hashes
+in the journal. Condensed or superseded wording still follows the adopted
+verbatim preservation rules. The owning startup file is the sole registry.
+After adoption a `<!-- tabilet:current-chapters v1 -->` line enables registration.
+Each owning H2 keeps its heading and introduction, a `<!-- tabilet:chapter -->`
+line and one visible Current design pointer. Its label is the repository-relative
+Markdown path under `docs/<owner-stem>/`; its destination resolves to that file.
+The chapter links back to the owner. Ordinary links and fenced examples do not
+register chapters.
+Read that chapter for its topic, update it with the code, and give its exact
+path to the reviewer. Chapters inherit their parent's shared-writer limits.
+Startup boundaries, archive registry, required commands, limits and machine-read
+verification policy stay in the owning startup file.
 
 <!-- BEGIN SHARED knowledge-journal-storage -->
 The default journal is one append-only `tabilet/docs/history/knowledge.md`.
@@ -1188,6 +1205,12 @@ Label overlapping writers' interval as shared growth. With an unknown baseline
 report closing bytes and budget and mark the change unknown. For an over-budget
 file, link an existing consolidation proposal or prompt for one. The report
 never blocks closure. Put run notes and dated decisions in the governing status.
+Where current chapters are adopted, capture the opening registration set and
+per-path bytes once in that same baseline. Compare with closing registrations,
+list additions and removals, each chapter's bytes and change, chapter subtotal,
+startup-plus-chapters total, and journal growth separately. Count the journal
+once per interval. Only the startup file has its existing soft budget.
+
 <!-- END SHARED current-fact-growth -->
 
 Record a dated approval, owner decision, or run narrative in the status file

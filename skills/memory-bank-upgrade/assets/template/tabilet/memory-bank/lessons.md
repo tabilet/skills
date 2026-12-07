@@ -27,6 +27,8 @@ For each lesson, use a descriptive heading and record when it applies, the
 lesson, why it matters, and links to supporting tasks, verification, or retired
 records. Keep product facts in `product.md`, system contracts in
 `architecture.md`, and commands in `tech-stack.md` rather than repeating them.
+After chapter adoption, follow the owning file's registered pointer for
+current subsystem design and link the authoritative chapter and heading.
 
 Merge duplicates. Before materially replacing or removing an obsolete lesson,
 preserve its previous wording, source, reason, and replacement through the

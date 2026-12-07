@@ -90,6 +90,8 @@ defaults:
   grants no external action.
 - The child's role and write ownership. Reviewers and analysts are explicitly
   read-only. Only the owner changes shared memory documents.
+  Registered chapters inherit that restriction. Children report the exact chapter
+  path, affected heading, proposed wording and evidence for the owner and reviewer.
 - For execution, exactly one `ASSIGNED_MILESTONE`, its `ASSIGNED_STATUS_FILE`,
   allowed write set, and return condition. The full parent horizon is read-only
   context; the child completes only that assignment, then returns to the owner.

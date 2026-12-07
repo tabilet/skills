@@ -117,6 +117,10 @@ Keep `product.md` and `architecture.md` current after the archive is frozen.
 Later code work updates those files and its matching status history, never the
 verified archive.
 
+Where the project has adopted current chapters, follow the owning startup stub
+and propose factual corrections at the authoritative chapter path. The archive
+lane registry and index stay in `architecture.md`.
+
 Use this archive registry shape in `architecture.md`:
 
 ```markdown

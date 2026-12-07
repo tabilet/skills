@@ -18,6 +18,8 @@ memory bank"* does the same job.
 For direct skill-folder installs, see the
 [invocation prefixes](installation.md#invoke-a-skill).
 
+For adopted chapters, follow the relevant startup pointer, update the authoritative chapter with the code and give the reviewer its path. Capture opening registrations once. At closure show additions and removals, chapter bytes and subtotal, the combined startup and chapter size, and journal growth separately.
+
 ## When to use it
 
 Use it when an initialized project has an approved task ready for execution.

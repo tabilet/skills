@@ -7,6 +7,8 @@
 子智能体调度器，仍串行执行并遵守各自的提交契约。控制器拒绝链接工作树。详见
 [API 执行范围](https://github.com/tabilet/skills/blob/main/docs/EXECUTION.md#changes-since-v240)。
 
+登记章节沿用所属启动文件的共享写入限制。子智能体把章节路径、标题、建议措辞和证据交给协调者。
+
 ## 目标与非目标 {#goals-and-non-goals}
 
 目标：

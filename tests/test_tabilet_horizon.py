@@ -357,7 +357,10 @@ class HorizonRuntimeTests(unittest.TestCase):
             if before_attempt is not None:
                 before_attempt()
             calls["attempts"] += 1
-            return {"content": json.dumps(next(pending)), "usage": {}}
+            reply = next(pending)
+            if callable(reply):
+                reply = reply(_args[4])
+            return {"content": json.dumps(reply), "usage": {}}
 
         return call, calls
 
@@ -466,6 +469,16 @@ class HorizonRuntimeTests(unittest.TestCase):
                 )
         return result, counts
 
+    def assert_standard_cadence(self, result):
+        self.assertEqual(result["state"], "completed")
+        self.assertEqual(result["usage"]["rows_started"], 1)
+        self.assertEqual(len(result["commit_ids"]), 3)  # Planning, task and review checkpoint.
+        closure = result["closure"]["milestones"]["M01"]
+        self.assertEqual(closure["closure_state"], "verified")
+        self.assertEqual(closure["review_iterations"], 1)
+        phases = [item["phase"] for item in closure["evidence"] if item["source"] == "model"]
+        self.assertEqual(phases, ["review", "acceptance", "consolidation", "downstream"])
+
     def test_task_and_clean_no_change_closure_complete_automatically(self):
         replies = [
             {"tool": "run_shell", "cmd": "finish-row", "why": "finish selected task"},
@@ -474,10 +487,7 @@ class HorizonRuntimeTests(unittest.TestCase):
             self.closure_reply("consolidation"), self.closure_reply("downstream"),
         ]
         result, counts = self.run_horizon(replies, via_adapter=True)
-        self.assertEqual("completed", result["state"])
-        self.assertEqual("verified", result["closure"]["milestones"]["M01"]["closure_state"])
-        self.assertEqual(3, len(result["commit_ids"]))  # planning, one task, and the persisted review checkpoint
-        self.assertEqual(1, result["usage"]["rows_started"])
+        self.assert_standard_cadence(result)
         self.assertEqual(6, result["usage"]["provider_attempts_reserved"])
         self.assertEqual(6, counts["attempts"])
         self.assertTrue(result["verification_evidence"][0]["exit_code"] == 0)
@@ -485,6 +495,106 @@ class HorizonRuntimeTests(unittest.TestCase):
         self.assertEqual({"gate": "passed", "iterations": 1, "findings": []}, checkpoint)
         changed = core.git_local(["show", "--format=", "--name-only", "HEAD~1..HEAD"], self.project).stdout
         self.assertIn("status-M01.md", changed)
+
+    def adopt_provider_chapter(self, *, row_authorized):
+        owner = self.project / "tabilet/memory-bank/architecture.md"
+        name = "docs/architecture/provider.md"
+        chapter = self.project / name
+        chapter.parent.mkdir(parents=True)
+        owner.write_text(f"# Architecture\n<!-- tabilet:current-chapters v1 -->\n## Provider\n"
+                         f"Provider design.\n<!-- tabilet:chapter -->\nCurrent design: [{name}](../../{name})\n")
+        chapter.write_text("[Architecture](../../tabilet/memory-bank/architecture.md#provider)\n## Behavior\nDisabled.\n")
+        subprocess.run(["git", "add", "-A"], cwd=self.project, check=True)
+        subprocess.run(["git", "commit", "-qm", "adopt provider chapter"], cwd=self.project, check=True)
+        self.head = core.git_head(self.project)
+        receipt = self.make_receipt()
+        if row_authorized:
+            receipt["approved_horizon"][0]["tasks"][0]["approved_paths"].append(name)
+        self.receipt_path = self.store.create(self.project, receipt)
+        return owner, name
+
+    def test_registered_chapter_row_and_closure(self):
+        owner, name = self.adopt_provider_chapter(row_authorized=True)
+        intro = owner.read_bytes()
+        status = self.project / "tabilet/memory-bank/status-M01.md"
+        normal = self.executor()
+
+        def execute(repo, command, *args):
+            if command == "finish-row":
+                opening = core.chapter_measurement(owner)
+                actual = repo / opening["chapters"][0]["path"]
+                actual.write_text(actual.read_text().replace("Disabled.", "Enabled for providers."))
+                result = normal(repo, command, *args)
+                with status.open("a") as out:
+                    out.write(f"\nOpening chapter inventory: {json.dumps(opening)}\nReviewed design: {name}\n")
+                return result
+            if command == "inspect-provider":
+                notes = status.read_text().splitlines()
+                actual = repo / next(line.removeprefix("Reviewed design: ") for line in notes if line.startswith("Reviewed design: "))
+                self.assertIn("Enabled for providers.", actual.read_text())
+                return dict(exit_code=0, stdout=actual.read_text(), stderr="")
+            if command == "measure-growth":
+                opening = next(line.removeprefix("Opening chapter inventory: ") for line in status.read_text().splitlines()
+                               if line.startswith("Opening chapter inventory: "))
+                report = core.chapter_measurement(owner, json.loads(opening))
+                self.assertEqual(report["changes"]["startup_bytes"], 0)
+                self.assertEqual(report["chapter_changes"], {name: len("Enabled for providers.") - len("Disabled.")})
+                self.assertEqual(report["changes"]["combined_bytes"], report["chapter_changes"][name])
+                return dict(exit_code=0, stdout=json.dumps(report), stderr="")
+            return normal(repo, command, *args)
+
+        def when_instructed(value, *instructions):
+            def respond(messages):
+                prompt = messages[1]["content"]
+                for instruction in instructions:
+                    self.assertIn(instruction, prompt)
+                return dict(tool="run_shell", cmd=value, why="exercise chapter evidence")
+            return respond
+
+        def observed(phase, text):
+            def respond(messages):
+                self.assertIn(text, messages[-1]["content"])
+                return dict(self.closure_reply(phase), evidence=[f"{name}: {text}"])
+            return respond
+
+        replies = [when_instructed("finish-row", name, "Follow the relevant stub", "per-path bytes once",
+                                   "name it in the status notes"), dict(final="Updated chapter and code.", external_actions=[]),
+                   when_instructed("inspect-provider", "closure phase review", "inspect each affected registered chapter"),
+                   observed("review", "Enabled for providers."), self.closure_reply("acceptance"),
+                   when_instructed("measure-growth", "closure phase consolidation", "opening and closing registrations",
+                                   "startup-plus-chapters total", "separate journal growth"),
+                   observed("consolidation", "chapter_changes"), self.closure_reply("downstream")]
+        result, counts = self.run_horizon(replies, execute)
+        self.assert_standard_cadence(result)
+        self.assertEqual(counts["attempts"], len(replies))
+        self.assertEqual(owner.read_bytes(), intro)
+
+    def check_unapproved_chapter_write(self, phase):
+        _, name = self.adopt_provider_chapter(row_authorized=phase == "closure")
+        normal = self.executor()
+        def execute(repo, command, *args):
+            if command == "change-chapter":
+                with (repo / name).open("a") as out:
+                    out.write("Unapproved update.\n")
+                return dict(exit_code=0, stdout="changed chapter", stderr="")
+            return normal(repo, command, *args)
+        finish = dict(final="Completed row.", external_actions=[])
+        write = dict(tool="run_shell", cmd="change-chapter")
+        replies = [dict(tool="run_shell", cmd="finish-row")]
+        replies += [write, finish] if phase == "row" else [finish, write, self.closure_reply("review")]
+        with self.assertRaises(SystemExit) as caught:
+            self.run_horizon(replies, execute)
+        self.assertEqual(caught.exception.code, 24)
+        receipt = self.store.load(self.receipt_path)
+        self.assertEqual(receipt["state"], "needs_review")
+        self.assertIn(name, receipt["pause_reason"])
+        self.assertEqual(core.git_local(["diff", "--name-only", self.head, "HEAD", "--", name], self.project).stdout, "")
+
+    def test_row_requires_exact_chapter_authorization(self):
+        self.check_unapproved_chapter_write("row")
+
+    def test_row_authorization_does_not_grant_a_closure_chapter_write(self):
+        self.check_unapproved_chapter_write("closure")
 
     def test_active_status_review_counter_is_imported_into_a_new_receipt(self):
         status = self.project / "tabilet/memory-bank/status-M01.md"

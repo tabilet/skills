@@ -16,6 +16,8 @@ No arguments are required. You can describe the package or context you want
 mapped. For direct skill-folder installs, see the
 [invocation prefixes](installation.md#invoke-a-skill).
 
+After a snapshot freezes, correct current design in its registered chapter when the project has adopted chapters. The archive lane registry stays in the startup architecture file.
+
 ## When to use it
 
 Before [init](init.md), when a large existing package needs a repository-mapping

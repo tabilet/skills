@@ -49,6 +49,11 @@ is missing, or the bundled protocol's CRLF-to-LF normalized SHA-256 differs from
 the registry's `sha256`, the skill installation is damaged: stop stock ordered
 execution, report it, and offer one-row work without starting either workflow.
 
+For an adopting project, follow the relevant registered chapter from its startup
+stub. Include the authoritative chapter path in the row and review handoff.
+Use the project's opening and closing chapter inventories in the growth report.
+The bundled `scripts/current_chapters.py chapters FILE` lists paths and raw sizes.
+
 For required amendments, optional discoveries or parent closure, read
 [the milestone-family contract](references/milestone-families.md). Apply its
 classification, deferred-option policy and original-acceptance safeguards.

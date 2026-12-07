@@ -169,6 +169,10 @@ understanding.
 *(Interview technique adapted from the `grilling` skill in
 [mattpocock/skills](https://github.com/mattpocock/skills), MIT.)*
 
+Where the project has adopted current chapters, follow the owning startup stub
+and propose factual corrections at the authoritative chapter path. The archive
+lane registry and index stay in `architecture.md`.
+
 ## Phase 2 - Propose
 
 Include the future execution policy `CORRECTIVE_PLANNING`: dangerous proposes

@@ -87,6 +87,10 @@ hosts load only the first 32 KiB of project instructions (Codex
 `AGENTS.md`, place each rule in its matching section, never below accumulated
 history, and never append dated notes.
 
+Where the project has adopted current chapters, follow the owning startup stub
+and propose factual corrections at the authoritative chapter path. The archive
+lane registry and index stay in `architecture.md`.
+
 When verified archives exist, keep their registry in `architecture.md` and add
 the archive lifecycle rule to `AGENTS.md`: archives are frozen evidence at their
 recorded baseline, while current product and system truth stays in `product.md`
@@ -97,7 +101,8 @@ In `tabilet/memory-bank/product.md`, write the canonical product and business
 terminology as a domain model. For each material concept, capture its meaning
 and the relationships or invariants that constrain it, including ownership,
 parent/child structure, cardinality, lifecycle, and state transitions when they
-matter. Keep technical storage and implementation details in `architecture.md`.
+matter. Keep technical storage and implementation details in `architecture.md`
+or the registered design chapter that owns them.
 Do not create a parallel `context.md` or duplicate the domain model elsewhere.
 
 Create `tabilet/memory-bank/test-policy.md` from the template. Keep the stock
@@ -710,6 +715,21 @@ Generate these retirement rules in `tabilet/memory-bank/milestone.md`:
   Include these rules in generated projects with literal single-file storage
   as the default. Record optional settings only when the owner chooses them.
 
+After explicit adoption, a verified current-to-current chapter move records
+the source-to-chapter map, reason, byte counts and before/after SHA-256 hashes
+in the journal. Condensed or superseded wording still follows the adopted
+verbatim preservation rules. The owning startup file is the sole registry.
+After adoption a `<!-- tabilet:current-chapters v1 -->` line enables registration.
+Each owning H2 keeps its heading and introduction, a `<!-- tabilet:chapter -->`
+line and one visible Current design pointer. Its label is the repository-relative
+Markdown path under `docs/<owner-stem>/`; its destination resolves to that file.
+The chapter links back to the owner. Ordinary links and fenced examples do not
+register chapters.
+Read that chapter for its topic, update it with the code, and give its exact
+path to the reviewer. Chapters inherit their parent's shared-writer limits.
+Startup boundaries, archive registry, required commands, limits and machine-read
+verification policy stay in the owning startup file.
+
 <!-- BEGIN SHARED knowledge-journal-storage -->
 The default journal is one append-only `tabilet/docs/history/knowledge.md`.
 Keep the original excerpt verbatim in a fenced block, with a unique dated
@@ -823,6 +843,12 @@ Label overlapping writers' interval as shared growth. With an unknown baseline
 report closing bytes and budget and mark the change unknown. For an over-budget
 file, link an existing consolidation proposal or prompt for one. The report
 never blocks closure. Put run notes and dated decisions in the governing status.
+Where current chapters are adopted, capture the opening registration set and
+per-path bytes once in that same baseline. Compare with closing registrations,
+list additions and removals, each chapter's bytes and change, chapter subtotal,
+startup-plus-chapters total, and journal growth separately. Count the journal
+once per interval. Only the startup file has its existing soft budget.
+
 <!-- END SHARED current-fact-growth -->
 
 Include the following preview procedure in the generated retirement rules.

@@ -26,6 +26,8 @@ Explicit project limits win; `standard` adds no extra constraints. The approved
 plan records concrete commands and timing scope, keeps routine fixtures offline
 and small, and assigns physical browser proof to a named final release gate.
 
+Chapter registration is optional. An adopting project keeps startup rules and the archive lane registry in their owning files and routes current subsystem design through marked chapter pointers.
+
 ## When to use it
 
 Once, on a project with no initialized milestone and status harness. That

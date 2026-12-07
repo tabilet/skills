@@ -1,5 +1,7 @@
 # Upgrade
 
+Upgrade 可提议采纳章节登记规则，以及经核验的现行内容迁移所用的简式日志，并检查现有登记。登记已有的章节入口或迁移已评审的内容，需由 Propose 另行提案并获批。
+
 ## 将 v1.5.0 项目迁移到 v2 {#migrate-a-v150-project-to-v2}
 
 v2 把 `AGENTS.md` 留在项目根目录，Memory Bank 文件则移到 `tabilet/` 下，包括

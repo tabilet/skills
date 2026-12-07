@@ -500,6 +500,17 @@ def chapter_contract():
         path = ROOT / f"template/tabilet/memory-bank/{name}.md"
         if load_harness().chapter_registrations(f"tabilet/memory-bank/{name}.md", path.read_text()):
             problems.append(f"stock {name} already registers chapters")
+    cadence = {
+        "skills/memory-bank-next/SKILL.md": ("opening registrations", "authoritative chapter", "give its path to the reviewer"),
+        "skills/memory-bank-goal/SKILL.md": ("chapter path in the row and review handoff", "closing chapter inventories"),
+        "harness/tabilet_horizon.py": ("exact approved path coverage", "opening and closing registrations"),
+        "template/tabilet/memory-bank/milestone.md": ("capture the opening registration set", "journal growth separately",
+                                                    "verified current-to-current chapter move"),
+        "skills/memory-bank-propose/references/cleanup.md": ("ordinary consolidation batch removes or rewrites",),
+    }
+    for name, tokens in cadence.items():
+        source = (ROOT / name).read_text()
+        problems.extend(f"{name}: missing chapter contract {token!r}" for token in missing_contract_tokens(source, tokens))
     return problems
 
 
