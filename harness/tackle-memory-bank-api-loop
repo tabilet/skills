@@ -989,7 +989,217 @@ MARKER_LIKE = re.compile(r"\[(?:\s+|\s*[+~!Xx?-]\s*)\]")
 # Bump when the row dictionaries or the helpers below change in a way the
 # separately installed toolkit modules rely on. `tabilet_index` declares the
 # value it expects and the toolkit check refuses a runner that differs.
-PARSER_INTERFACE = 4
+PARSER_INTERFACE = 5
+
+
+CHAPTER_OWNERS = ("architecture", "product", "tech-stack", "lessons")
+CHAPTER_REGISTRY = "<!-- tabilet:current-chapters v1 -->"
+CHAPTER_MARKER = "<!-- tabilet:chapter -->"
+INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
+CODE_OR_COMMENT = re.compile(INLINE_CODE.pattern + r"|<!--.*?(?P<close>-->|$)")
+
+
+def chapter_target(owner, name):
+    """Validate the displayed project path and build its relative Markdown destination."""
+    stem = pathlib.PurePosixPath(owner).stem
+    path = pathlib.PurePosixPath(name)
+    if (stem not in CHAPTER_OWNERS or owner != f"tabilet/memory-bank/{stem}.md"
+            or path.as_posix() != name or path.parts[:2] != ("docs", stem)
+            or path.suffix != ".md" or ".." in path.parts or ".git" in path.parts
+            or re.search(r"[\x00-\x1f\x7f\\:\[\]]", name)):
+        raise ValueError(f"{owner}: invalid chapter path {name!r}")
+    return "../../" + urllib.parse.quote(name)
+
+
+def strip_markdown_comments(line):
+    """Strip comments opened on this line, preserving inline code and reporting an open comment."""
+    if "<!--" not in line:
+        return line, False
+    chunks = []
+    cursor = 0
+    for token in CODE_OR_COMMENT.finditer(line):
+        if token["close"] is None:
+            continue  # A matched code span owns any comment delimiters within it.
+        chunks.append(line[cursor:token.start()])
+        if not token["close"]:
+            return "".join(chunks), True
+        cursor = token.end()
+    return "".join(chunks) + line[cursor:], False
+
+
+def chapter_lines(text):
+    """Yield visible block lines, including the two reserved marker comments."""
+    fence = ""
+    indent = 0
+    comment = False
+    for number, raw in enumerate(text.splitlines(), 1):
+        if comment:
+            _, close, raw = raw.partition("-->")
+            comment = not close
+            if not raw:
+                continue
+        line = raw.expandtabs(4)
+        if fence:
+            if line.strip() and len(line) - len(line.lstrip(" ")) < indent:
+                fence = ""  # The enclosing list item ended.
+            else:
+                if re.fullmatch(r" {0,3}" + fence[0] + "{" + str(len(fence)) + r",}[ \t]*", line[indent:]):
+                    fence = ""
+                continue
+        item = re.match(r"^ {0,3}(?:(?:[-+*]|[0-9]{1,9}[.)]) +)+", line)
+        column = item.end() if item else 0
+        marker = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line[column:])
+        if marker and (marker[1][0] == "~" or "`" not in marker[2]):
+            fence, indent = marker[1], column
+            continue
+        if line.startswith("    "):
+            continue
+        line = line.lstrip(" ")
+        if not line:
+            continue
+        if line.startswith(("<!-- tabilet:current-chapters", "<!-- tabilet:chapter")):
+            yield number, line.rstrip()
+            continue
+        line, comment = strip_markdown_comments(line)
+        yield number, line.rstrip()
+
+
+def chapter_registrations(owner, text):
+    """Return exactly the paths owned by marked H2 stubs in one startup file."""
+    if "<!-- tabilet:" not in text:
+        return []
+    registered = []
+    version = False
+    heading = None
+    marked = False
+    pointers = []
+
+    def finish():
+        if marked:
+            if len(pointers) != 1:
+                raise ValueError(f"{owner}: {heading} needs exactly one Current design pointer")
+            line, pointer = pointers[0]
+            match = re.fullmatch(r"Current design: \[([^\]]+)\]\(([^)]+)\)", pointer)
+            if not match:
+                raise ValueError(f"{owner}:{line}: invalid chapter pointer")
+            canonical = chapter_target(owner, match[1])
+            if (re.search(r"[\s?#]", match[2]) or
+                    [urllib.parse.unquote(part, errors="strict") for part in match[2].split("/")]
+                    != urllib.parse.unquote(canonical).split("/")):
+                raise ValueError(f"{owner}:{line}: invalid chapter pointer")
+            if any(row["path"] == match[1] for row in registered):
+                raise ValueError(f"{owner}:{line}: duplicate chapter ownership")
+            registered.append(dict(heading=heading, path=match[1], line=line))
+
+    for number, line in chapter_lines(text):
+        title = re.match(r"^(#{1,6})(?:[ \t]+(.*)|$)", line)
+        if title:
+            finish()
+            heading = title[2] if title[1] == "##" else None
+            marked = False
+            pointers = []
+        elif line.startswith("<!-- tabilet:current-chapters"):
+            if version or line != CHAPTER_REGISTRY:
+                raise ValueError(f"{owner}:{number}: duplicate or unsupported chapter registry")
+            version = True
+        elif line.startswith("<!-- tabilet:chapter"):
+            if not heading or marked or line != CHAPTER_MARKER:
+                raise ValueError(f"{owner}:{number}: invalid chapter marker")
+            marked = True
+        elif line.startswith("Current design:"):
+            pointers.append((number, line))
+    finish()
+    if registered and not version:
+        raise ValueError(f"{owner}: chapter stub needs a versioned registry")
+    return registered
+
+
+def chapter_documents(owner, text, read):
+    """Inspect registrations using the caller's bounded project-relative reader."""
+    for row in chapter_registrations(owner, text):
+        path = row["path"]
+        content = read(path)
+        back = os.path.relpath(owner, pathlib.PurePosixPath(path).parent).replace(os.sep, "/")
+        link = re.compile(r"(?<![!\\])\[[^\]\n]+\]\(" + re.escape(back) + r"(?:#[^\s)]+)?\)")
+        if not any(link.search(INLINE_CODE.sub(" ", line)) for _, line in chapter_lines(content)):
+            raise ValueError(f"{path}: missing backlink to {owner}")
+        row["bytes"] = len(content.encode("utf-8"))
+        yield row, content
+
+
+def chapter_files(owner, text, read):
+    return [row for row, _ in chapter_documents(owner, text, read)]
+
+
+def chapter_text(root, relative):
+    path = root / relative
+    for item in (path, *path.parents):
+        if item == root:
+            break
+        if item.is_symlink():
+            raise ValueError(f"symlink in chapter inventory: {relative}")
+    if not path.is_file():
+        raise ValueError(f"missing regular Markdown file: {relative}")
+    with path.open("rb") as stream:
+        raw = stream.read(4 * 1024 * 1024 + 1)
+    if len(raw) > 4 * 1024 * 1024:
+        raise ValueError(f"{relative} exceeds 4 MiB")
+    return raw.decode("utf-8")
+
+
+def chapter_sizes(file):
+    file = pathlib.Path(os.path.abspath(file))
+    if file.parent.name != "memory-bank" or file.parent.parent.name != "tabilet":
+        raise ValueError("expected an owning startup file in tabilet/memory-bank")
+    root = file.parents[2]
+    owner = file.relative_to(root).as_posix()
+    if file.stem not in CHAPTER_OWNERS or file.suffix != ".md":
+        raise ValueError(f"unsupported chapter owner {owner}")
+    text = chapter_text(root, owner)
+    rows = chapter_files(owner, text, lambda path: chapter_text(root, path))
+    startup = len(text.encode("utf-8"))
+    subtotal = sum(row["bytes"] for row in rows)
+    return dict(owner=owner, startup_bytes=startup, chapters=rows, chapter_bytes=subtotal,
+                combined_bytes=startup + subtotal)
+
+
+def chapter_measurement(file, opening=...):
+    """Compare a recorded opening inventory with the live registrations on resume/closure."""
+    result = chapter_sizes(file)
+    history = pathlib.Path(os.path.abspath(file)).parents[2] / "tabilet/docs/history"
+    for ancestor in (history.parent, history, history / "knowledge"):
+        if ancestor.is_symlink():
+            raise ValueError(f"symlink in journal inventory: {ancestor}")
+    journal = history / "knowledge.md"
+    parts = [journal] if journal.exists() or journal.is_symlink() else []
+    parts.extend(journal_segment_files(history))
+    if any(path.is_symlink() or not path.is_file() for path in parts):
+        raise ValueError("expected regular journal files")
+    result["journal_bytes"] = sum(path.stat().st_size for path in parts)
+    if opening is not ...:
+        counts = ("startup_bytes", "chapter_bytes", "combined_bytes", "journal_bytes")
+        if (not isinstance(opening, dict) or not isinstance(opening.get("chapters"), list)
+                or any(type(opening.get(key)) is not int or opening[key] < 0 for key in counts)):
+            raise ValueError("invalid opening chapter inventory: expected chapters and nonnegative byte counts")
+        if opening.get("owner") != result["owner"]:
+            raise ValueError("opening inventory belongs to another startup file")
+        previous = {}
+        for row in opening["chapters"]:
+            if (not isinstance(row, dict) or not isinstance(row.get("path"), str)
+                    or type(row.get("bytes")) is not int or row["bytes"] < 0 or row["path"] in previous):
+                raise ValueError("invalid or duplicate chapter in opening inventory")
+            chapter_target(result["owner"], row["path"])
+            previous[row["path"]] = row["bytes"]
+        if (sum(previous.values()) != opening["chapter_bytes"]
+                or opening["combined_bytes"] != opening["startup_bytes"] + opening["chapter_bytes"]):
+            raise ValueError("inconsistent byte totals in opening chapter inventory")
+        current = {row["path"]: row["bytes"] for row in result["chapters"]}
+        result["added"] = sorted(current.keys() - previous)
+        result["removed"] = sorted(previous.keys() - current)
+        result["chapter_changes"] = {p: current.get(p, 0) - previous.get(p, 0)
+                                     for p in sorted(current.keys() | previous)}
+        result["changes"] = {key: result[key] - opening[key] for key in counts}
+    return result
 
 
 def _plain_header(cell: str) -> str:

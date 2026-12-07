@@ -27,8 +27,8 @@ DERIVED_TABLES = TABLES + EXPLORER_TABLES
 TOOLKIT_INTERFACE = 4
 # The index uses the runner's row, status-note and journal parsers.
 # `check_toolkit` refuses a runner that declares another value.
-PARSER_INTERFACE = 4
-INDEX_PROJECTION = 'v13'
+PARSER_INTERFACE = 5
+INDEX_PROJECTION = 'v14'
 EXTERNAL_DEPENDENCIES_SCHEMA = 'tabilet.index.external-dependencies/v1'
 
 
@@ -78,6 +78,18 @@ def inventory(root):
         path=root/name
         no_symlinks(root,path)
         if path.exists():found[name]=kind
+    def chapter_text(relative):
+        return read_document(root, relative)[0]
+
+    for stem in parser().CHAPTER_OWNERS:
+        owner = f'tabilet/memory-bank/{stem}.md'
+        if owner in found:
+            try:
+                chapters = parser().chapter_files(owner, chapter_text(owner), chapter_text)
+            except ValueError as exc:
+                raise AuditError(str(exc)) from exc
+            for row in chapters:
+                found[row['path']] = stem
     history_index = 'tabilet/docs/history/index.md'
     if history_index in found:
         index_text, _, _ = read_document(root, history_index)
@@ -271,10 +283,11 @@ def parse_document(path,kind,text,digest,corrections=None):
     parsed={table:[] for table in DERIVED_TABLES if table!='index_documents'}
     parsed['index_sections']=list(headings(text))
     parsed['index_search'].append(dict(line=1,kind=kind,milestone_id=None,state=None,text=text))
+    chapter = path.startswith('docs/') and kind in p.CHAPTER_OWNERS
     for section in parsed['index_sections']:
-        match = kind != 'literal_history' and re.match(r'('+p.MILESTONE_ID+r')(?:\s|$)', section['heading'])
-        parsed['index_search'].append(dict(line=section['line'],kind='section',milestone_id=match[1] if match else None,state=None,text=section['text']))
-    if kind in ('history_corrections', 'literal_history'):
+        match = not chapter and kind != 'literal_history' and re.match(r'('+p.MILESTONE_ID+r')(?:\s|$)', section['heading'])
+        parsed['index_search'].append(dict(line=section['line'],kind=kind if chapter else 'section',milestone_id=match[1] if match else None,state=None,text=section['text']))
+    if chapter or kind in ('history_corrections', 'literal_history'):
         return parsed
     if kind == 'stages':
         # Stages describe future intent. Their prose cannot create executable
@@ -800,7 +813,7 @@ def _current_source_state(connection, workspace, root):
             _,digest,_=read_document(root,path)
             if digest != indexed[path]:
                 return 'stale', [f'{path}: source changed since refresh']
-    except (AuditError,OSError,UnicodeError) as exc:
+    except (AuditError,OSError,ValueError) as exc:
         return 'unavailable', [f'live source validation failed: {exc}']
     return 'current', []
 

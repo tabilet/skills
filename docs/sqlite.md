@@ -681,6 +681,17 @@ migrate known v1/v2/v3 storage transactionally. Older writers reject v4 database
 so retain a backup if rolling back the toolkit. The obsolete `--audit-archives` option and
 `TABILET_AUDIT_ARCHIVES=1` stop before execution with a replacement instruction.
 
+## Current chapters
+
+Projection v14 and runner parser interface 5 enroll Markdown files explicitly
+registered by a marked H2 in an adopting startup file. Sync indexes chapter text
+and sections under the owning kind. For example, a search with
+`--kind architecture` returns the chapter path and `index show` reads it at
+that path. FTS and literal search use the same inventory. Invalid registrations,
+backlinks, unsafe files or documents over 4 MiB fail the refresh and retain the
+last published generation. A valid removal drops the chapter at the next sync.
+Ordinary neighboring documentation contributes no rows or dependencies.
+
 ## Acceptance
 
 Verify clean copied installations, fresh host lifecycles, storage failures,

@@ -1,6 +1,10 @@
 """Portable reader fixtures, also consumed by the companion DSH plugin."""
 import json
+from pathlib import Path
+import runpy
+import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 from test_harness import ROOT, harness, retirement_text
@@ -12,6 +16,80 @@ import tabilet_index as index
 
 
 class ParserConformance(unittest.TestCase):
+    def test_chapter_grammar_is_identical_in_installed_bundles(self):
+        owner = "tabilet/memory-bank/tech-stack.md"
+        name = "docs/tech-stack/runner.md"
+        marker = "<!-- tabilet:chapter -->"
+        version = "<!-- tabilet:current-chapters v1 -->"
+        pointer = f"Current design: [{name}](../../{name})"
+        sample = f"## Runner\nDesign overview.\n{marker}\n{pointer}\n"
+        text = (f"# Stack\n{version}\n- ````md\n  {marker}\n  {pointer}\n  ````\n"
+                + "```md\n" + sample + "```\n" + sample)
+        for skill in ("propose", "upgrade", "goal", "next"):
+            module = runpy.run_path(str(ROOT / f"skills/memory-bank-{skill}/scripts/current_chapters.py"))
+            reader = module["chapter_registrations"]
+            expected = harness.chapter_registrations(owner, text)
+            self.assertEqual(expected, [dict(heading="Runner", path=name, line=len(text.splitlines()))])
+            self.assertEqual(reader(owner, text), expected)
+            for bad in (text + sample, text.rstrip() + "\n" + pointer,
+                        text.replace(version, ""), text.replace(version, version.replace("v1", "v2")),
+                        text.replace(name, "docs/architecture/neighbor.md"),
+                        text.replace("(../../docs/tech-stack/", "(../../docs/tech-stack%2F")):
+                with self.assertRaises(ValueError):
+                    reader(owner, bad)
+            with self.assertRaisesRegex(ValueError, "backlink"):
+                module["chapter_files"](owner, text, lambda _: "```md\n[stack](../../" + owner + ")\n```")
+            self.assertEqual(reader(owner, "# Ordinary\n" + pointer), [])
+            spaced = "docs/tech-stack/多 层.md"
+            self.assertEqual(reader(owner, text.replace(name, spaced).replace(
+                "(../../" + spaced, "(../../docs/tech-stack/多%20层.md"))[0]["path"], spaced)
+
+    def test_comments_preserve_registered_chapters_and_visible_backlinks(self):
+        owner = "tabilet/memory-bank/architecture.md"
+        path = "docs/architecture/provider.md"
+        registry = "<!-- tabilet:current-chapters v1 -->\n"
+        stub = f"## Provider\n<!-- tabilet:chapter -->\nCurrent design: [{path}](../../{path})\n"
+        backlink = f"[Architecture](../../{owner})"
+        notes = (
+            "The sanitizer rejects `<!--` tokens.\n",
+            "Literal delimiters: `` `<!--` ``.\n",
+            "<!--\n## Hidden\nCurrent design: invalid\n    -->\n",
+            "<!-- A backtick ` inside a comment --> and more prose.\n",
+        )
+        readers = {"runner": harness.chapter_files}
+        for skill in ("propose", "upgrade", "goal", "next"):
+            script = ROOT / f"skills/memory-bank-{skill}/scripts/current_chapters.py"
+            readers[skill] = runpy.run_path(str(script))["chapter_files"]
+        for name, read in readers.items():
+            for note in notes:
+                with self.subTest(reader=name, note=note):
+                    text = registry + note + stub
+                    content = note + backlink + "\n"
+                    self.assertEqual(read(owner, text, lambda _: content), [
+                        dict(heading="Provider", path=path, line=len(text.splitlines()), bytes=len(content.encode()))])
+                    with self.assertRaisesRegex(ValueError, "missing backlink"):
+                        read(owner, text, lambda _: note + "<!--\n" + backlink + "\n    -->\n")
+
+    def test_bad_opening_measurements_get_a_cli_diagnostic_in_every_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            owner = root / "tabilet/memory-bank/product.md"
+            owner.parent.mkdir(parents=True)
+            owner.write_text("# Product\n")
+            baseline = harness.chapter_measurement(owner)
+            opening = root / "opening.json"
+            for skill in ("propose", "upgrade", "goal", "next"):
+                script = ROOT / f"skills/memory-bank-{skill}/scripts/current_chapters.py"
+                for bad in ({}, None, [], dict(baseline, chapters=[{}]), dict(baseline, journal_bytes=-1),
+                            dict(baseline, startup_bytes=True), dict(baseline, combined_bytes=0)):
+                    with self.subTest(skill=skill, bad=bad):
+                        opening.write_text(json.dumps(bad))
+                        result = subprocess.run([sys.executable, "-I", str(script), "chapters", str(owner),
+                                                 "--opening", str(opening)], capture_output=True, text=True)
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("opening", result.stderr)
+                        self.assertNotIn("Traceback", result.stderr)
+
     def test_shared_reader_contract(self):
         fixtures = json.loads((ROOT / 'tests/fixtures/parser-conformance.json').read_text())
         for case in fixtures:

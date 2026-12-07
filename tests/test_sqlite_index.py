@@ -14,6 +14,7 @@ sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'harness'))
 import tabilet_audit as a
 import tabilet_index as ix
+import tabilet_explorer as explorer
 import test_harness as h
 
 
@@ -27,6 +28,78 @@ class IndexTests(unittest.TestCase):
 
     def sync(self,**kwargs):return ix.sync(self.c,self.root,**kwargs)
     def hashes(self):return {str(p.relative_to(self.root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in (self.root/'tabilet').rglob('*.md')}
+
+    def test_chapters_publish_search_and_fail_atomically(self):
+        owner = self.root / "tabilet/memory-bank/architecture.md"
+        prefix = "# Architecture\n"
+        name = "docs/architecture/provider.md"
+        chapter = self.root / name
+        chapter.parent.mkdir(parents=True)
+        backlink = "[Architecture](../../tabilet/memory-bank/architecture.md#provider)\n"
+        chapter.write_text(backlink + "## M99 Example\nDistinctiveRule\nDepends on: M98\n| row | `[ ]` |\n")
+        neighbor = chapter.with_name("other.md")
+        neighbor.write_text(backlink + "ordinary")
+        marker = "<!-- tabilet:chapter -->"
+        pointer = f"Current design: [{name}](../../{name})"
+        registry = prefix + "<!-- tabilet:current-chapters v1 -->\n"
+        stub = f"## Provider\nProvider design.\n{marker}\n{pointer}\n"
+        owner.write_text(prefix + "```md\n" + registry + stub + "```\n" + pointer)
+        self.assertNotIn(name, ix.inventory(self.root))
+        for literal in (False, True):
+            note = "<!--\nArchived context\n    -->\n" if literal else "The parser recognizes `<!--`.\n"
+            owner.write_text(registry + note + stub)
+            latest = self.sync(force_literal=literal)
+            workspace = latest["workspace_id"]
+            for kind in (None, "architecture"):
+                search = ix.search(self.c, workspace, "DistinctiveRule", kind=kind)
+                self.assertEqual({row["path"] for row in search["results"]}, {name})
+                self.assertEqual(search["query_mode"], "literal" if literal else latest["search_mode"])
+            doc = ix.show(self.c, workspace, name)
+            self.assertIn("DistinctiveRule", doc["document"]["text"])
+            for field in ("tasks", "milestones", "relationships", "task_dependencies"):
+                self.assertEqual(doc[field], [])
+            self.assertNotIn(neighbor.relative_to(self.root).as_posix(), ix.inventory(self.root))
+        app = explorer.ExplorerApp(self.root, self.base / "state/audit.db")
+        for invalid in (stub.replace(pointer, ""), stub + pointer, stub + stub,
+                        stub.replace(name, "docs/architecture/../architecture/provider.md"),
+                        stub.replace(f"(../../{name})", "(../../docs/architecture/other.md)"),
+                        stub.replace("(../../docs/architecture/", "(../../docs/architecture%2F"),
+                        stub.replace(name, "docs/architecture/missing.md")):
+            owner.write_text(registry + invalid)
+            validation = app._live_validation(self.c, workspace)
+            self.assertFalse(validation["valid"])
+            self.assertTrue(validation["diagnostics"])
+            ready = ix.readiness(self.c, workspace, self.root)
+            self.assertIn(validation["diagnostics"][0], " ".join(ready["freshness_diagnostics"]))
+            with self.assertRaisesRegex(a.AuditError, "previous generation retained"):
+                self.sync()
+            self.assertEqual(ix.status(self.c, workspace)["generation"], latest["generation"])
+            self.assertIn("DistinctiveRule", ix.show(self.c, workspace, name)["document"]["text"])
+        owner.write_text(registry + stub)
+        chapter.unlink()
+        chapter.symlink_to(neighbor)
+        with self.assertRaisesRegex(a.AuditError, "symlink"):
+            self.sync()
+        chapter.unlink()
+        chapter.write_text(backlink + "ChangedCurrentRule\n")
+        self.assertEqual(ix.readiness(self.c, workspace, self.root)["source_freshness"], "stale")
+        self.assertIn(f"source changed since refresh: {name}", app._live_validation(self.c, workspace)["diagnostics"])
+        self.sync()
+        self.assertTrue(ix.search(self.c, workspace, "ChangedCurrentRule", kind="architecture")["results"])
+        self.assertFalse(ix.search(self.c, workspace, "DistinctiveRule")["results"])
+        latest = ix.status(self.c, workspace)["generation"]
+        publish = ix.publish
+        def change_registration(*args, **kwargs):
+            owner.write_text(prefix)
+            return publish(*args, **kwargs)
+        with mock.patch.object(ix, "publish", side_effect=change_registration):
+            with self.assertRaisesRegex(a.AuditError, "inventory or Git context changed"):
+                self.sync()
+        self.assertEqual(ix.status(self.c, workspace)["generation"], latest)
+        owner.write_text(prefix)
+        self.sync()
+        with self.assertRaisesRegex(a.AuditError, "not in the published index"):
+            ix.show(self.c, workspace, name)
 
     def test_reader_provenance_requires_a_matching_manifest_hash(self):
         reader = self.base / 'pilot/bin/tackle-memory-bank-api-loop'
