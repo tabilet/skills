@@ -30,7 +30,14 @@ class ConsolidationTests(unittest.TestCase):
         body = b'# First\r\n````md\r\n## literal\r\n```\r\n## still literal\r\n````\r\n'
         nested = b'## Nested\n~~~\n## example\n~~~'
         path.write_bytes(preamble + body + nested)
-        self.assertEqual(consolidation.section_sizes(path), [
+        sections = consolidation.section_sizes(path)
+        data = path.read_bytes()
+        for row in sections:
+            for end, key in (("end", "sha256"), ("subtree_end", "subtree_sha256")):
+                self.assertEqual(row[key], hashlib.sha256(data[row["start"]:row[end]]).hexdigest())
+        self.assertEqual([row["subtree_end_line"] for row in sections], [1, 11, 11])
+        keys = ("line", "end_line", "heading", "level", "bytes", "subtree_bytes")
+        self.assertEqual([{k: row[k] for k in keys} for row in sections], [
             dict(line=1, end_line=1, heading='(preamble)', level=0, bytes=len(preamble), subtree_bytes=len(preamble)),
             dict(line=2, end_line=7, heading='# First', level=1, bytes=len(body), subtree_bytes=len(body+nested)),
             dict(line=8, end_line=11, heading='## Nested', level=2, bytes=len(nested), subtree_bytes=len(nested))])
@@ -43,6 +50,18 @@ class ConsolidationTests(unittest.TestCase):
         self.assertEqual([s['bytes'] for s in sections], list(map(len, parts)))
         self.assertEqual([s['subtree_bytes'] for s in sections],
                          list(map(len, [b''.join(parts[:4]), parts[1], parts[2]+parts[3], parts[3], parts[4]])))
+
+    def test_sections_use_visible_headings_and_preserve_raw_boundaries(self):
+        data = (b"intro\r\n# Arch\r\n## Provider\r\nIntro.\r\n\r\n- ```md\r\n  ## Fake\r\n  ```\r\n"
+                b"<!--\r\n## Hidden\r\n```\r\n-->\r\nLiteral `<!--`\r\n"
+                b"<!-- ` --> trailing backtick `\r\n### Real\r\nBody.")
+        sections = consolidation.byte_sections(data)
+        self.assertEqual([s["heading"] for s in sections], ["(preamble)", "# Arch", "## Provider", "### Real"])
+        self.assertEqual(sections[2]["end"], data.index(b"### Real"))
+        self.assertEqual(sections[2]["subtree_end"], len(data))
+        for section in sections:
+            raw = data[section["start"]:section["end"]]
+            self.assertEqual(section["sha256"], hashlib.sha256(raw).hexdigest())
 
     def test_rollover_respects_boundary_even_within_one_year(self):
         for group in ('', '2026', 'STG-123'):

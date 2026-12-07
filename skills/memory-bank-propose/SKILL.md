@@ -2,7 +2,7 @@
 name: memory-bank-propose
 description: Turn a requested feature, candidate promotion, future direction change, or memory-bank cleanup into approved planning updates in an initialized memory bank. Use Reconcile for incoming engineering reviews.
 disable-model-invocation: false
-argument-hint: "[<requested outcome or candidate direction>] [--stages | --stage STG-01 | --cleanup] [--environment dangerous|sandbox|least [modifiers]] [--test standard|browserlight|golight|rustlight|tslight|jslight|pythonlight]"
+argument-hint: "[<requested outcome or candidate direction>] [--stages | --stage STG-01 | --cleanup [heavy FILE]] [--environment dangerous|sandbox|least [modifiers]] [--test standard|browserlight|golight|rustlight|tslight|jslight|pythonlight]"
 ---
 
 # Propose A Requested Change
@@ -33,6 +33,10 @@ separate skill or command. Use at most one selector per request. Unknown or
 duplicate IDs, conflicting selectors, or an ambiguous meaning of "stage" need
 clarification before affected planning. A stage-focused request without an
 explicit milestone-planning outcome enriches context only.
+
+`--cleanup heavy FILE` selects topic consolidation or mechanical relocation for
+one named current-fact file. Accept an equally explicit request naming the
+file. Read the common cleanup procedure and [heavy cleanup](references/heavy-cleanup.md).
 
 An optional environment selector is `--environment dangerous`, `--environment sandbox`
 (the default when omitted), or `--environment least`. These set the hands-free

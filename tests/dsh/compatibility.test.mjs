@@ -109,6 +109,17 @@ test('actual loader discovers all seven complete bundles, policies, and resource
     }
     assert.deepEqual(await tree(skill.resourceBase.path), await tree(join(repo, 'skills', name)));
   }
+  const bank = join(f.project, 'tabilet/memory-bank');
+  const owner = join(bank, 'architecture.md');
+  await mkdir(bank, { recursive: true });
+  await writeFile(owner, '# Architecture\n');
+  for (const bundle of ['goal', 'next', 'propose', 'upgrade']) {
+    const script = bundle === 'propose' ? 'consolidation.py' : 'current_chapters.py';
+    const path = join(f.dshHome, `skills/memory-bank-${bundle}/scripts`, script);
+    const inventory = JSON.parse(execFileSync('python3', ['-I', path, 'chapters', owner], { cwd: f.project }));
+    assert.equal(inventory.startup_bytes, 15);
+    assert.deepEqual(inventory.chapters, []);
+  }
   for (const bundle of ['init', 'goal', 'propose', 'reconcile', 'upgrade']) {
     for (const name of ['GOAL.md', 'goal-protocol.json']) {
       assert.deepEqual(await readFile(join(f.dshHome, `skills/memory-bank-${bundle}`, name)),
@@ -254,6 +265,9 @@ test('incomplete source bundles stop installation and update before any changes'
       `memory-bank-${name}/scripts/validate_retirement.py`,
       `memory-bank-${name}/references/retirement-validation.md`,
     ]),
+    ...['goal', 'next', 'propose', 'upgrade'].map(name => `memory-bank-${name}/scripts/current_chapters.py`),
+    ...['batch_checks', 'consolidation', 'heavy_cleanup', 'relocation'].map(name => `memory-bank-propose/scripts/${name}.py`),
+    'memory-bank-propose/references/heavy-cleanup.md',
     'memory-bank-init/references/discovery.md',
     'memory-bank-propose/references/discovery.md',
     'memory-bank-propose/references/plan-update.md',

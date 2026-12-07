@@ -614,6 +614,12 @@ stops while another session is running the ledger. A project on older rules is
 sent to [Upgrade](#upgrade-an-existing-project) first, which only reports what
 the cleanup checks find. See the [Propose guide](docs/propose.md#clean-up-the-memory-bank).
 
+To reorganize a named file by topic, request
+`/memory-bank-propose --cleanup heavy architecture.md`. After chapter adoption,
+a separate approved relocation can move reviewed subsystem detail into
+`docs/architecture/`. Its startup stub directs future tasks, reviews and
+index searches to the current chapter. [Heavy cleanup](docs/propose.md#heavy-cleanup)
+
 <a id="reconcile-a-new-review"></a>
 
 <a id="52-reconcile-a-new-review"></a>

@@ -156,7 +156,14 @@ export MEMORY_BANK_CHECKOUT=/absolute/path/to/skills
     if test "$bundle" = memory-bank-init; then
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/discovery.md"
     fi
+    case "$bundle" in
+      memory-bank-goal|memory-bank-next|memory-bank-propose|memory-bank-upgrade)
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/scripts/current_chapters.py" ;;
+    esac
     if test "$bundle" = memory-bank-propose; then
+      for resource in references/{cleanup,batch-verification,heavy-cleanup}.md scripts/{batch_checks,consolidation,heavy_cleanup,relocation}.py; do
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/$resource"
+      done
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/discovery.md"
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/plan-update.md"
     fi
@@ -215,7 +222,9 @@ includes `references/interactive-controls.md`. Both also carry the identical
 whole-milestone reviewers; installing the bundles selects no model. Preserve these complete bundles.
 The current Goal, Next, and Propose bundles also carry
 `scripts/validate_retirement.py` and `references/retirement-validation.md`.
-Their retirement check uses Python 3.9 or later.
+Their retirement check uses Python 3.9 or later. Goal, Next, Propose and Upgrade
+also carry the chapter reader. Propose includes the heavy cleanup reference and
+its offline comparison and relocation scripts.
 Approval email requires the user's explicit flag, private Cloudflare setup and
 local sender check; installation sends no email. Native continuation must load
 the Goal bundle before relying on notifications. DSH returns a skill's directory as its resource base. Relative
@@ -287,7 +296,14 @@ bundles are backed up before any replacement is copied.
     if test "$bundle" = memory-bank-init; then
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/discovery.md"
     fi
+    case "$bundle" in
+      memory-bank-goal|memory-bank-next|memory-bank-propose|memory-bank-upgrade)
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/scripts/current_chapters.py" ;;
+    esac
     if test "$bundle" = memory-bank-propose; then
+      for resource in references/{cleanup,batch-verification,heavy-cleanup}.md scripts/{batch_checks,consolidation,heavy_cleanup,relocation}.py; do
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/$resource"
+      done
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/discovery.md"
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/plan-update.md"
     fi

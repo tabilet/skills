@@ -196,3 +196,21 @@ already oversized root.
 If you use the audit toolkit, update it and the API runner together when the
 parser interface changes, including for single-file journals. The toolkit rejects
 a runner with a different parser interface.
+
+### Heavy cleanup of a named file {#heavy-cleanup}
+
+Request `/memory-bank-propose --cleanup heavy architecture.md`. First approve
+topic consolidation against its opening bytes. Review each batch's coverage,
+removed-rule dispositions, inbound anchors and current homes. If the reviewed
+file still exceeds its soft target, Propose reports the residual. Once chapter
+support is adopted, you can separately approve relocation of named, self-contained
+design chapters against those reviewed bytes. An already reviewed chapter can go
+directly to a relocation proposal.
+
+The startup H2 keeps its introduction and one registered link into
+`docs/architecture/`. The chapter links back. An independent reviewer checks
+the actual patch result, every body byte and the journal append after each
+batch, including the last. A verified move records its map, reason, sizes and
+hashes. Condensation preserves the original wording through the adopted journal
+rules. Startup-wide boundaries, archive registries and required verification
+policy stay in their owning files. Two failed heavy reviews pause the batch.

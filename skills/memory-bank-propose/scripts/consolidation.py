@@ -13,57 +13,71 @@ import subprocess
 import sys
 
 
+# Isolated Python omits the script directory. Resolve imports only from the
+# installed bundle, including when the functions are imported for inspection.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import batch_checks
+import current_chapters
+import heavy_cleanup
+import relocation
+
+
 INDEX_FILE_LIMIT = 4 * 1024 * 1024
 REMOTE_TIMEOUT = 30
 
 
 def section_sizes(path):
     """Count bytes once, including heading lines, preamble and original line endings."""
+    return byte_sections(path.read_bytes())
+
+
+def byte_sections(data):
     sections = []
     title, size, start, level = "(preamble)", 0, 1, 0
-    fence = b""
-    for number, raw in enumerate(path.read_bytes().splitlines(keepends=True), 1):
-        line = raw.rstrip(b"\r\n")
-        if fence:
-            if re.fullmatch(rb" {0,3}" + fence[:1] + rb"{" + str(len(fence)).encode() + rb",}[ \t]*", line):
-                fence = b""
-        else:
-            marker = re.match(rb" {0,3}(`{3,}|~{3,})(.*)$", line)
-            heading = re.fullmatch(rb" {0,3}(#{1,6})(?:[ \t]+(.*)|$)", line)
-            if marker and (marker[1][:1] == b"~" or b"`" not in marker[2]):
-                fence = marker[1]
-            elif heading:
-                if size:
-                    sections.append(dict(line=start, end_line=number - 1, heading=title, level=level, bytes=size))
-                title, size, start = line.strip().decode("utf-8"), 0, number
-                level = len(heading[1])
+    atx = {number: (len(heading[1]), line.strip())
+           for number, line, _ in batch_checks.inventory_prose(data)
+           if (heading := batch_checks.ATX.match(line))}
+    for number, raw in enumerate(data.splitlines(keepends=True), 1):
+        if number in atx:
+            if size:
+                sections.append(dict(line=start, end_line=number - 1, heading=title, level=level, bytes=size))
+            level, title = atx[number]
+            size, start = 0, number
         size += len(raw)
     if size:
         sections.append(dict(line=start, end_line=number, heading=title, level=level, bytes=size))
+    offset = 0
     parents = []
     for section in sections:
         while parents and parents[-1]["level"] >= section["level"]:
             parents.pop()
         section["subtree_bytes"] = section["bytes"]
+        section["start"] = offset
+        offset += section["bytes"]
+        section["end"] = offset
+        section["subtree_end_line"] = section["end_line"]
         for parent in parents:
+            parent["subtree_end_line"] = section["end_line"]
             parent["subtree_bytes"] += section["bytes"]
         if section["level"]:
             parents.append(section)
+    for section in sections:
+        start = section["start"]
+        end = start + section["subtree_bytes"]
+        section["subtree_end"] = end
+        section["sha256"] = hashlib.sha256(memoryview(data)[start:section["end"]]).hexdigest()
+        section["subtree_sha256"] = hashlib.sha256(memoryview(data)[start:end]).hexdigest()
     return sections
 
 
 def duplicate_headings(bank):
-    from batch_checks import markdown_inventory
     groups = {}
     scanned = []
-    for name in ("architecture.md", "product.md", "tech-stack.md", "lessons.md"):
-        path = bank / name
-        if not path.exists():
-            continue
-        data = path.read_bytes()
+    for name, _, data in batch_checks.knowledge_files(bank):
         scanned.append(name)
         headings = []
-        markdown_inventory(data, headings=headings)
+        batch_checks.markdown_inventory(data, headings=headings)
         offsets = list(accumulate(map(len, data.splitlines(keepends=True)), initial=0))
         # In reverse order the next heading at each level is already known.
         boundaries = [len(data)] * 7
@@ -197,9 +211,8 @@ def git_reference(path, first, last, commit, remote, ref, working_lines=None):
     if git("cat-file", "-t", commit).strip() != b"commit":
         raise ValueError("expected a commit object")
     blob = git("cat-file", "blob", f"{commit}:{relative}")
-    from batch_checks import raw_line_span
-    source = raw_line_span(path.read_bytes(), *(working_lines or (first, last)))
-    if source != raw_line_span(blob, first, last):
+    source = batch_checks.raw_line_span(path.read_bytes(), *(working_lines or (first, last)))
+    if source != batch_checks.raw_line_span(blob, first, last):
         raise ValueError("source differs from the committed excerpt")
     env.update(SSH_ASKPASS_REQUIRE="never", SSH_ASKPASS="", GIT_ASKPASS="", GCM_INTERACTIVE="never")
     if "GIT_SSH_COMMAND" not in env and "GIT_SSH" not in env:
@@ -220,14 +233,42 @@ def git_reference(path, first, last, commit, remote, ref, working_lines=None):
                 path=relative, first_line=first, last_line=last, sha256=hashlib.sha256(source).hexdigest())
 
 
+def read_plan(path):
+    def unique_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"duplicate JSON key in plan: {key}")
+            result[key] = value
+        return result
+
+    return json.loads(path.read_bytes(), object_pairs_hook=unique_keys)
+
+
 def main():
-    # Loading bundled helpers during a preview must not create a checkout or bundle cache.
-    sys.dont_write_bytecode = True
-    import batch_checks
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
     sections = actions.add_parser("sections")
     sections.add_argument("file", type=Path)
+    chapters = actions.add_parser("chapters")
+    chapters.add_argument("file", type=Path)
+    chapters.add_argument("--opening", type=Path)
+    coverage = actions.add_parser("coverage")
+    coverage.add_argument("file", type=Path)
+    coverage.add_argument("--rules", required=True, type=Path)
+    inbound = actions.add_parser("inbound")
+    inbound.add_argument("file", type=Path)
+    inbound.add_argument("--root", required=True, type=Path)
+    removed = actions.add_parser("removed-rules")
+    removed.add_argument("plan", type=Path)
+    removed.add_argument("--root", type=Path, default=Path.cwd())
+    move = actions.add_parser("relocate")
+    move.add_argument("plan", type=Path)
+    move.add_argument("--root", type=Path, default=Path.cwd())
+    mode = move.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--preview", action="store_true")
+    mode.add_argument("--emit-patch", type=Path)
+    mode.add_argument("--verify", action="store_true")
     duplicates = actions.add_parser("duplicates", help="compare headings across the four current-fact files")
     duplicates.add_argument("bank", type=Path)
     verify = actions.add_parser("verify", help="compare a batch with its approved edit plan")
@@ -236,8 +277,8 @@ def main():
     verify.add_argument("--root", type=Path, default=Path.cwd(), help="project root of paths in the plan")
     anchors = actions.add_parser("anchors", help="inventory anchor identities and compare counts")
     anchors.add_argument("file", type=Path)
-    for action in (verify, anchors):
-        baseline = action.add_mutually_exclusive_group(required=action is verify)
+    for action in (verify, anchors, removed):
+        baseline = action.add_mutually_exclusive_group(required=action is not anchors)
         baseline.add_argument("--base", help="local source commit")
         baseline.add_argument("--before", type=Path, help="exact saved before-image")
     links = actions.add_parser("links", help="compare project-local Markdown link occurrences")
@@ -264,10 +305,31 @@ def main():
     args = parser.parse_args()
     failed = False
     try:
-        if args.action == "verify":
+        if args.action == "chapters":
+            opening = json.loads(args.opening.read_bytes()) if args.opening else ...
+            result = current_chapters.chapter_measurement(args.file, opening)
+        elif args.action == "coverage":
+            data = args.file.read_bytes()
+            result = heavy_cleanup.coverage(data, byte_sections(data), read_plan(args.rules))
+        elif args.action == "inbound":
+            root = Path(os.path.abspath(args.root))
+            file = root / args.file
+            if not file.is_relative_to(root):
+                root = root.resolve()
+            result = batch_checks.inbound_report(root.resolve(), file.relative_to(root).as_posix())
+        elif args.action == "removed-rules":
+            root = args.root.resolve()
+            plan = read_plan(args.plan)
+            before = batch_checks.before_bytes(batch_checks.project_path(root, plan["source"]), args.base, args.before)
+            result = heavy_cleanup.removed_rules(root, before, plan, byte_sections(before))
+            failed = bool(result["problems"])
+        elif args.action == "relocate":
+            result = relocation.run(args.root.resolve(), read_plan(args.plan), byte_sections,
+                                    args.verify, args.emit_patch)
+        elif args.action == "verify":
             before = batch_checks.before_bytes(args.file, args.base, args.before)
             result = batch_checks.verify_batch(args.root.resolve(), args.file,
-                                               json.loads(args.plan.read_bytes()), before)
+                                               read_plan(args.plan), before)
         elif args.action == "anchors":
             before = batch_checks.before_bytes(args.file, args.base, args.before) if args.base or args.before else None
             result = batch_checks.anchor_report(args.file.read_bytes(), before)
@@ -286,7 +348,7 @@ def main():
             result = str(segment_path(args.history, args.entry_bytes, args.limit, args.group))
         else:
             result = section_sizes(args.file)
-    except (ValueError, OSError, subprocess.SubprocessError) as error:
+    except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
         if args.action == "reference":
             sys.exit("Reference unverified. Keep the excerpt verbatim.")
         sys.exit(str(error))

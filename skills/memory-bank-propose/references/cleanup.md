@@ -43,7 +43,7 @@ files, count each source byte once, and identify mixed or unclassified spans.
 An estimate is sufficient if labelled. The share prompts a proposal and grants
 no authority to move text.
 
-Measure the root journal with `journal-size HISTORY_DIR`. At or above 3 MiB
+Measure the root journal with `journal-size tabilet/docs/history`. At or above 3 MiB
 (75% of the stock index's 4 MiB per-file limit), report its bytes and remaining
 headroom. For a single journal, point to segment adoption through Upgrade.
 For segmented storage, include proposed root directory lines in the preview.
@@ -110,6 +110,9 @@ and subtree bytes. Sum only direct bytes for the file total. Identify repeated f
 dated decisions and run notes. List the constraints, commands, applicable
 lessons, evidence and link targets that must survive. Mark uncertain wording
 for retention. An over-budget report alone does not authorize edits.
+For adopted chapters, follow the owning startup stub and include relevant
+registered files in retrieval and duplicate searches. Name each write path in
+the proposal. A named heavy request also follows [heavy cleanup](heavy-cleanup.md).
 
 Within the requested scope, classify each assertion as knowledge learned to
 solve the problem (type 1), knowledge learned while fixing earlier code
@@ -171,6 +174,9 @@ size required by current facts. Report before/after bytes and review results.
 Run the bundled read-only [batch comparisons](batch-verification.md) for
 exact edits, anchor counts and local link changes. The reviewer checks that
 surviving anchors lead to the intended current answer or historical excerpt.
+Run the removed-rule audit in [batch verification](batch-verification.md)
+whenever an ordinary consolidation batch removes or rewrites current or mixed
+knowledge. Review every disposition against the pinned original scope.
 
 The bundled [read-only helper](../scripts/consolidation.py) can calculate
 direct and subtree sizes for ATX headings (`sections FILE`, with other heading styles inventoried manually) and the next journal path

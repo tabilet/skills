@@ -78,3 +78,103 @@ entries explicitly report that the original wording was not preserved.
   indented code blocks are literal. Compare renderer-specific
   extensions, symlink destinations and generated pages with the project's own build. Remote
   URLs are outside this offline check.
+
+## Coverage and meaning review
+
+Invoke `python3 -I /installed/bundle/scripts/consolidation.py` followed by the
+subcommand. From the project root:
+
+- `sections FILE` reports the direct inclusive line span, half-open raw byte
+  range `[start,end)` and SHA-256. The subtree has the same start and its own
+  `subtree_end_line`, `subtree_end`, `subtree_bytes` and `subtree_sha256`.
+- `coverage FILE --rules RULES.json` takes `before_sha256` and an array of
+  `assignments`. Each gives the direct section's starting `line`, `batch`
+  and `chapter`. Set `subtree: true` to cover descendants. Every direct unit
+  must be covered once. Optional `overrides` select a single assigned unit by
+  `line` and direct `sha256`, with its replacement `batch`, `chapter` and
+  `reason`. Review the resulting tiling against the source.
+- `inbound FILE --root ROOT` reports the physical source line, original base,
+  canonical target, fragment, origin and baseline resolution. Retired literal
+  documents use their Source specification/status fields. For dated literal
+  records, identify the source using `Source path: path` or the span's
+  `Original base: path` before its literal fence. Review unknown bases and
+  pre-existing breakage separately. Keep frozen inbound links landing on a
+  meaningful stub. Do not edit frozen sources.
+- `removed-rules PLAN --before SAVED_FILE` or `--base COMMIT` uses the same
+  approved edit plan as `verify`, including its `source`, `before_sha256` and
+  original `edits`. Keep those fields pinned when recording dispositions. Include every removal or rewrite. First run it with an
+  empty `dispositions` array to get the candidate table. Its nonzero exit lists
+  the unresolved candidates. Keep the baseline and edit ranges through fixes.
+  Each candidate ID binds its source path, whole-file digest and sentence
+  range. The report searches all current startup and registered chapter homes.
+  Supply exactly one disposition per ID, including table and diagram text:
+
+```json
+{
+  "id": "<candidate id>",
+  "outcome": "kept at a quoted equal-strength home",
+  "evidence": {
+    "path": "docs/architecture/provider.md",
+    "anchor": "retry-policy",
+    "quote": "Each provider must use the same retry ceiling.",
+    "reason": "The provider-wide scope and mandatory ceiling survive."
+  }
+}
+```
+
+Other outcomes are `restored`, `proven superseded` and `historical with evidence`.
+Quote the current home or supporting project evidence and explain the scope
+and strength. An exact quote under a different heading or a weaker qualifier
+can pass a text lookup. The independent reviewer must reject that disposition.
+A restored rule must also match the baseline quotation. A stale or duplicate
+ID, missing disposition or missing citation holds the batch.
+
+## Relocation plan and final-byte verification
+
+`relocate PLAN --preview`, `--emit-patch OUT` and `--verify` use the same pinned
+inputs. The output patch must be a new file in authorized external scratch.
+Pass `--root PROJECT` if running outside the project. Example plan shape:
+
+```json
+{
+  "source": "tabilet/memory-bank/architecture.md",
+  "before": {"saved": "/authorized/scratch/source", "sha256": "<digest>"},
+  "journal": "tabilet/docs/history/knowledge.md",
+  "journal_before": {"base": "<full commit>", "sha256": "<digest>"},
+  "entry_heading": "2026-12-07 Provider design relocation",
+  "reason": "Keep reviewed provider design available from its startup heading.",
+  "chapters": [{
+    "line": 8, "start": 250, "end": 640,
+    "path": "docs/architecture/provider.md", "before": null,
+    "aliases": ["retry-policy"],
+    "rewrites": [{"start": 380, "end": 393, "old": "tech-stack.md", "new": "../../tabilet/memory-bank/tech-stack.md"}]
+  }]
+}
+```
+
+Use `null` for an absent journal, and require each new chapter destination
+absent. For adopted segments choose an enrolled journal part with room.
+Verify the root/segment index and arrange any required directory and index
+entries under the adopted journal procedure. Run `journal-size tabilet/docs/history`
+before approval. Choose a unique dated entry heading. Either baseline object
+can use a saved dirty image or a full local commit and digest.
+
+Give the chapter's H2 line, first body byte after the retained introduction
+and the exclusive end. Blank separator lines before the following heading
+belong to the startup file. The moved body's last line terminator belongs to
+the body. At EOF the body owns every remaining byte. List all moved anchor IDs
+as stub aliases. Each alias lands beside the owning pointer and resolves to
+one anchor in that chapter. Supply exact parsed destination-token edits in
+source order, using absolute source byte offsets. The helper calculates
+equivalent destinations at the new paths. Classified inline destinations
+may change. All other body bytes must agree, including titles, labels, table
+cells, fences, whitespace and the final byte. Links in the copied H2 title,
+nested link labels (including linked images), and other unclassified forms
+hold the move pending an independently reviewed preparation batch.
+
+Approve the preview before applying. A successful verify compares the entire
+actual stub, all new chapters and the journal including its original prefix,
+and prints their exact hashes. Run the existing whole-project link comparison
+and inspect new files with `git diff --no-index --check /dev/null CHAPTER`.
+Distinguish intentional baseline whitespace from introduced whitespace and
+record its disposition. Never use whitespace fixing when applying the patch.

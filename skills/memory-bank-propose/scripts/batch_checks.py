@@ -10,6 +10,9 @@ import subprocess
 from urllib.parse import unquote, urlsplit
 import unicodedata
 
+from current_chapters import (CHAPTER_OWNERS, INLINE_CODE, chapter_documents, chapter_text,
+                              literal_span_declarations, strip_markdown_comments)
+
 
 def local_git_env():
     return dict(os.environ, GIT_ALLOW_PROTOCOL="", GIT_NO_LAZY_FETCH="1",
@@ -49,6 +52,28 @@ def project_path(root, name):
         if result.is_symlink():
             raise ValueError(f"symlink in project-relative path: {name}")
     return result
+
+
+def knowledge_files(bank):
+    """Yield the display name, path and raw bytes of each current knowledge file."""
+    bank = Path(os.path.abspath(bank))
+    installed = bank.name == "memory-bank" and bank.parent.name == "tabilet"
+    if installed:
+        root = bank.parent.parent.resolve()
+        bank = project_path(root, "tabilet/memory-bank")
+    for stem in CHAPTER_OWNERS:
+        name = stem + ".md"
+        owner = bank / name
+        if owner.is_symlink():
+            raise ValueError(f"symlink in knowledge inventory: {owner}")
+        if not owner.is_file():
+            continue
+        data = owner.read_bytes()
+        yield name, owner, data
+        if installed:
+            relative = owner.relative_to(root).as_posix()
+            for row, text in chapter_documents(relative, data.decode(), lambda p: chapter_text(root, p)):
+                yield row["path"], root / row["path"], text.encode()
 
 
 def before_bytes(file, base, before):
@@ -103,7 +128,7 @@ def fenced_bytes(path, opening_line):
 
 
 def verify_batch(root, file, plan, before):
-    if not isinstance(plan, dict) or set(plan) != {"source", "before_sha256", "edits"}:
+    if not isinstance(plan, dict) or set(plan) - {"dispositions"} != {"source", "before_sha256", "edits"}:
         raise ValueError("expected source, before_sha256 and edits in the approved plan")
     if project_path(root, plan["source"]) != Path(os.path.abspath(file)) or not isinstance(plan["edits"], list):
         raise ValueError("plan source or edit list does not match")
@@ -181,12 +206,11 @@ def verify_batch(root, file, plan, before):
 # Inline destinations may be enclosed in angle brackets or contain balanced parentheses.
 BARE = r"(?:\\.|[^\s()\\]|\((?:\\.|[^\s()\\]|\([^()\s]*\))*\))*"
 LABEL = r"\[(?:\\.|[^\[\]\\]|\[[^\[\]]*\])*\]"
-INLINE = re.compile(r"!?" + LABEL + r"\(\s*(?:<(?P<angle>[^>\n]*)>|(?P<bare>" + BARE
+INLINE = re.compile(r"!?(?P<label>" + LABEL + r")\(\s*(?:<(?P<angle>[^>\n]*)>|(?P<bare>" + BARE
                     + r"))(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)")
 DEFINITION = re.compile(r"^ {0,3}\[([^\]]+)\]:\s*(?:<([^>]+)>|(\S+))")
 HTML_TAG = re.compile(r"<(?:a|img)\b[^>]*>", re.I)
 ATTR = re.compile(r"""\s(id|name|href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""", re.I)
-CODE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
 ATX = re.compile(r"^ {0,3}(#{1,6})(?:[ \t]+(.*)|$)")
 REFERENCE = re.compile(r"\[([^\[\]]*)\](?:\[([^\]]*)\])?")
 LIST_MARKER = rb"(?:[-+*]|[0-9]{1,9}[.)])"
@@ -202,8 +226,14 @@ def inventory_prose(data):
     paragraph = False
     fence = b""
     fence_column = 0
+    in_comment = False
     for number, raw in enumerate(data.splitlines(), 1):
         line = raw
+        if in_comment:
+            _, close, line = line.partition(b"-->")
+            in_comment = not close
+            if not line:
+                continue
         if b"\t" in line:
             prefix = LIST_INDENT.match(line)[0]
             line = prefix.expandtabs(4) + line[len(prefix):]
@@ -238,9 +268,9 @@ def inventory_prose(data):
             continue
         if content.startswith(b"    ") and not paragraph:
             continue  # Indented code can start only outside an open paragraph.
-        text = content.decode("utf-8")
+        text, in_comment = strip_markdown_comments(content.decode("utf-8"))
         yield number, text, paragraph
-        paragraph = bool(content.strip() and not (
+        paragraph = bool(text.strip() and not (
             ATX.match(text) or DEFINITION.match(text) or THEMATIC.fullmatch(content)
             or (paragraph and SETEXT.fullmatch(text))))
 
@@ -255,7 +285,7 @@ def heading_slug(title):
     title = INLINE.sub(lambda m: m[0].split("](", 1)[0].removeprefix("!").removeprefix("["), title)
     chunks = []
     start = 0
-    for match in CODE.finditer(title):
+    for match in INLINE_CODE.finditer(title):
         chunks.extend((prose(title[start:match.start()]), match[2]))
         start = match.end()
     title = "".join(chunks) + prose(title[start:])
@@ -263,19 +293,12 @@ def heading_slug(title):
     return "".join(c for c in title if c in "-_ " or unicodedata.category(c)[0] in "LMN").replace(" ", "-")
 
 
-def markdown_inventory(data, *, headings=None, prior_labels=()):
+def markdown_inventory(data, *, headings=None, prior_labels=(), unique_ids=False):
     anchors, links, definitions, references = Counter(), [], {}, []
     used = set()
     suffixes = Counter()
-    in_comment = False
     previous = ""
     for number, line, continues in inventory_prose(data):
-        if in_comment:
-            _, closed, line = line.partition("-->")
-            in_comment = not closed
-        line = re.sub(r"<!--.*?-->", "", line)
-        line, opened, _ = line.partition("<!--")
-        in_comment |= bool(opened)
         heading = ATX.match(line)
         title = re.sub(r"\s+#+\s*$", "", heading[2] or "") if heading else None
         if continues and previous.strip() and SETEXT.fullmatch(line):
@@ -283,6 +306,8 @@ def markdown_inventory(data, *, headings=None, prior_labels=()):
         if title is not None:
             explicit = re.search(r"\s+\{#([^}\s]+)\}\s*$", title)
             base = explicit[1] if explicit else heading_slug(title)
+            if unique_ids and explicit and base in used:
+                raise ValueError(f"duplicate explicit heading ID {base!r} at line {number}")
             anchor = base
             while anchor in used:
                 suffixes[base] += 1
@@ -294,7 +319,7 @@ def markdown_inventory(data, *, headings=None, prior_labels=()):
                 level = len(heading[1]) if heading else (1 if line.lstrip().startswith("=") else 2)
                 headings.append((start, number, level, title, anchor))
         previous = line if title is None else ""
-        line = CODE.sub(lambda m: " " * len(m[0]), line)
+        line = INLINE_CODE.sub(lambda m: " " * len(m[0]), line)
         definition = DEFINITION.match(line)
         if definition:
             definitions.setdefault(" ".join(definition[1].lower().split()), definition[2] or definition[3])
@@ -318,6 +343,8 @@ def markdown_inventory(data, *, headings=None, prior_labels=()):
             links.append((number, definitions[key], False))
         elif explicit or key in prior_labels:
             links.append((number, f"[{key}]", True))
+    if unique_ids and any(count != 1 for count in anchors.values()):
+        raise ValueError("duplicate anchor IDs in relocation document")
     return anchors, sorted(links), set(definitions)
 
 
@@ -328,6 +355,34 @@ def anchor_report(data, before=None):
         prior, _, _ = markdown_inventory(before)
         result.update(before=dict(prior), added=dict(anchors - prior), removed=dict(prior - anchors))
     return result
+
+
+def local_target(source, target):
+    link = urlsplit(html.unescape(re.sub(r"\\([() ])", r"\1", target)))
+    if link.scheme or link.netloc:
+        return None
+    path = unquote(link.path)
+    if path.startswith("/"):
+        dest = posixpath.normpath(path.lstrip("/"))
+    elif path:
+        dest = posixpath.normpath(posixpath.join(posixpath.dirname(source), path))
+    else:
+        dest = source
+    return dest, unquote(link.fragment)
+
+
+def project_names(root, saved):
+    if saved:
+        names = []
+        for directory, dirs, files in os.walk(root):
+            dirs[:] = [d for d in dirs if d != ".git" and not (Path(directory)/d).is_symlink()]
+            names.extend((Path(directory)/f).relative_to(root).as_posix() for f in files)
+    else:
+        if git(root, "rev-parse", "--show-prefix").strip():
+            raise ValueError("links requires the repository root")
+        names = map(os.fsdecode, git(root, "ls-files", "-z", "--cached", "--others",
+                                     "--exclude-standard").split(b"\0"))
+    return names
 
 
 def tree_inventory(root, base=None, *, saved=False, prior_labels=None):
@@ -368,16 +423,7 @@ def tree_inventory(root, base=None, *, saved=False, prior_labels=None):
             if reader.wait() != 0:
                 raise ValueError("failed to read baseline Git objects")
     else:
-        if saved:
-            names = []
-            for directory, dirs, files in os.walk(root):
-                dirs[:] = [d for d in dirs if d != ".git" and not (Path(directory)/d).is_symlink()]
-                names.extend((Path(directory)/f).relative_to(root).as_posix() for f in files)
-        else:
-            if git(root, "rev-parse", "--show-prefix").strip():
-                raise ValueError("links requires the repository root")
-            names = map(os.fsdecode, git(root, "ls-files", "-z", "--cached", "--others",
-                                         "--exclude-standard").split(b"\0"))
+        names = project_names(root, saved)
         for name in names:
             if not name:
                 continue
@@ -399,19 +445,13 @@ def tree_inventory(root, base=None, *, saved=False, prior_labels=None):
                 occurrences[key].append(line)
                 broken[key].append(line)
                 continue
-            link = urlsplit(html.unescape(re.sub(r"\\([() ])", r"\1", target)))
-            if link.scheme or link.netloc:
+            resolved = local_target(name, target)
+            if resolved is None:
                 continue
-            path = unquote(link.path)
-            if path.startswith("/"):
-                dest = posixpath.normpath(path.lstrip("/"))
-            elif path:
-                dest = posixpath.normpath(posixpath.join(posixpath.dirname(name), path))
-            else:
-                dest = name
+            dest, fragment = resolved
             occurrences[key].append(line)
             if (dest not in paths and dest not in dirs or
-                    link.fragment and dest in docs and unquote(link.fragment) not in docs[dest][0]):
+                    fragment and dest in docs and fragment not in docs[dest][0]):
                 broken[key].append(line)
     return occurrences, broken, {path: doc[2] for path, doc in docs.items() if doc[2]}
 
@@ -426,3 +466,131 @@ def link_report(root, base, before_dir):
         return [dict(source=name, target=target, line=line) for (name, target), lines in sorted(now.items())
                 for line in lines[len(old.get((name, target), ())):]]
     return {"new_links": added(current[0], prior[0]), "newly_unresolved": added(current[1], prior[1])}
+
+
+def historical_links(name, data, declared):
+    """Read literal record bodies in original coordinates, retaining physical line numbers."""
+    retired = re.fullmatch(r"tabilet/docs/history/(?:status|amend|option)-.+\.md", name)
+    dated = name in declared
+    journal = re.fullmatch(r"tabilet/docs/history/knowledge(?:/(?:STG-[0-9]{2,}-|[0-9]{4}-)?part-[1-9][0-9]*)?\.md", name)
+    if not (retired or dated or journal):
+        return
+    sources = {}
+    base = None
+    section = None
+    opening = None
+    body = []
+    for number, kind, raw in markdown_lines(data):
+        line = raw.decode().strip()
+        if kind == "prose":
+            field = re.fullmatch(r"(?:[-+*]\s+)?(?:\*\*)?(Source status|Source specification|Source path|Original base|Source)"
+                                 r"(?:[.:]\*\*|(?:\*\*)?:)\s+(?:`([^`]+)`|([^\s`]+))"
+                                 r"(?:\s+[—–-]\s+#{1,6}\s+.+)?", line, re.I)
+            if field:
+                key = field[1].lower()
+                value = (field[2] or field[3]).partition("#")[0]
+                sources[key] = value
+                if dated or journal:
+                    base = value
+            if line.startswith("## "):
+                section = {"## Milestone specification": "source specification",
+                           "## Status record": "source status"}.get(line)
+                if dated:
+                    base = sources.get("source path")
+                elif journal:
+                    base = None  # Each journal entry identifies its own original source.
+        elif kind == "open" and (retired and section or dated and re.match(r"^`{5,}", line)
+                                 or journal and re.fullmatch(r"(?:`{3,}|~{3,})\s*(?:(?:md|markdown|text)(?:\s+.*)?)?", line, re.I)):
+            opening = number
+            body = []
+        elif opening is not None:
+            if kind == "close":
+                original = sources.get(section) if retired else base
+                for offset, target, missing in markdown_inventory(b"".join(body))[1]:
+                    yield opening + offset, target, missing, original
+                opening = None
+            else:
+                body.append(raw)
+
+
+def inbound_report(root, source):
+    target_file = project_path(root, source)
+    anchors = markdown_inventory(target_file.read_bytes())[0]
+    history_index = project_path(root, "tabilet/docs/history/index.md")
+    declared = {}
+    if history_index.is_file():
+        declared = {"tabilet/docs/history/" + name: sha for name, sha in
+                    literal_span_declarations(history_index.read_text(encoding="utf-8")).items()}
+    rows = []
+    for name in sorted(project_names(root, saved=not (root / ".git").exists())):
+        if not name.lower().endswith((".md", ".markdown")):
+            continue
+        try:
+            file = project_path(root, name)
+        except ValueError:
+            continue
+        if not file.is_file():
+            continue
+        data = file.read_bytes()
+        if name in declared and hashlib.sha256(data).hexdigest() != declared[name]:
+            raise ValueError(f"declared literal-span digest mismatch: {name}")
+        frozen = (name in declared or bool(re.fullmatch(
+            r"tabilet/(?:docs/history/(?:(?:status|amend|option)-[^/]+|knowledge(?:/[^/]+)?)|docs/archive-[A-Z][0-9]+|evolution/(?:prompt|result)-v[0-9]+)\.md",
+            name)))
+        links = [(n, href, missing, name) for n, href, missing in markdown_inventory(data)[1]]
+        links.extend(historical_links(name, data, declared))
+        for number, href, missing, base in links:
+            if base:
+                try:
+                    project_path(root, base)
+                except ValueError:
+                    base = None
+            resolved = local_target(base or name, href)
+            if missing or resolved is None:
+                continue
+            dest, fragment = resolved
+            if base and dest != source:
+                continue
+            rows.append(dict(source=name, line=number, token=href, base=base,
+                             target=dest if base else None, fragment=fragment,
+                             baseline="unknown base" if not base else
+                             "resolved" if not fragment or anchors[fragment] else "already broken",
+                             origin="same-file" if name == source else "frozen" if frozen else "maintained"))
+    return rows
+
+
+def destination_tokens(data):
+    """Return editable byte ranges in proven inline links. Hold unfamiliar link syntax."""
+    tokens = []
+    classified = Counter()
+    lines = data.splitlines(keepends=True)
+    offsets = [0]
+    for raw in lines:
+        offsets.append(offsets[-1] + len(raw))
+    for number, content, _ in inventory_prose(data):
+        raw = lines[number-1].rstrip(b"\r\n")
+        # inventory_prose removes list indentation. Use the original line for byte offsets.
+        line = raw.decode()
+        visible = INLINE_CODE.sub(lambda m: " " * len(m[0]), line)
+        visible = re.sub(r"<!--[^<>]*?-->", lambda m: " " * len(m[0]), visible)
+        if "`" in visible or re.search(r"\\[!\[\]]", visible):
+            raise ValueError(f"unclassified inline code or escaped link at moved line {number}")
+        residual = INLINE.sub(lambda m: " " * len(m[0]), visible)
+        for tag in re.finditer(r"</?([A-Za-z][\w-]*)\b[^>]*>", residual):
+            if tag[1].lower() not in ("a", "b", "br", "code", "em", "i", "strong", "sub", "sup"):
+                raise ValueError(f"unclassified HTML at moved line {number}")
+        if re.search(r"\[|\]\(|<!--|-->|<\s*(?:https?://|[^>]*(?:href|src)\s*=)|!\{", residual, re.I):
+            raise ValueError(f"unclassified link form at moved line {number}")
+        for match in INLINE.finditer(visible):
+            if re.search(r"[\[<]", match["label"][1:-1]):
+                raise ValueError(f"unclassified nested link label at moved line {number}")
+            field = "angle" if match["angle"] is not None else "bare"
+            first, last = match.span(field)
+            base = offsets[number-1]
+            classified[number, line[first:last]] += 1
+            tokens.append((base + len(line[:first].encode()), base + len(line[:last].encode()), line[first:last]))
+    # A scanner disagreement (e.g. a definition or a multiline comment) holds the move.
+    scanned = Counter((n, href) for n, href, _ in markdown_inventory(data)[1])
+    if scanned != classified:
+        raise ValueError("unclassified moved link inventory")
+    return tokens
