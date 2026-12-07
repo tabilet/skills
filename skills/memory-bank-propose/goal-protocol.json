@@ -1,6 +1,6 @@
 {
   "schema": "tabilet.goal-protocol/v1",
-  "version": "2.28.0",
+  "version": "2.29.0",
   "sha256": "4facf0102dd672fc43ff6e4a79384b3a5d0bbfe77a06ed2e55c401a8650d05ae",
   "released": [
     {
@@ -210,7 +210,8 @@
         "2.25.0",
         "2.26.0",
         "2.26.1",
-        "2.27.0"
+        "2.27.0",
+        "2.28.0"
       ]
     }
   ]

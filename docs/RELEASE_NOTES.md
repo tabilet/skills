@@ -1,3 +1,14 @@
+# memory-bank v2.29.0 (in preparation)
+
+Propose adds opt-in `--cleanup heavy FILE` with per-batch meaning review and
+separately approved, byte-verified chapter relocation. Existing projects can
+adopt chapter routing through Upgrade. Next, Goal and controller reviews follow
+registered chapter paths, and the growth report accounts for maintained chapters.
+
+Install the runner and SQLite toolkit together for parser interface 5 and
+projection v14, then sync the index. Chapter text is searchable under its
+existing parent kind. The stock goal protocol retains its fingerprint.
+
 # memory-bank v2.28.0
 
 Init and Upgrade prioritize knowledge needed to solve the problem. Cleanup can
