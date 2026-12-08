@@ -558,16 +558,239 @@ class HorizonRuntimeTests(unittest.TestCase):
             return respond
 
         replies = [when_instructed("finish-row", name, "Follow the relevant stub", "per-path bytes once",
-                                   "name it in the status notes"), dict(final="Updated chapter and code.", external_actions=[]),
+                                   "name it in the status notes", "update its existing passage in place"),
+                   dict(final="Updated chapter and code.", external_actions=[]),
                    when_instructed("inspect-provider", "closure phase review", "inspect each affected registered chapter"),
                    observed("review", "Enabled for providers."), self.closure_reply("acceptance"),
                    when_instructed("measure-growth", "closure phase consolidation", "opening and closing registrations",
-                                   "startup-plus-chapters total", "separate journal growth"),
+                                   "startup-plus-chapters total", "separate journal growth",
+                                   "Reconcile overlap across rows"),
                    observed("consolidation", "chapter_changes"), self.closure_reply("downstream")]
         result, counts = self.run_horizon(replies, execute)
         self.assert_standard_cadence(result)
         self.assertEqual(counts["attempts"], len(replies))
         self.assertEqual(owner.read_bytes(), intro)
+
+    def test_missing_required_row_scope_pauses_before_checks_and_restores_marker(self):
+        reason = "tech-stack.md#checks requires tabilet/docs/history/knowledge.md"
+        status = self.project / "tabilet/memory-bank/status-M01.md"
+        original = status.read_bytes().replace(b" `[ ]` ", b"\t`[ ]`  ").replace(b"\n", b"\r\n")
+        status.write_bytes(original)
+        subprocess.run(["git", "commit", "-qam", "preserve local status formatting"], cwd=self.project, check=True)
+        self.head = core.git_head(self.project)
+        self.receipt_path = self.store.create(self.project, self.make_receipt())
+
+        def report(messages):
+            self.assertIn("leave the files and row marker untouched and return verified=false", messages[1]["content"])
+            return dict(final=reason, verified=False, external_actions=[])
+
+        with self.assertRaises(SystemExit) as stopped:
+            self.run_horizon([report], lambda *_: self.fail("blocked task ran a command"))
+        self.assertEqual(stopped.exception.code, 17)
+        receipt = self.store.load(self.receipt_path)
+        self.assertIn(reason, receipt["pause_reason"])
+        self.assertEqual(receipt["state"], "paused")
+        self.assertIsNone(receipt["active_operation"])
+        self.assertEqual(receipt["commit_ids"], [self.head])
+        self.assertTrue(core.git_clean(self.project))
+        self.assertEqual(status.read_bytes(), original)
+
+    def exercise_blocked_marker(self, *, partial_work):
+        status = self.project / "tabilet/memory-bank/status-M01.md"
+        def execute(repo, command, *args):
+            self.assertEqual(command, "mark-blocked")  # Completion checks must not run.
+            text = status.read_text().replace("`[~]`", "`[!]`")
+            if partial_work:
+                text += "\nMissing the journal path.\n"
+            status.write_text(text)
+            return dict(exit_code=0, stdout="", stderr="")
+
+        with self.assertRaises(SystemExit) as stopped:
+            self.run_horizon([dict(tool="run_shell", cmd="mark-blocked"),
+                              dict(final="Missing the journal path.", external_actions=[])], execute)
+        receipt = self.store.load(self.receipt_path)
+        self.assertEqual(core.git_head(self.project), self.head)
+        self.assertEqual(receipt["commit_ids"], [self.head])
+        self.assertEqual(receipt["verification_evidence"], [])
+        self.assertIn("Missing the journal path", receipt["pause_reason"])
+        if partial_work:
+            self.assertEqual((stopped.exception.code, receipt["state"]), (25, "needs_review"))
+            self.assertIn("`[!]`", status.read_text())
+            self.assertIn("Missing the journal path", status.read_text())
+        else:
+            self.assertEqual((stopped.exception.code, receipt["state"]), (17, "paused"))
+            self.assertTrue(core.git_clean(self.project))
+
+    def test_blocked_marker_alone_pauses_without_a_completion_commit(self):
+        self.exercise_blocked_marker(partial_work=False)
+
+    def test_blocked_row_preserves_partial_work_for_review(self):
+        self.exercise_blocked_marker(partial_work=True)
+
+    def exercise_consolidation_blocker(self, *, partial_work):
+        status = self.project / "tabilet/memory-bank/status-M01.md"
+        missing = "tabilet/docs/history/knowledge.md"
+        passage = "tabilet/memory-bank/tech-stack.md#checks"
+        normal = self.executor()
+        def execute(repo, command, *args):
+            if command == "edit-status":
+                status.write_text(status.read_text().replace("Implement feature.", "Changed after review."))
+                return dict(exit_code=0, stdout="", stderr="")
+            return normal(repo, command, *args)
+
+        replies = [dict(tool="run_shell", cmd="finish-row"), dict(final="Done.", external_actions=[]),
+                   self.closure_reply("review"), self.closure_reply("acceptance")]
+        if partial_work:
+            replies.append(dict(tool="run_shell", cmd="edit-status"))
+        replies.append(dict(self.closure_reply("consolidation"), verified=False,
+                            final=f"Missing {missing}", evidence=[f"Archiving {passage} requires {missing}."]))
+        with self.assertRaises(SystemExit) as stopped:
+            self.run_horizon(replies, execute)
+        receipt = self.store.load(self.receipt_path)
+        closure = receipt["closure"]["milestones"]["M01"]
+        self.assertEqual(closure["phase"], "consolidation")
+        self.assertEqual(closure["closure_state"], "pending")
+        self.assertIn(missing, receipt["pause_reason"])
+        self.assertEqual(closure["evidence"][-1]["source"], "model_blocker")
+        self.assertIn(passage, closure["evidence"][-1]["items"][0])
+        self.assertTrue(any("verified consolidation" in message
+                            for message in horizon._retirement_prerequisite_problems(closure)))
+        self.assertEqual(len(receipt["commit_ids"]), 3)
+        if partial_work:
+            self.assertEqual((stopped.exception.code, receipt["state"]), (25, "needs_review"))
+            self.assertIn("Changed after review.", status.read_text())
+        else:
+            self.assertEqual((stopped.exception.code, receipt["state"]), (17, "paused"))
+            self.assertIsNone(receipt["active_operation"])
+            self.assertTrue(core.git_clean(self.project))
+
+    def test_required_consolidation_gap_is_recorded_at_clean_checkpoint(self):
+        self.exercise_consolidation_blocker(partial_work=False)
+
+    def test_unverified_consolidation_keeps_partial_edits_for_review(self):
+        self.exercise_consolidation_blocker(partial_work=True)
+
+    def test_verified_consolidation_cannot_rewrite_completed_task_notes(self):
+        normal = self.executor()
+
+        def execute(repo, command, *args):
+            if command == "change-notes":
+                status = repo / "tabilet/memory-bank/status-M01.md"
+                status.write_text(status.read_text().replace("Implement feature.", "Rewritten at closure."))
+                return dict(exit_code=0, stdout="", stderr="")
+            return normal(repo, command, *args)
+
+        with self.assertRaises(SystemExit) as stopped:
+            self.run_horizon([dict(tool="run_shell", cmd="finish-row"), dict(final="Done.", external_actions=[]),
+                              self.closure_reply("review"), self.closure_reply("acceptance"),
+                              dict(tool="run_shell", cmd="change-notes"), self.closure_reply("consolidation")], execute)
+        self.assertEqual(stopped.exception.code, 24)
+        self.assertIn("closure changed existing task notes", self.store.load(self.receipt_path)["pause_reason"])
+
+    def exercise_optional_archival(self, *, closure_authorized):
+        source = "tabilet/memory-bank/tech-stack.md"
+        status = self.project / "tabilet/memory-bank/status-M01.md"
+        stack = self.project / source
+        journal = "tabilet/docs/history/knowledge.md"
+        index = "tabilet/docs/history/index.md"
+        linux = "On Linux run `check --new`.\n"
+        mac = "On macOS run `check --portable`.\n"
+        history = "The Linux check was introduced during the v1 migration.\n"
+        stack.write_text("## Checks\n\n" + linux + linux + mac + history)
+        subprocess.run(["git", "add", source], cwd=self.project, check=True)
+        subprocess.run(["git", "commit", "-qm", "document both supported checks"], cwd=self.project, check=True)
+        self.head = core.git_head(self.project)
+        receipt = self.make_receipt()
+        milestone = receipt["approved_horizon"][0]
+        milestone["tasks"][0]["approved_paths"].append(source)
+        milestone["closure_paths"].append(source)
+        if closure_authorized:
+            milestone["closure_paths"].extend([journal, index])
+        self.receipt_path = self.store.create(self.project, receipt)
+
+        deferred = f"Optional archival of the migration note in {source}#checks requires {journal} and {index}."
+        normal = self.executor()
+        def execute(repo, command, *args):
+            if command == "merge-duplicate":
+                stack.write_text(stack.read_text().replace(linux + linux, linux))
+                with status.open("a") as notes:
+                    notes.write(f"\n{deferred}\n")
+                return normal(repo, "finish-row", *args)
+            if command == "read-status":
+                return dict(exit_code=0, stdout=status.read_text(), stderr="")
+            if command == "archive-note":
+                path = repo / journal
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(f"## 2026-12-07 Linux check migration\n\nCurrent commands: "
+                                f"[Checks](../../memory-bank/tech-stack.md#checks). Migration complete (M01/T01).\n\n"
+                                f"```text\n{history}```\n")
+                (repo / index).write_text("[Knowledge journal](knowledge.md)\n")
+                stack.write_text(stack.read_text().removesuffix(history))
+                return dict(exit_code=0, stdout=history, stderr="")
+            return normal(repo, command, *args)
+
+        def row(messages):
+            self.assertIn("keep the accurate passage intact and note it below the task table", messages[1]["content"])
+            return dict(tool="run_shell", cmd="merge-duplicate")
+
+        def consolidate(messages):
+            prompt = messages[1]["content"]
+            self.assertIn("Read the owning status notes and prior phase evidence", prompt)
+            self.assertNotIn("milestone diff", prompt.lower())
+            self.assertIn("return verified=false with the missing path", prompt)
+            self.assertIn("the same meaning, scope and force", prompt)
+            allowed = next(line for line in prompt.splitlines() if line.startswith("Allowed paths: "))
+            self.assertEqual(journal in json.loads(allowed.removeprefix("Allowed paths: ")), closure_authorized)
+            return dict(tool="run_shell", cmd="read-status")
+
+        def after_notes(messages):
+            self.assertIn(deferred, messages[-1]["content"])
+            if closure_authorized:
+                return dict(tool="run_shell", cmd="archive-note")
+            return dict(self.closure_reply("consolidation"), evidence=[deferred])
+
+        replies = [row, dict(final="Merged duplicate command.", external_actions=[]), self.closure_reply("review"),
+                   self.closure_reply("acceptance"), consolidate, after_notes]
+        if closure_authorized:
+            replies.append(dict(self.closure_reply("consolidation"), evidence=[f"Migration note preserved in {journal}"]))
+        result, _ = self.run_horizon(replies + [self.closure_reply("downstream")], execute)
+        self.assertEqual(result["state"], "completed")
+        self.assertTrue(core.git_clean(self.project))
+        self.assertEqual(stack.read_text(), "## Checks\n\n" + linux + mac + ("" if closure_authorized else history))
+        if closure_authorized:
+            self.assertIn(history, (self.project / journal).read_text())
+            self.assertIn("(knowledge.md)", (self.project / index).read_text())
+        else:
+            self.assertFalse((self.project / journal).exists())
+            self.assertFalse((self.project / index).exists())
+
+    def test_optional_merge_outside_closure_scope_keeps_an_accurate_source(self):
+        self.exercise_optional_archival(closure_authorized=False)
+
+    def test_closure_archives_deferred_material_with_exact_path_approval(self):
+        self.exercise_optional_archival(closure_authorized=True)
+
+    def test_consolidation_rejects_an_unapproved_journal_write(self):
+        journal = "tabilet/docs/history/knowledge.md"
+        normal = self.executor()
+
+        def execute(repo, command, *args):
+            if command == "archive":
+                path = repo / journal
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("Previously applicable command.\n")
+                return dict(exit_code=0, stdout="", stderr="")
+            return normal(repo, command, *args)
+
+        with self.assertRaises(SystemExit) as caught:
+            self.run_horizon([dict(tool="run_shell", cmd="finish-row"), dict(final="Done.", external_actions=[]),
+                              self.closure_reply("review"), self.closure_reply("acceptance"),
+                              dict(tool="run_shell", cmd="archive"), self.closure_reply("consolidation")], execute)
+        self.assertEqual(caught.exception.code, 24)
+        receipt = self.store.load(self.receipt_path)
+        self.assertEqual(receipt["state"], "needs_review")
+        self.assertIn(f"outside approved closure scope: {journal}", receipt["pause_reason"])
+        self.assertEqual(core.git_local(["ls-tree", "HEAD", "--", journal], self.project).stdout, "")
 
     def check_unapproved_chapter_write(self, phase):
         _, name = self.adopt_provider_chapter(row_authorized=phase == "closure")

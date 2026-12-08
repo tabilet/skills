@@ -911,8 +911,7 @@ def _porcelain_paths(raw: str) -> list[str]:
     return paths
 
 
-def _locate_row_marker(core, path: pathlib.Path, line_number: int) -> tuple[list[str], str, int, int]:
-    text = path.read_text(encoding="utf-8")
+def _locate_row_marker(core, text: str, line_number: int) -> tuple[list[str], str, int, int]:
     lines = text.splitlines(keepends=True)
     if not 1 <= line_number <= len(lines):
         raise HorizonError("selected status row moved before its state cell could be located")
@@ -941,39 +940,40 @@ def _mark_in_progress(core, repo: pathlib.Path, row: dict) -> None:
     """Set only the selected row's state cell before handing work to the model."""
 
     path = repo / row["path"]
-    lines, line, start, end = _locate_row_marker(core, path, row["line"])
+    original = path.read_bytes()
+    lines, line, start, end = _locate_row_marker(core, original.decode("utf-8"), row["line"])
     current = line[start:end].strip()
-    if current == "`[~]`":
-        return
-    if current != "`[ ]`" and not (current == "`[!]`" and row.get("resume_authorized")):
+    if current not in {"`[ ]`", "`[~]`"} and not (current == "`[!]`" and row.get("resume_authorized")):
         raise HorizonError("selected task row no longer has its approved pending state")
-    lines[row["line"] - 1] = line[:start] + " `[~]` " + line[end:]
-    path.write_text("".join(lines), encoding="utf-8")
+    row["original_status"] = original
+    row["original_marker"] = current
+    if current != "`[~]`":
+        lines[row["line"] - 1] = line[:start] + line[start:end].replace(current, "`[~]`") + line[end:]
+        path.write_bytes("".join(lines).encode("utf-8"))
 
 
-def _release_in_progress_marker(core, repo: pathlib.Path, row: dict) -> bool:
+def _release_in_progress_marker(core, repo: pathlib.Path, row: dict, *, allow_blocked=False) -> bool:
     """Undo the host-written in-progress marker when it is the sole dirty path.
 
-    The marker is written before dispatch so the row is visibly claimed while
-    the model works. A pause that happens before the model changed anything of
-    its own leaves that marker as the worktree's only difference; reverting it
-    restores a genuinely clean checkpoint so the pause resumes normally instead
-    of being misread as uncertain model-made work. Any other dirty path means
-    real work may already have happened, so this leaves the tree untouched and
-    reports failure, and the caller keeps its existing needs_review handling.
+    Restore the exact pre-dispatch bytes only when the marker accounts for the
+    entire difference. A reported blocker can leave a bare blocked marker too.
+    Keep edits to task notes or other partial work for manual review.
     """
-    if _changed_paths(core, repo) != [row["path"]]:
+    if "original_status" not in row or _changed_paths(core, repo) != [row["path"]]:
         return False
     path = repo / row["path"]
     try:
-        lines, line, start, end = _locate_row_marker(core, path, row["line"])
-    except HorizonError:
+        _validate_project_files(repo, [row["path"]])
+        lines, line, start, end = _locate_row_marker(core, path.read_bytes().decode("utf-8"), row["line"])
+    except (HorizonError, OSError, UnicodeError):
         return False
-    if line[start:end].strip() != "`[~]`":
+    current = line[start:end].strip()
+    if current != "`[~]`" and not (allow_blocked and current == "`[!]`"):
         return False
-    marker = "`[!]`" if row.get("resume_authorized") else "`[ ]`"
-    lines[row["line"] - 1] = line[:start] + " " + marker + " " + line[end:]
-    path.write_text("".join(lines), encoding="utf-8")
+    lines[row["line"] - 1] = line[:start] + line[start:end].replace(current, row["original_marker"]) + line[end:]
+    if "".join(lines).encode("utf-8") != row["original_status"]:
+        return False
+    path.write_bytes(row["original_status"])
     return _is_clean_checkpoint(core, repo)
 
 
@@ -1071,6 +1071,14 @@ def _map_gate_to_controller(core, store, path, receipt, gate: dict):
     _pause(core, store, path, receipt, reason, 25, review=True)
 
 
+_CURRENT_FACT_RETENTION = (
+    "Merge only repetitions with the same meaning, scope and force. Keep distinct commands, supported variants, "
+    "limits, exceptions, rationale, evidence links and referenced anchors. Keep uncertain rules active. "
+    "Apply the project's journal rules before materially replacing or removing wording. "
+    "Pure repetition needs no journal entry when all meaning and references survive under those rules. "
+)
+
+
 def _row_prompt(selection: dict) -> str:
     task = selection["task"]
     row = selection["row"]
@@ -1081,10 +1089,15 @@ def _row_prompt(selection: dict) -> str:
         f"Task description: {task['description']}\nAcceptance: {task['acceptance']}\n"
         f"Required checks: {json.dumps(task['verification'], ensure_ascii=False)}\n"
         f"Only change these paths: {json.dumps(task['approved_paths'], ensure_ascii=False)}\n"
+        f"When a fact changes, update its existing passage in place. {_CURRENT_FACT_RETENTION}"
+        "Check that required corrections and their preservation fit the row's approved paths before editing. "
+        "If a required path is missing, leave the files and row marker untouched and return verified=false "
+        "with the missing path and affected passage in final. A scope change needs a new approved proposal. "
+        "For an optional merge outside scope, keep the accurate passage intact and note it below the task table for closure. "
         "When the project uses the current-fact growth report, capture its opening sizes in the owning status at the first row and reuse them on resume. "
         "Where adopted, capture chapter registrations and per-path bytes once. Follow the relevant stub, update "
         "its authoritative chapter with the code only with exact approved path coverage, and name it in the status notes for review. "
-        "Read AGENTS.md and the live milestone/status files first. Change this selected row from `[~]` to a terminal marker only when the work and checks are complete. Do not run Git commands. Report external_actions as a JSON array in your final object; no external action is authorized. Return final JSON with a concise summary."
+        "Read AGENTS.md and the live milestone/status files first. Mark this selected row `[+]` only when the work and checks are complete. Do not run Git commands. Report external_actions as a JSON array in your final object; no external action is authorized. Return final JSON with a concise summary."
     )
 
 
@@ -1180,7 +1193,7 @@ def _run_agent(core, controller, args, repo, receipt, reservations, executor, us
 
 
 def _run_task(core, controller, args, repo, store, receipt_path, receipt, executor, selection, reservations, output_fn=print):
-    row, task = selection["row"], selection["task"]
+    row, task = selection["row"].copy(), selection["task"]
     row_id = f"{row['milestone_id']}/{row['task_id']}"
     if not _is_clean_checkpoint(core, repo):
         _pause(core, store, receipt_path, receipt, "dirty worktree before task dispatch", 25, review=True)
@@ -1232,6 +1245,21 @@ def _run_task(core, controller, args, repo, store, receipt_path, receipt, execut
         if core.git_head(repo) != head or core.git_branch(repo) != branch:
             _pause(core, store, receipt_path, receipt, "project HEAD or branch changed during task execution", 25, review=True)
 
+        # A model can also signal a blocker through the project's existing Markdown marker.
+        _validate_project_files(repo, [row["path"]])
+        status_path = repo / row["path"]
+        blocked = result.get("verified") is False
+        if not blocked and status_path.is_file():
+            status = status_path.read_text(encoding="utf-8")
+            if "`[!]`" in status:
+                _, label, occurrence = row["key"]
+                matches = [entry for entry in core.status_rows(status) if entry["item"] == label]
+                blocked = len(matches) >= occurrence and matches[occurrence - 1]["state"] == "blocked"
+        if blocked:
+            _release_in_progress_marker(core, repo, row, allow_blocked=True)
+            dirty = not _is_clean_checkpoint(core, repo)
+            _pause(core, store, receipt_path, receipt, f"{row_id} blocked: {result['final']}", 25 if dirty else 17, review=dirty)
+
         check_results = {}
         check_evidence = []
         for command in task["verification"]:
@@ -1259,6 +1287,8 @@ def _run_task(core, controller, args, repo, store, receipt_path, receipt, execut
         )
         if unsafe_path_problem:
             problems.append(unsafe_path_problem)
+        if after_rows["states"].get(row["key"]) == "blocked":
+            problems.append("the selected row became blocked during completion checks")
         # A task cannot silently enlarge the approved task table by adding rows.
         before_keys = set(before_rows["states"])
         new_keys = set(after_rows["states"]) - before_keys
@@ -1367,6 +1397,13 @@ def _closure_prompt(milestone: dict, phase: str, prior: dict) -> str:
         "review": "Review the complete milestone against its acceptance criteria. Read the owning status notes and inspect each affected registered chapter at its recorded path. Fix P0/P1/P2 findings within approved closure paths, then report all findings and severity.",
         "acceptance": "Verify every milestone acceptance criterion against observed evidence. Run the declared verification commands and report each criterion and result.",
         "consolidation": (
+            "Read the owning status notes and prior phase evidence to find the affected passages. Reconcile overlap "
+            "across rows before measuring growth. Resolve optional merges from the status notes when the affected "
+            "passage and every required journal and index path are approved for closure. Otherwise leave the accurate text intact. "
+            f"{_CURRENT_FACT_RETENTION}"
+            "Check required consolidation paths before editing. If any are missing, leave files untouched and "
+            "return verified=false with the missing path and affected passage in final and evidence. "
+            "Leave broader restructuring for a separate approved cleanup. "
             "Consolidate verified facts and lessons in the approved closure paths. Preserve history and "
             "current product/architecture boundaries. Where adopted, report current-fact file growth "
             "against budget in the closure evidence. Label shared intervals and unknown baselines. "
@@ -1954,6 +1991,13 @@ def _close_milestone(core, controller, args, repo, store, receipt_path, receipt,
                 receipt["active_operation"] = None
                 _save(store, receipt_path, receipt)
                 continue
+            if phase == "consolidation" and not result["verified"]:
+                closure["evidence"].append({"phase": phase, "source": "model_blocker",
+                                            "summary": result["final"], "items": result["evidence"]})
+                dirty = (not _is_clean_checkpoint(core, repo)
+                         or core.git_head(repo) != head or core.git_branch(repo) != branch)
+                reason = f"{identity} consolidation not verified: {result['final']}"
+                _pause(core, store, receipt_path, receipt, reason, 25 if dirty else 17, review=dirty)
             if not result["verified"] or not result["evidence"]:
                 _pause(core, store, receipt_path, receipt, f"closure phase {phase} is not verified", 17, review=True)
             if phase == "acceptance":
