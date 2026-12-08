@@ -614,11 +614,19 @@ stops while another session is running the ledger. A project on older rules is
 sent to [Upgrade](#upgrade-an-existing-project) first, which only reports what
 the cleanup checks find. See the [Propose guide](docs/propose.md#clean-up-the-memory-bank).
 
-To reorganize a named file by topic, request
-`/memory-bank-propose --cleanup heavy architecture.md`. After chapter adoption,
-a separate approved relocation can move reviewed subsystem detail into
-`docs/architecture/`. Its startup stub directs future tasks, reviews and
-index searches to the current chapter. [Heavy cleanup](docs/propose.md#heavy-cleanup)
+To consolidate one current-fact file by topic, use the heavy option:
+
+```text
+/memory-bank:memory-bank-propose --cleanup heavy tech-stack.md   # Claude Code plugin
+$memory-bank:memory-bank-propose --cleanup heavy tech-stack.md   # Codex plugin
+/memory-bank-propose --cleanup heavy tech-stack.md               # DSH or plain-file install
+```
+
+Replace `tech-stack.md` with `architecture.md` or `product.md` to review
+another file. Propose presents a batch plan for approval and preserves
+meaningful knowledge under the project's journal rules. After chapter adoption,
+a separate approved relocation can move eligible reviewed design into a
+registered chapter. See the [heavy cleanup guide](docs/propose.md#heavy-cleanup).
 
 <a id="reconcile-a-new-review"></a>
 

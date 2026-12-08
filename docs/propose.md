@@ -199,8 +199,28 @@ a runner with a different parser interface.
 
 ### Heavy cleanup of a named file {#heavy-cleanup}
 
-Request `/memory-bank-propose --cleanup heavy architecture.md`. First approve
-topic consolidation against its opening bytes. Review each batch's coverage,
+Use heavy cleanup when one current-fact file has accumulated enough material
+to benefit from a topic-by-topic review. In the project, request:
+
+```text
+/memory-bank:memory-bank-propose --cleanup heavy tech-stack.md   # Claude Code plugin
+$memory-bank:memory-bank-propose --cleanup heavy tech-stack.md   # Codex plugin
+/memory-bank-propose --cleanup heavy tech-stack.md               # DSH or plain-file install
+```
+
+Choose one file per request. You can name `architecture.md`, `product.md`,
+or another current-fact file instead. These options are part of the skill
+request in your agent conversation. They are not shell flags.
+
+Propose inventories the file and presents a topic map, source baseline, journal
+destinations and bounded batches for your approval. For example, a repeated
+test command in `tech-stack.md` can be consolidated while retaining supported
+platform variants, limits and evidence. Materially superseded wording is
+preserved under the project's adopted journal rules. Approve the proposed
+outline and batches before edits begin. An independent reviewer checks each
+batch, including the last. Heavy cleanup grants no commit authority.
+
+Review each batch's coverage,
 removed-rule dispositions, inbound anchors and current homes. If the reviewed
 file still exceeds its soft target, Propose reports the residual. Once chapter
 support is adopted, you can separately approve relocation of named, self-contained
