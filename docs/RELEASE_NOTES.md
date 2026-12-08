@@ -1,9 +1,15 @@
-# memory-bank v2.29.0 (in preparation)
+# memory-bank v2.29.0
 
 Propose adds opt-in `--cleanup heavy FILE` with per-batch meaning review and
 separately approved, byte-verified chapter relocation. Existing projects can
 adopt chapter routing through Upgrade. Next, Goal and controller reviews follow
 registered chapter paths, and the growth report accounts for maintained chapters.
+
+Normal Next and Goal rows also update facts in place and merge local repetition.
+Closure reconciles overlaps across the milestone's edits before measuring growth.
+Both steps preserve distinct rules, evidence and materially superseded wording.
+The controller pauses when a required correction needs paths outside its approved
+scope. It records the reason and preserves partial work for review.
 
 Install the runner and SQLite toolkit together for parser interface 5 and
 projection v14, then sync the index. Chapter text is searchable under its
