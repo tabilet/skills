@@ -116,6 +116,12 @@ with mode `0600`. Their states are `approved`, `running`, `paused`,
 `needs_review`, and `completed`. Status reads current Markdown before receipt
 summaries and never writes to the project, receipts, or the optional audit DB.
 
+When a required correction or journal entry needs a path outside the approved
+scope, the controller pauses and identifies the missing path in the receipt.
+Approve a new proposal to expand scope. A clean stop leaves the row or closure
+phase open. Partial edits stay available for manual review. An optional merge
+can wait for closure while the source passage remains accurate and intact.
+
 Before a review pass, the controller records its started iteration and prior
 findings in the active status file, then updates the result after review. The
 fields are `**Review gate.** active|passed`, `**Review iterations.** N`, and

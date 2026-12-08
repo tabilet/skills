@@ -49,6 +49,18 @@ is missing, or the bundled protocol's CRLF-to-LF normalized SHA-256 differs from
 the registry's `sha256`, the skill installation is damaged: stop stock ordered
 execution, report it, and offer one-row work without starting either workflow.
 
+For each row, the owner updates the affected fact in place. During rows and closure,
+merge only repetitions with the same meaning, scope and force. Keep distinct
+commands, supported variants, limits, exceptions, rationale, evidence links
+and referenced anchors. Keep uncertain rules active and preserve materially
+displaced wording under the project's history rules.
+
+Every delegated child, sequential or leased, returns proposed shared-memory
+and registered-chapter edits to the owner. At closure the owner checks those
+proposals against the current integrated passages, using the milestone diff
+or status notes to find overlap across rows before measuring growth.
+Broader condensation belongs in an approved cleanup.
+
 For an adopting project, follow the relevant registered chapter from its startup
 stub. Include the authoritative chapter path in the row and review handoff.
 Use the project's opening and closing chapter inventories in the growth report.

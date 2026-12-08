@@ -1471,6 +1471,7 @@ JOURNAL_RULE_FILES = (
 )
 
 SHARED_PLANNING_BLOCKS = {
+    "routine-current-facts": JOURNAL_RULE_FILES,
     "knowledge-journal-storage": JOURNAL_RULE_FILES,
     "current-fact-growth": JOURNAL_RULE_FILES,
     "required-gate-recovery": (
@@ -3445,6 +3446,8 @@ def template_row_contracts():
 @check("long-term memory contract preserves portable retirement records")
 def long_term_memory():
     problems = []
+    merge_condition = "the same meaning, scope and force"
+    retained_details = "distinct commands, supported variants, limits, exceptions, rationale, evidence links and referenced anchors"
     milestone = (ROOT / "template/tabilet/memory-bank/milestone.md").read_text()
     sample = next(
         (block for block in fenced_blocks(milestone) if block.startswith("# Retired milestone")),
@@ -3473,7 +3476,8 @@ def long_term_memory():
 
     for relative, tokens in (
         ("AGENTS.md", ("lessons.md", "tabilet/docs/history/knowledge.md", "reserve IDs", "commit policy")),
-        ("template/AGENTS.md", ("tabilet/memory-bank/lessons.md", "tabilet/docs/history/index.md", "Retired records are frozen")),
+        ("template/AGENTS.md", ("tabilet/memory-bank/lessons.md", "tabilet/docs/history/index.md", "Retired records are frozen",
+            merge_condition, "retention rules in `milestone.md`", "pure repetition need no journal entry")),
         ("template/tabilet/memory-bank/lessons.md", ("evidence", "Merge duplicates", "tabilet/docs/history/knowledge.md",
             "Give priority to knowledge learned to solve the problem (type 1)",
             "Knowledge learned while fixing a bug in earlier code (type 2)",
@@ -3487,6 +3491,8 @@ def long_term_memory():
             "rephrasing it as a rule does not give it a place in active memory")),
         ("template/tabilet/memory-bank/milestone.md", ("validate every envelope field", "git rev-parse --verify HEAD",
             "Apply the retention rule in `lessons.md` when reconciling a bug fix",
+            merge_condition, retained_details, "pure repetition need no journal entry when all meaning and references survive",
+            "preserve the original wording under the project's journal rules", "keep uncertain material active",
             "`**Review.** waived by owner`", "`**Review waiver.**`", "`**Review.** not run`",
             "an agent never authors one", "never create one", "closing-review counter",
             "counts as owner acceptance", "Before freezing any milestone", "### Keep active memory small",
@@ -3501,7 +3507,15 @@ def long_term_memory():
         ("skills/memory-bank-reconcile/SKILL.md", ("all-retired", "does not retire milestones")),
         ("skills/memory-bank-archive/references/write-contract.md", ("tabilet/docs/history/knowledge.md", "never", "milestone/task records")),
         ("GOAL.md", ("history index", "cancelled or superseded outcome", "retirement procedure", "commit policy", "git rev-parse --verify HEAD", "before deleting active sources")),
-        ("skills/memory-bank-next/SKILL.md", ("A later documentation row does not defer", "Updating only the status is insufficient")),
+        ("skills/memory-bank-next/SKILL.md", ("A later documentation row does not defer", "Updating only the status is insufficient",
+            "Edit the existing fact in place", "Resolve overlap introduced across rows",
+            merge_condition, retained_details, "Apply the same retention and history rules as for a row")),
+        ("skills/memory-bank-goal/SKILL.md", ("updates the affected fact in place",
+            merge_condition, retained_details, "Every delegated child, sequential or leased",
+            "checks those proposals against the current integrated passages")),
+        ("skills/memory-bank-goal/references/subagents.md", ("both sequential children and leases return the path and heading",
+            "preservation details from the child brief", "return proposed shared-memory changes under the same child brief",
+            "including changes from earlier leases")),
     ):
         text = " ".join(contract_text(relative).split())
         for token in tokens:
@@ -3533,6 +3547,8 @@ def upgrade_contract():
                   "Preserve frozen records byte-for-byte",
                   "Offer the missing rule as an approval item and preserve compatible local wording",
                   "Moving or rewriting existing entries requires its own approved cleanup scope",
+                  "in-place updates of affected facts and closure review of the touched passages in the proposed cadence",
+                  "Preserve local journal and ownership rules",
                   "preserve the protocol file pending an approved solution"):
         if token not in text:
             problems.append(f"upgrade is missing its preservation contract: {token}")

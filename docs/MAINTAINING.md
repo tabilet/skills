@@ -596,8 +596,11 @@ spelling so an inbound link survives translation.
   superseding knowledge, preserve its old wording, source, reason, and
   replacement through the adopted journal format. The default stores verbatim
   excerpts in `tabilet/docs/history/knowledge.md`. Git-backed excerpts require
-  verified pushed refs and owner acceptance of history retention. Section and
-  whole-file consolidation need independent read-only review of every batch. File growth
+  verified pushed refs and owner acceptance of history retention. During ordinary
+  rows, edit the affected fact in place and merge repetitions with the same meaning,
+  scope and force. At closure, revisit the milestone's affected passages before measuring
+  growth. Propose batches that consolidate a section or whole file need independent
+  read-only review of every batch. File growth
   at closure is advisory.
 - After adoption, retire milestones only after the bounded review gate,
   verification, consolidation, and downstream reconciliation pass. Preserve

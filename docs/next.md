@@ -39,6 +39,12 @@ than selecting a new one.
 5. Update the status row and any memory-bank file whose facts changed.
 6. Commit that row's work under the governing commit policy.
 
+When a row changes a fact, update its existing entry. For example, if a test
+command changes in `tech-stack.md`, update the command where people look it up,
+keep any platform-specific variants, and put the run result in the task status.
+Merge repetitions in that passage when their meaning, scope and force match. Preserve
+materially superseded wording through the project's journal rules.
+
 The usual policy is one status row per commit. A governing explicit commit
 policy, including one inside a goal-protocol run, can change that. A milestone is the
 unit of review.

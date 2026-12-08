@@ -1067,10 +1067,26 @@ accumulated history from active context, not a fixed number of tokens or files;
 genuinely active work and useful knowledge can still grow.
 Apply the retention rule in `lessons.md` when reconciling a bug fix.
 
-Before materially superseding or removing knowledge from those documents,
-preserve it through the journal below. This applies outside milestones too.
-Create the journal only when needed and link it from the history index.
-Routine edits need no journal entry.
+<!-- BEGIN SHARED routine-current-facts -->
+On each row, find the affected fact in its owning document or registered
+chapter. Update it in place. Add an entry only for new knowledge. Merge
+repetitions in the passage already being edited when they have the same meaning,
+scope and force. Keep distinct commands, supported variants, limits, exceptions,
+rationale, evidence links and referenced anchors. Put new run notes in the task
+status. Leave current-fact files alone when the row has nothing to update.
+
+At closure, use the milestone diff or status notes to revisit just the affected
+passages. Apply the same retention rules to overlap across rows before recording
+closing sizes. Compare with the previous wording and keep uncertain material active.
+If an optional merge needs edits outside the writer's authorized paths, leave it
+for the owner. Broader restructuring or chapter moves require a separate approved cleanup.
+
+Before materially replacing or removing knowledge, even outside milestones,
+preserve the original wording under the project's journal rules. Create the
+journal when needed and link it from the history index. Routine wording edits
+and removal of pure repetition need no journal entry when all meaning and
+references survive.
+<!-- END SHARED routine-current-facts -->
 
 After explicit adoption, a verified current-to-current chapter move records
 the source-to-chapter map, reason, byte counts and before/after SHA-256 hashes

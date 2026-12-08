@@ -90,8 +90,11 @@ defaults:
   grants no external action.
 - The child's role and write ownership. Reviewers and analysts are explicitly
   read-only. Only the owner changes shared memory documents.
-  Registered chapters inherit that restriction. Children report the exact chapter
-  path, affected heading, proposed wording and evidence for the owner and reviewer.
+  Registered chapters inherit that restriction. For each proposed shared edit,
+  both sequential children and leases return the path and heading, proposed
+  wording and evidence. Identify the commands, variants, limits, exceptions,
+  rationale and referenced anchors to retain, and any original wording the
+  owner must preserve under the project's journal rules.
 - For execution, exactly one `ASSIGNED_MILESTONE`, its `ASSIGNED_STATUS_FILE`,
   allowed write set, and return condition. The full parent horizon is read-only
   context; the child completes only that assignment, then returns to the owner.
@@ -168,8 +171,8 @@ When all tasks and review gates close, the sub-agent terminates and returns a
 report:
 - Completed task units and commit hashes.
 - Verification and deep-review results, including total iteration count.
-- Proposed updates to shared memory files (`architecture.md`, `product.md`,
-  `tech-stack.md`, `lessons.md`).
+- Proposed updates to shared files and registered chapters, with the passage
+  and preservation details from the child brief.
 - Discovered downstream notes or contract changes.
 - Grant IDs used, action outcomes, missing authority, and uncertain side effects;
   this report is execution evidence, not approval.
@@ -178,8 +181,9 @@ report:
   entry is used only when the question concerns an actual finding.
 
 The owner resumes active ownership, reviews the actual code diff, performs
-downstream reconciliation against consumer specifications, applies shared-memory
-updates, and retires the milestone under project conventions. Under sequential
+downstream reconciliation against consumer specifications, checks the proposals
+against the current integrated passages, applies the verified edits, and
+retires the milestone under project conventions. Under sequential
 `milestone`, the owner commits the implementation and closure together only
 after closure passes; under `none`, the complete result remains uncommitted.
 
@@ -349,7 +353,7 @@ All conditions must be satisfied, or execution automatically falls back to Tier 
    row. Under `milestone`, it keeps rows uncommitted until all are verified, then
    creates one unpublished aggregate checkpoint for rebasing and review.
    Leases use isolated verification resources (ports, database names, temporary
-   caches), and return proposed shared-memory changes to the owner.
+   caches), and return proposed shared-memory changes under the same child brief.
 3. **Rebase & Re-Verification**:
    With owned changes recorded under the resolved policy and a clean worktree,
    the lease resolves the current tip of the captured integration reference and
@@ -371,6 +375,8 @@ All conditions must be satisfied, or execution automatically falls back to Tier 
    its assignment. Reject child edits to `suggested.txt`, shared memory, or
    another milestone's status. Report unexpected edits and have them corrected
    before integration, preserving unrelated work.
+   When applying returned proposals, reconcile them against the current
+   integrated passages, including changes from earlier leases.
    The owner compares the current full tip of `INTEGRATION_REF` with the recorded
    reviewed baseline:
    - If it has not moved: the lease is eligible for the policy-specific closure

@@ -110,13 +110,15 @@ Tool versions, installation notes, CI, and runtime assumptions are maintained in
   `product.md`; architecture/data flow/contracts -> `architecture.md`;
   tools/dependencies/commands -> `tech-stack.md`; milestone scope/acceptance ->
   `milestone.md`; completion state -> the matching `status-<LANE><NN>.md` file.
+  Update facts in place. Merge repetitions with the same meaning, scope and force
+  under the retention rules in `milestone.md`.
   Reusable lessons and their evidence -> `lessons.md`; keep applicable learning
   even after its source milestone closes, and merge duplicates. Before materially
   removing or superseding knowledge, preserve its old wording and replacement
   reference through the journal rooted at `tabilet/docs/history/knowledge.md`
   using the project's adopted milestone retirement rules.
-  This also applies outside milestone closure; routine wording edits need no
-  journal entry.
+  This applies outside milestone closure too. Routine wording edits and removal
+  of pure repetition need no journal entry when all meaning and references survive.
   Where the owner adopts current chapters, follow the relevant marked startup
   stub, update its authoritative chapter with the code, and name the chapter
   path for review. The parent's shared-writer restrictions cover its chapters.

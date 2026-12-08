@@ -194,6 +194,11 @@ Tackle exactly one row:
   behavior, mocks, compile-only checks and deferred integration proof; claim
   only what the evidence demonstrates.
 - Update current memory-bank facts invalidated by this row in the same change.
+  Edit the existing fact in place. In that passage merge only repetitions with
+  the same meaning, scope and force. Keep distinct commands, supported variants,
+  limits, exceptions, rationale, evidence links and referenced anchors.
+  Put run notes in the status. Preserve materially displaced wording under the
+  project's history rules before removing it. Keep uncertain rules active.
   Follow relevant registered chapter pointers, update the authoritative chapter
   with the code, and give its path to the reviewer. Apply its parent's shared-writer restrictions.
   A later documentation row does not defer these current-fact corrections.
@@ -230,6 +235,11 @@ procedure's reviewer requirements. Include the environment retro; report
 environment candidates, most severe first, as planning candidates only. Commit
 review fixes separately under the governing policy; a goal's commit-none restriction still
 means no commits, and its milestone policy includes fixes in milestone closure.
+
+Use the milestone diff or status notes to revisit the affected passages at
+closure. Resolve overlap introduced across rows before recording closing
+sizes. Apply the same retention and history rules as for a row. Leave broader
+condensation or chapter moves for an approved cleanup.
 
 When the project has adopted retirement, follow that same milestone procedure:
 consolidate facts and lessons, preserve superseded knowledge, finish downstream

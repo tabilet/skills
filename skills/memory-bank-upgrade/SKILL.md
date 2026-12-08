@@ -100,6 +100,8 @@ record owner acceptance of the durable remote and history-retention dependency.
 For segments record the chosen grouping, byte limit and evidence that the
 project's installed readers (including its runner and indexer if used) support
 them. Preserve existing journal bytes, links and open milestone baselines.
+Include in-place updates of affected facts and closure review of the touched
+passages in the proposed cadence. Preserve local journal and ownership rules.
 Offer current-chapter adoption explicitly, including retrieval, shared writing,
 growth reporting, and the journal exception for verified moves. Inspect existing
 registrations with `python3 -I scripts/current_chapters.py chapters FILE` from

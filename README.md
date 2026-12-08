@@ -741,6 +741,9 @@ marker records the selection but does not grant external-mutation authority.
 ### 5.2 Keep long-term memory without growing the active plan
 
 Keep current facts, active work, and applicable lessons in the memory bank.
+Next and Goal update each affected fact in place and merge repetition in the
+same passage. At closure, the owner revisits topics changed by the milestone
+and preserves materially superseded wording through the project's journal.
 After a milestone passes its review, verification, consolidation, and downstream
 reconciliation, the project's adopted procedure can retire its specification and
 status to frozen records in `tabilet/docs/history/`. Terminal task markers alone

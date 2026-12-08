@@ -36,6 +36,13 @@ controller rejects linked worktrees. See the
 
 In an adopting project the coordinator includes registered chapter paths in task and review handoffs. Chapters share the parent file’s writer restrictions. Closure compares opening and closing registrations under the project’s growth-report contract.
 
+Each row updates current facts in place. Delegated children return proposed
+shared edits to the coordinator. At closure the coordinator checks those proposals
+against the current passages and uses the milestone diff or status notes to
+find overlap across rows. Merge true duplicates, retain distinct rules and evidence, and
+preserve materially displaced wording before recording closing sizes. A
+whole-file rewrite or chapter move belongs in a separate cleanup proposal.
+
 ## When to use it
 
 When several milestones should run in a defined order, rather than one task at
