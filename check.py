@@ -1470,7 +1470,16 @@ JOURNAL_RULE_FILES = (
     "skills/memory-bank-upgrade/assets/template/tabilet/memory-bank/milestone.md",
 )
 
+ISOLATION_PLANNERS = (
+    "skills/memory-bank-init/references/write-contract.md",
+    "skills/memory-bank-propose/references/plan-update.md",
+    "skills/memory-bank-reconcile/references/plan-update.md",
+)
+ISOLATION_EXECUTORS = ("GOAL.md", "skills/memory-bank-next/references/interactive-controls.md")
+
 SHARED_PLANNING_BLOCKS = {
+    "isolation-planning": ISOLATION_PLANNERS,
+    "verification-isolation": ISOLATION_EXECUTORS,
     "routine-current-facts": JOURNAL_RULE_FILES,
     "knowledge-journal-storage": JOURNAL_RULE_FILES,
     "current-fact-growth": JOURNAL_RULE_FILES,
@@ -1537,6 +1546,97 @@ def shared_planning_blocks():
                 baseline = block
             elif baseline != block:
                 problems.append(f"{relative}: shared block {name} differs byte-for-byte")
+    return problems
+
+
+def isolation_planning_problems(text: str) -> list[str]:
+    """Check the actual preset table and local-only proposal in the shipped instructions."""
+    section = text.partition("<!-- BEGIN SHARED isolation-planning -->")[2].partition(
+        "<!-- END SHARED isolation-planning -->")[0]
+    problems = []
+    rows = re.findall(r"^\| ([a-z]+) \| (\w+) \|$", section, re.M)
+    if sorted(rows) != [("dangerous", "auto"), ("least", "project"), ("sandbox", "project")]:
+        problems.append("incorrect isolation preset defaults")
+    examples = fenced_blocks(section)
+    if len(examples) != 1:
+        return problems + ["expected one local dangerous proposal"]
+    for guide in ("docs/goal.md", "docs/zh/goal.md"):
+        if fenced_blocks(contract_text(guide)).count(examples[0]) != 1:
+            problems.append(f"{guide}: local dangerous proposal differs from planning")
+    fields, _, grants = examples[0].partition("AUTHORIZATION_GRANTS:\n")
+    if sorted(fields.splitlines()) != sorted((
+        "ISOLATION_POLICY: auto", "SUGGESTED_UPDATE: auto", "SCOPE_POLICY: workspace-contained",
+        "COMMIT_POLICY: task", "EXTERNAL_MUTATIONS: none",
+    )):
+        problems.append("dangerous launch defaults differ")
+    if grants.splitlines() != [
+        "  GLOBAL:", "    - [~] grant_id: global-local-verify", "      action: cli.local",
+        "      executor: assigned-agent", "      scope:", "        task: declared-implementation-and-verification",
+    ]:
+        problems.append("dangerous launch needs exactly the scoped automatic local grant")
+    for token in missing_contract_tokens(section, (
+        "Explicit choices override defaults independently", "Preserve denials",
+        "Changing isolation alone never adds a grant", "including legacy omission",
+        "Reconcile preserves existing authority", "human launch approval and checksum verification",
+        "Pushes to repositories or remotes outside the approved workspace stay `[ ]` or omitted "
+        "unless an explicit human modifier authorizes that exact target",
+        "Without an approved value, Reconcile uses `CORRECTIVE_PLANNING: confirm` "
+        "even for a new dangerous launch",
+    )):
+        problems.append(f"missing planning rule {token!r}")
+    return problems
+
+
+@check("interactive isolation preserves authority and requires project qualification")
+def verification_isolation_contract():
+    problems = []
+    for relative in ISOLATION_PLANNERS:
+        problems.extend(f"{relative}: {issue}" for issue in isolation_planning_problems(contract_text(relative)))
+        skill = relative.split("/references/")[0] + "/SKILL.md"
+        if not re.search(r"^argument-hint: .*\[--isolation project\|auto\|rootless\]", contract_text(skill), re.M):
+            problems.append(f"{skill}: missing isolation selector")
+    for relative in ISOLATION_EXECUTORS:
+        section = contract_text(relative).partition("<!-- BEGIN SHARED verification-isolation -->")[2].partition(
+            "<!-- END SHARED verification-isolation -->")[0]
+        for token in missing_contract_tokens(section, (
+            "Reject unknown, duplicate or conflicting values", "preserves the approved selection on resume",
+            "Never infer a dangerous preset or grant", "verify the approved raw-byte SHA256",
+            "keep the project's own preflight rules", "without host root or a privileged daemon",
+            "stricter project, milestone, host and tool constraints", "No substitute is permitted",
+            "already authorized equivalent proven to meet every requirement",
+            "Never switch environments to retry a failed test", "pause the affected gate and dependents",
+            "Never silently fall back to host execution or sudo", "Honor local denials",
+            "no standing grant", "Workspace or organization membership alone grants no repository access",
+            "read-only sibling dependencies", "explicit write ownership", "private sandbox `/tmp`",
+            "including bind mounts, still need explicit coverage", "No arbitrary helper calls",
+            "kernel and host policy support", "assigned subordinate UID/GID ranges",
+            "disposable synthetic preflight through the actual launch path",
+            "secret and credential isolation", "network reachability and dropped capabilities",
+            "Verify cleanup", "Recheck before each use", "requalify on relevant drift",
+            "Qualification is not a test result", "owner reservations before protected runs",
+            "No new retry or recovery authority", "requalification cannot authorize a change to a grant's fixed boundary",
+        )):
+            problems.append(f"{relative}: missing isolation rule {token!r}")
+    for relative in ("skills/memory-bank-goal/SKILL.md", "skills/memory-bank-goal/references/subagents.md",
+                     "skills/memory-bank-next/SKILL.md", "skills/memory-bank-reconcile/references/write-contract.md",
+                     "skills/memory-bank-upgrade/SKILL.md", "template/tabilet/memory-bank/tech-stack.md",
+                     "template/tabilet/memory-bank/milestone.md", "docs/goal.md", "docs/zh/goal.md"):
+        if "ISOLATION_POLICY" not in contract_text(relative):
+            problems.append(f"{relative}: missing ISOLATION_POLICY")
+    for relative in ("GOAL.md", "skills/memory-bank-goal/SKILL.md", ISOLATION_PLANNERS[0],
+                     "skills/memory-bank-reconcile/references/write-contract.md"):
+        examples = [block for block in fenced_blocks(contract_text(relative))
+                    if "Using the memory-bank goal protocol" in block and "TEST_POLICY:" in block]
+        if not examples or any(block.count("ISOLATION_POLICY:") != 1 or
+                               "ISOLATION_POLICY: project" not in block.splitlines() for block in examples):
+            problems.append(f"{relative}: default launch needs one project isolation field")
+        if relative == "skills/memory-bank-reconcile/references/write-contract.md" and any(
+                re.findall(r"^CORRECTIVE_PLANNING: (.*)$", block, re.M) != ["confirm"] for block in examples):
+            problems.append(f"{relative}: Reconcile must default to CORRECTIVE_PLANNING: confirm")
+    for relative in ("harness/prompts/tackle-next-memory-bank-todo.md", "harness/tackle-memory-bank-api-loop",
+                     "harness/tabilet_cli.py"):
+        if re.search(r"ISOLATION_POLICY|--isolation\b", contract_text(relative)):
+            problems.append(f"{relative}: interactive isolation leaked into Python API execution")
     return problems
 
 

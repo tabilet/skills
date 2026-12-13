@@ -406,6 +406,11 @@ proposals labeled PROPOSED — NOT APPROVED; do not copy previous-run approval
 as effective authority. Proposed grants in `suggested.txt` carry decision markers:
 `[ ]` (need authorization), `[+]` (approve), `[-]` (deny), and `[~]` (auto), with optional
 `GLOBAL:` grants for high-level scopes; goal execution requires matching SHA256 checksum.
+Preserve `ISOLATION_POLICY` and legacy omission. Offer adoption only by
+explicit proposal, retaining stricter project isolation and launcher checks.
+Never infer the dangerous preset or insert `global-local-verify` on upgrade.
+Preserve denials, ownership limits, reservations and consumed budgets. Require
+the governing protocol to support any selected isolation policy.
 Always emit `AUTHORIZATION_GRANTS: {}` when there are
 no proposed explicit grants, or the concrete proposed mapping when present.
 Requirements stay in milestone specifications and never become duplicate

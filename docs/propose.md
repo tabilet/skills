@@ -41,6 +41,10 @@ rebuildable hint does not get the full durability set. Propose then shows each n
 record's level in the approval request, and you approve it. An agent never assigns
 one.
 
+Choose [verification isolation](goal.md#verification-isolation) separately with
+`--isolation project|auto|rootless`. New dangerous proposals default to `auto`,
+sandbox and least to `project`. A refresh preserves existing choices and denials.
+
 ## Corrective-planning preset
 
 For future execution, `--environment dangerous` proposes

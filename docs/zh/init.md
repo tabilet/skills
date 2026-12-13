@@ -23,6 +23,8 @@
 
 章节登记由项目选择采纳。启动规则和归档泳道登记表保留在所属文件中，现行子系统设计则可通过已登记的章节链接查找。
 
+用 `--isolation project|auto|rootless` 单独选择[验证隔离](goal.md#verification-isolation)。新方案中 dangerous 默认用 `auto`，sandbox 和 least 默认用 `project`。刷新时保留已有选择和拒绝决定。
+
 ## 何时使用
 
 只给一个没初始化过里程碑和状态运行器的项目用。全新项目、从来没有过这类运行器的现有项目，

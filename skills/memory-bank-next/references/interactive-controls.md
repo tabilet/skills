@@ -2,13 +2,107 @@
 
 Read for direct interactive Next work. These controls do not apply inside the
 Python API runner/controller, which do not consume `--email` or
-`CORRECTIVE_PLANNING` or `MODEL_POLICY` or `TEST_POLICY`; their row, commit and authorization gates still govern.
+`CORRECTIVE_PLANNING` or `MODEL_POLICY` or `TEST_POLICY` or `ISOLATION_POLICY`.
+Their row, commit and authorization gates still govern.
 
 When executing with approved launch input, record grant consumption and
 withdrawal in the owning status. Keep the launch byte-identical, including
 comments, and check the status evidence on resume. A goal coordinator may
 prune retired entries at an authorized closure refresh. Outside an authorized
 refresh, leave tidying to the next checksum proposal.
+
+## Verification isolation
+
+<!-- BEGIN SHARED verification-isolation -->
+Resolve `ISOLATION_POLICY` before dispatch from the human-approved request
+(including verified launch input). Accept one scalar, `project`, `auto` or
+`rootless`. Reject unknown, duplicate or conflicting values. Omission keeps
+the project mechanism on a fresh run and preserves the approved selection on
+resume. Never infer a dangerous preset or grant from any policy combination.
+Apply the stricter project, milestone, host and tool constraints at every gate,
+even with no test policy. Pause on incompatible requirements. Pass the choice,
+requirements, narrowed authority and qualification evidence to every assignment
+and review brief. Preserve them on authorized refresh and resume, rechecking
+approval and identity before use. A policy change needs explicit human approval.
+When using `suggested.txt`, verify the approved raw-byte SHA256 or its
+authorized successor before relying on the selection or any grant. A matching
+hash alone cannot activate pending actions or restore withdrawn permission.
+
+- `project` follows the existing project mechanism, including mandatory isolation.
+- `rootless` requires a qualified rootless launcher. No substitute is permitted.
+- `auto` tries compatible rootless verification first. Only if unavailable or
+  incompatible before the gate starts may it use an already authorized
+  equivalent proven to meet every requirement. Record why and the evidence.
+  Never switch environments to retry a failed test or bypass a denial.
+
+Apply the qualification steps below to `auto` and `rootless` candidates.
+With `project` or legacy omission, keep the project's own preflight rules.
+Rootless means the launcher and workload run without host root or a privileged
+daemon. Verify the host-side identity and mapping even for a process that
+appears as root inside a user namespace.
+
+If no candidate qualifies, pause the affected gate and dependents. Report the
+failed or unknown check, expected and observed values, missing authority and
+smallest owner setup or project change needed. Never silently fall back to
+host execution or sudo, weaken isolation, skip tests or mark the gate passed.
+
+**Authority before probing.** Isolation grants nothing. Use only existing
+authority for the assigned task. An empty `AUTHORIZATION_GRANTS: {}` supplies
+no standing grant. Honor local denials and narrower ownership even under
+`workspace-contained`. Resolve real paths, repository identities, links and
+mount sources before use. Workspace or organization membership alone grants
+no repository access. Bind only approved inputs, use read-only sibling
+dependencies by default and isolate writable state per task. Require explicit
+write ownership for each writable repository and fresh authority for uncovered
+access. A private sandbox `/tmp` must be proved disposable and independent of
+host storage outside approved paths. Host `/tmp` and `$TMPDIR`, including bind
+mounts, still need explicit coverage outside the workspace.
+
+An authorized disposable probe and subsequent qualified use of an existing
+project-approved launcher count as ordinary `cli.local` only within the
+approved identity mapping and isolation contract. Reuse effective permission
+within those bounds without requesting setup approval again. Standard host-installed
+mapping helpers may exercise narrowly delegated privilege only through that
+launcher for those mappings. No arbitrary helper calls, installs, host
+configuration or elevation. Privileged setup, SSH, live browser, push,
+deployments and paid APIs retain their own exact approval requirements.
+
+**Qualification before use.** The project supplies the launcher, required
+properties and synthetic checks. These instructions do not enforce OS isolation.
+
+1. Inspect prerequisites without changing the host. On Linux check the launcher,
+   kernel and host policy support for user namespaces and, where needed,
+   `newuidmap`, `newgidmap` and assigned subordinate UID/GID ranges. Report
+   missing tools, ranges or policy support to the owner. Identify the exact
+   prerequisite to provision or the restriction to resolve, and the probe
+   to rerun afterward. Presence alone is insufficient. Never install or
+   reconfigure automatically.
+2. Run a disposable synthetic preflight through the actual launch path with
+   the proposed settings. Use synthetic canaries, never real credentials or
+   external services. Compare observed process UID/GID and mappings, filesystem
+   ownership and permissions, visible mounts, permitted writes and denied
+   writes, private temporary storage, secret and credential isolation (including
+   inherited environment and sockets), network reachability and dropped
+   capabilities against the required contract. Verify cleanup of owned
+   processes, mounts and outputs on success and failure. Unknown results do
+   not qualify. Stop on uncertain effects or cleanup before any further run.
+3. Record sanitized evidence in existing status notes or trusted run state.
+   Bind it to the project and assignment, launcher and toolchain identities,
+   launch arguments, image, mappings, kernel and host policy, effective mounts,
+   writable paths, credential exposure controls, network and capability policy.
+   Recheck before each use, including child dispatch and resume. Invalidate
+   and requalify on relevant drift or missing evidence. Recheck authority
+   separately whenever scope changes. Requalification cannot authorize
+   a change to a grant's fixed boundary.
+4. Qualification is not a test result. Source edits can require fresh gates
+   without invalidating an unchanged environment. Run the project's named
+   entry point inside the qualified boundary. Preserve required preflights,
+   owner reservations before protected runs, budgets, stop rules, attempt and
+   review counters, and exact timing or gate exceptions. Only fast readiness
+   checks get the existing preflight exemption. Count protected qualification
+   runs under their applicable limits, including failures and cancellations.
+   No new retry or recovery authority follows from isolation.
+<!-- END SHARED verification-isolation -->
 
 ## Test policy
 

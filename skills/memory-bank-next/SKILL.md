@@ -2,7 +2,7 @@
 name: memory-bank-next
 description: Implement and verify one actionable memory-bank task, update its records, and commit under the governing policy. Use for one-task execution or resumption.
 disable-model-invocation: false
-argument-hint: "[--email ADDRESS] [CORRECTIVE_PLANNING: confirm|auto] [MODEL_POLICY: ...]"
+argument-hint: "[--email ADDRESS] [CORRECTIVE_PLANNING: confirm|auto] [ISOLATION_POLICY: project|auto|rootless] [MODEL_POLICY: ...]"
 ---
 
 # Tackle Next Memory-Bank Todo
@@ -15,7 +15,7 @@ classification, deferred-option policy and original-acceptance safeguards.
 
 For direct skill execution, read [references/interactive-controls.md](references/interactive-controls.md)
 before selecting work. It resolves optional `--email ADDRESS`,
-`CORRECTIVE_PLANNING`, `MODEL_POLICY` and `TEST_POLICY` from the human request and defines
+`CORRECTIVE_PLANNING`, `MODEL_POLICY`, `ISOLATION_POLICY` and `TEST_POLICY` from the human request and defines
 scoped repair suspension/resumption. These controls are outside the shared API instruction.
 For direct interactive retirement, follow the bundled
 [retirement validation](references/retirement-validation.md) before removing

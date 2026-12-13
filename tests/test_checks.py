@@ -17,6 +17,63 @@ SPEC.loader.exec_module(repository_checks)
 
 
 class CheckHelperTests(unittest.TestCase):
+    def test_isolation_preset_examples(self):
+        for path in repository_checks.ISOLATION_PLANNERS:
+            source = repository_checks.contract_text(path)
+            self.assertEqual(repository_checks.isolation_planning_problems(source), [])
+            for before, after in (
+                ("| dangerous | auto |", "| dangerous | project |"),
+                ("| sandbox | project |", "| sandbox | auto |"),
+                ("| least | project |", "| least | rootless |"),
+                ("ISOLATION_POLICY: auto", "ISOLATION_POLICY: rootless"),
+                ("SCOPE_POLICY: workspace-contained", "SCOPE_POLICY: strict"),
+                ("SCOPE_POLICY: workspace-contained\nCOMMIT_POLICY: task",
+                 "SCOPE_POLICY: workspace-contained\nCORRECTIVE_PLANNING: auto\nCOMMIT_POLICY: task"),
+                ("AUTHORIZATION_GRANTS:\n  GLOBAL:", "AUTHORIZATION_GRANTS: {}"),
+                ("[~] grant_id: global-local-verify", "[+] grant_id: global-local-verify"),
+                ("executor: assigned-agent", "executor: coordinator"),
+                ("action: cli.local", "action: sudo"),
+                ("task: declared-implementation-and-verification", "task: all"),
+                ("Explicit choices override defaults independently", "Defaults always win"),
+                ("including legacy omission", "backfilling auto"),
+                ("Preserve denials", "Remove denials"),
+                ("Reconcile preserves existing authority", "Reconcile adds grants"),
+                ("outside the approved workspace stay `[ ]`", "outside the approved workspace stay `[+]`"),
+                ("Reconcile uses `CORRECTIVE_PLANNING: confirm`", "Reconcile uses `CORRECTIVE_PLANNING: auto`"),
+            ):
+                with self.subTest(path=path, rule=before):
+                    self.assertIn(before, source)
+                    self.assertTrue(repository_checks.isolation_planning_problems(source.replace(before, after)))
+
+    def test_reconcile_launch_does_not_inherit_corrective_auto(self):
+        read = repository_checks.contract_text
+        path = "skills/memory-bank-reconcile/references/write-contract.md"
+        changed = read(path).replace("\nCORRECTIVE_PLANNING: confirm\n", "\nCORRECTIVE_PLANNING: auto\n")
+        with mock.patch.object(repository_checks, "contract_text",
+                               side_effect=lambda name: changed if name == path else read(name)):
+            self.assertTrue(any("Reconcile must default" in problem
+                                for problem in repository_checks.verification_isolation_contract()))
+
+    def test_isolation_execution_contract_drift(self):
+        read = repository_checks.contract_text
+        self.assertEqual(repository_checks.verification_isolation_contract(), [])
+        for path in repository_checks.ISOLATION_EXECUTORS:
+            for rule in (
+                "No substitute is permitted", "already authorized", "Honor local denials",
+                "verify the approved raw-byte SHA256", "without host root or a privileged daemon",
+                "keep the project's own preflight rules", "requalify on relevant drift",
+                "kernel and host policy support", "assigned subordinate UID/GID ranges",
+                "disposable synthetic preflight", "read-only sibling", "explicit write ownership",
+                "private sandbox `/tmp`", "including bind", "No arbitrary helper calls",
+                "Qualification is not a test result", "No new retry", "Never silently fall back",
+            ):
+                with self.subTest(path=path, rule=rule):
+                    changed = re.sub(r"\s+".join(map(re.escape, rule.split())), "removed", read(path))
+                    self.assertNotEqual(changed, read(path))
+                    with mock.patch.object(repository_checks, "contract_text",
+                                           side_effect=lambda name: changed if name == path else read(name)):
+                        self.assertTrue(repository_checks.verification_isolation_contract())
+
     def test_retirement_and_launch_contract_rejects_unsafe_variants(self):
         bank = "template/tabilet/memory-bank/"
         cleanup = "skills/memory-bank-propose/references/cleanup.md"

@@ -2,7 +2,7 @@
 name: memory-bank-goal
 description: Execute or resume ordered memory-bank milestones using the bundled goal protocol and any project addendum.
 disable-model-invocation: false
-argument-hint: "STATUS_ORDER: M01 -> S01 -> A01? | STATUS_PRIORITY: M01, A01, S01 [--email ADDRESS] [--optimize confirm|auto] [MODEL_POLICY: ...]"
+argument-hint: "STATUS_ORDER: M01 -> S01 -> A01? | STATUS_PRIORITY: M01, A01, S01 [--email ADDRESS] [--optimize confirm|auto] [ISOLATION_POLICY: project|auto|rootless] [MODEL_POLICY: ...]"
 ---
 
 # Run An Ordered Set Of Milestones
@@ -213,7 +213,8 @@ approved lineage; exact-commit grants remain pinned. `COMMIT_POLICY: none` permi
 commits, and local integration grants no push. Reuse a valid grant without
 repeated approval; changed scope requires fresh approval. Under `SCOPE_POLICY: workspace-contained`,
 approved `cli.local` work can bind to sibling repositories within the approved
-workspace root and organization. Push grants remain bound to their exact targets;
+workspace root and organization only within approved assignment and write
+ownership. Push grants remain bound to their exact targets;
 workspace containment never adds a push destination. Scope extensions outside
 the workspace boundary require fresh approval.
 
@@ -232,6 +233,7 @@ DOWNSTREAM_IMPACTS:
 <known source-to-pending-consumer impacts, or none>
 
 TEST_POLICY: <resolved path or none>
+ISOLATION_POLICY: project
 INSTRUMENTATION_SCOPE: <resolved options or none>
 PARALLELISM: <resolved cap, or 1>
 INTEGRATION: <resolved authority, or none>
@@ -255,6 +257,12 @@ conditional status is complete, and every milestone's documented verification
 passes.
 ```
 
+Resolve `ISOLATION_POLICY` under Verification isolation in the governing protocol.
+Replace `project` with the approved value and include the resolved `SCOPE_POLICY`.
+Do not overwrite a stricter requirement or rewrite a legacy launch on omission.
+Use the approved mapping in place of the empty example, including an effective
+`GLOBAL` `[~]` `global-local-verify` for the assigned agent only when present.
+Never reconstruct it from other settings. Keep denials and remaining budgets.
 Resolve `TEST_POLICY` as the protocol's Test Policy Resolution states, preserve
 an explicit value, and pass the resolved value to every implementation, review
 and reviewer brief. Pass and preserve `INSTRUMENTATION_SCOPE` the same way.
@@ -265,7 +273,8 @@ Approved `CORRECTIVE_PLANNING: auto` supplies the protocol's narrower corrective
 refresh exception, including necessary new repair milestones; no other update
 or permission expansion is authorized by it.
 `SCOPE_POLICY: workspace-contained` binds approved local CLI work to sibling
-workspace repositories under the authorized organization; push targets stay exact.
+workspace repositories within assigned access under the authorized organization.
+Workspace membership alone grants no writes. Push targets stay exact.
 Default `strict` requires exact string matches.
 `task` policy must not override a request for `none`. `COMMIT_POLICY` governs
 commits for the whole run: `none` means no commits; `task` means per-row commits.

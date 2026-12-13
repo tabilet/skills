@@ -23,6 +23,10 @@ For direct skill-folder installs, see the
 
 When an adopting project’s current design is stale, name the owning registered chapter in the proposed correction and its review evidence.
 
+Choose [verification isolation](goal.md#verification-isolation) separately with
+`--isolation project|auto|rootless`. New dangerous proposals default to `auto`,
+sandbox and least to `project`. A refresh preserves existing choices and denials.
+
 ## When to use it
 
 Whenever a code, architecture, security, or other engineering review arrives

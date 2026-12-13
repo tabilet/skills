@@ -301,6 +301,61 @@ Python 运行器和控制器不消费 goal 授予；控制器继续排除外部�
 这些选择不会增加权限、尝试次数或评审上限。
 
 
+## 验证隔离 {#verification-isolation}
+
+在 Init、Propose 或 Reconcile 请求中加上 `--isolation rootless`，就能要求以无根模式验证。
+直接发起交互式 Goal 或 Next 请求且不使用启动文件时，可指定 `ISOLATION_POLICY: rootless`。
+使用已批准的 `suggested.txt` 时，若请求与文件中的选择冲突，执行会暂停。
+如需更改，先批准修订后的启动方案及其新校验和。
+验证环境、测试配置和操作授权分别确定。
+
+| 取值 | 运行关卡前的处理 |
+| --- | --- |
+| `project` | 沿用项目现有机制，保留强制隔离要求。 |
+| `auto` | 优先验证无根环境。若不可用或不兼容，只能选用已获授权且满足全部要求的等效环境。 |
+| `rootless` | 必须通过无根环境验证，否则暂停该关卡。 |
+
+新方案中，`--environment dangerous` 默认选 `auto`，sandbox 和 least 默认选 `project`。
+在遵守更严格的本地限制的前提下，显式选择优先。旧启动文件保持原有行为。
+刷新、恢复、Reconcile 和 Upgrade 都保留已批准的选择和限制。没有合适环境时暂停相关关卡。
+如果项目平时直接在宿主机上运行测试，且没有符合要求的启动器，可选择 `--isolation project` 沿用原有流程。
+测试失败不能成为改在宿主机运行、调用 sudo 或更换启动器的理由。
+
+没有明确覆盖或拒绝时，新建的 dangerous 方案共用以下本地默认值。
+Init 和 Propose 还会提议 `CORRECTIVE_PLANNING: auto`。Reconcile 保留已批准的值，
+没有该值时采用 `confirm`，新建启动方案时也一样。
+
+```text
+ISOLATION_POLICY: auto
+SUGGESTED_UPDATE: auto
+SCOPE_POLICY: workspace-contained
+COMMIT_POLICY: task
+EXTERNAL_MUTATIONS: none
+AUTHORIZATION_GRANTS:
+  GLOBAL:
+    - [~] grant_id: global-local-verify
+      action: cli.local
+      executor: assigned-agent
+      scope:
+        task: declared-implementation-and-verification
+```
+
+人批准启动方案且执行者核对校验和后，这项自动授予才能生效。空映射不含该授予。
+访问仍受任务分工和写入权限制。只挂载必要输入，兄弟仓库依赖默认只读，各任务独享可写状态。
+处于同一工作区或组织不会带来写权限。隔离环境内的一次性私有 `/tmp` 必须独立于宿主机临时目录。
+使用宿主机临时路径仍需相应授权。
+
+项目提供获批的启动器、身份映射和检查方法。Linux 上检查用户命名空间支持及所需的
+`newuidmap`、`newgidmap` 和从属 ID 范围。通过实际启动器用一次性合成数据检查进程身份、
+文件归属及权限、挂载可见性、可写路径、凭据隔离、网络限制、能力撤销和清理结果。
+缺少条件时报告原因，不改动宿主机。允许启动器在指定映射内使用受托辅助程序，
+不代表允许任意调用辅助程序、配置宿主机或执行外部操作。
+
+记录证据，每次使用前复核。启动器、工具链、身份映射、宿主机策略、挂载或网络变动时重新验证环境。
+即使环境仍合格，源码变动也可能需要重新测试。尝试次数、预算和停止规则仍然有效。
+[交互式协议](https://github.com/tabilet/skills/blob/main/GOAL.md#verification-isolation)指导智能体，
+隔离边界由启动器实施。Python 宿主机运行器和 Docker 控制器都不读取该字段。
+
 ## 测试策略与真实效果检查 {#test-policy-and-real-effect-checks}
 
 新项目带有标准的 `tabilet/memory-bank/test-policy.md`。它把每项检查分为两类。**O 类**（离线）检查使用

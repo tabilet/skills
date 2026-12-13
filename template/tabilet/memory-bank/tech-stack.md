@@ -85,6 +85,13 @@ relevant environment inputs remain unchanged. Preserve the existing preflight
 before every counted protected attempt.
 <!-- END SHARED verification-environment-preflight -->
 
+**Verification isolation** — [For each affected gate name the approved
+launcher and entry point, required isolation, identity mappings, read-only
+inputs, owned outputs, private temporary storage, network, credential and
+capability limits, synthetic preflight and cleanup checks. Identify any
+approved equivalent and the evidence required before use. Keep stricter rules
+under every `ISOLATION_POLICY`. Record qualification separately from test results.]
+
 ### Retirement readers
 
 The owner may declare additional readers of retired records here. Leave the

@@ -2,7 +2,7 @@
 name: memory-bank-propose
 description: Turn a requested feature, candidate promotion, future direction change, or memory-bank cleanup into approved planning updates in an initialized memory bank. Use Reconcile for incoming engineering reviews.
 disable-model-invocation: false
-argument-hint: "[<requested outcome or candidate direction>] [--stages | --stage STG-01 | --cleanup [heavy FILE]] [--environment dangerous|sandbox|least [modifiers]] [--test standard|browserlight|golight|rustlight|tslight|jslight|pythonlight]"
+argument-hint: "[<requested outcome or candidate direction>] [--stages | --stage STG-01 | --cleanup [heavy FILE]] [--environment dangerous|sandbox|least [modifiers]] [--isolation project|auto|rootless] [--test standard|browserlight|golight|rustlight|tslight|jslight|pythonlight]"
 ---
 
 # Propose A Requested Change
@@ -51,6 +51,11 @@ specification in `tabilet/memory-bank/milestone.md`. Even under `--environment d
 destructive and privileged operations (`sudo`, `ssh`, live browser, or repository
 pushes outside the active workspace directory) are never blanket auto-granted
 unless explicitly authorized via modifiers like `plus sudo`.
+
+Accept `--isolation project|auto|rootless` independently. Apply the isolation
+planning block in the shared plan-update reference. Propose `auto` for new
+dangerous launches and `project` for sandbox or least. Preserve existing
+choices and denials. Isolation adds no authority.
 
 An optional test profile selector is `--test standard` (default when omitted),
 `--test browserlight`, `--test golight`, `--test rustlight`, `--test tslight`,

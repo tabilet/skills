@@ -28,6 +28,10 @@ and small, and assigns physical browser proof to a named final release gate.
 
 Chapter registration is optional. An adopting project keeps startup rules and the archive lane registry in their owning files and routes current subsystem design through marked chapter pointers.
 
+Choose [verification isolation](goal.md#verification-isolation) separately with
+`--isolation project|auto|rootless`. New dangerous proposals default to `auto`,
+sandbox and least to `project`. A refresh preserves existing choices and denials.
+
 ## When to use it
 
 Once, on a project with no initialized milestone and status harness. That

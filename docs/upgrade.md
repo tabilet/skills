@@ -158,6 +158,9 @@ Retiring older milestones is separate work that needs its own scope and closure
 evidence. A separately installed API harness needs its own compatibility check
 or update.
 
+Upgrade preserves [verification isolation](goal.md#verification-isolation),
+including an omitted `ISOLATION_POLICY`. It never inserts a local grant by inference.
+
 ## Adopting authorization guidance
 
 Offer optional milestone `AUTHORIZATION_REQUIREMENTS` and request

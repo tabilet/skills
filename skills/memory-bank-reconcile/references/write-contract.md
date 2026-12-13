@@ -190,7 +190,11 @@ retain `GOAL_PROTOCOL: <path>`, invoke that selected protocol, and use its actua
 path/hash in `GOAL_IDENTITY`; never substitute stock identity. A protocol
 switch requires explicit approval. A package-local `tabilet/GOAL.md` is optional.
 
-Use this shape with project values:
+Use this shape with project values. Replace defaults using the isolation
+planning block in [plan-update.md](plan-update.md). Preserve `ISOLATION_POLICY`
+and the actual grant map on refresh, including denials and legacy omission.
+Keep the approved `CORRECTIVE_PLANNING` value. If absent, use
+`CORRECTIVE_PLANNING: confirm` even for a new `--environment dangerous` launch.
 
 ```text
 # Disposable multi-milestone launch reference.
@@ -214,6 +218,7 @@ DOWNSTREAM_IMPACTS:
 M01 -> M02
 
 TEST_POLICY: <resolved path or none>
+ISOLATION_POLICY: project
 INSTRUMENTATION_SCOPE: <resolved options or none>
 COMMIT_POLICY: task
 SUGGESTED_UPDATE: confirm
@@ -238,15 +243,10 @@ downstream consumers. When refreshing `suggested.txt`, preserve existing human
 `[+]`, `[-]`, and `[~]` decisions and any explicit `SUGGESTED_UPDATE` policy
 (defaulting to `confirm`, with `auto` permitting orchestrator milestone refreshes),
 and synthesize new candidate grants with `[ ]` (or `[~]` under goal policy).
-Under `--environment dangerous`, synthesize hands-free defaults: `SUGGESTED_UPDATE: auto`,
-`SCOPE_POLICY: workspace-contained`, `COMMIT_POLICY: task`, and ambient `GLOBAL:` grants
-(`- [~] global-local-verify`, one proposed `[+]` push grant per concrete repository/remote/ref), which enable the goal protocol's standing
-revision envelope for unprivileged workspace-local verification; write an explicit `standing`
-block only for local, disposable `cli.local` checks, marked `[~]`, with a budget no larger than the
-gate's default of 3, while destructive actions (`sudo`,
-`ssh`, live browser, external pushes outside the workspace) remain ungranted unless modified,
-and then as exact-command grants without a `standing` block.
-Include recommended runner flags in comments (`# Recommended harness flags: ALLOW_UNSANDBOXED_SHELL=1`).
+For a new dangerous proposal use the shared `global-local-verify` entry
+subject to local restrictions. Only effective scoped grants can
+enable the goal protocol's standing revision envelope for unprivileged workspace-local verification.
+Keep privileged grants exact and without a `standing` block.
 Under `--environment sandbox` (default when omitted), maintain standard fail-safe policies (marking an explicit `standing` grant for local verification as `[ ]`).
 Under `--environment least`, enforce strict least privilege (`AUTHORIZATION_GRANTS: {}`; a modifier-added grant is proposed as `[ ]`).
 Modifier expressions like `but <action> in milestone <ID>` attach local milestone policy overrides.

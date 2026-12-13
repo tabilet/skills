@@ -290,7 +290,8 @@ spelling so an inbound link survives translation.
   within the approved horizon and smoothly continue). Scope resolution defaults to
   `SCOPE_POLICY: strict` (exact string matches); `SCOPE_POLICY: workspace-contained`
   authorizes binding approved `cli.local` work to sibling repositories within the
-  approved workspace root and organization. Push targets always stay exact;
+  approved workspace root and organization only within approved assignments and
+  write ownership. Push targets always stay exact;
   workspace containment grants no additional push destinations. The standing revision envelope
   for unprivileged workspace-local verification retries (with its optional `standing` block)
   is defined only in `GOAL.md`; it never covers `sudo`, `ssh`, live browser, or push grants,
@@ -299,8 +300,18 @@ spelling so an inbound link survives translation.
   that narrow or override global launch defaults.
   Planning skills accept `--environment dangerous`, `sandbox` (default), or `least` (with modifiers
   `plus`, `minus`, `but ... in milestone ...`) to synthesize launch parameters and milestone policies
-  declaratively from day one. A preset only decides which explicit grants planning writes into
+  declaratively from day one. A preset proposes explicit policies and grants in
   launch input; the executor reads the resolved grants and markers, never the preset.
+  Planning skills accept `--isolation project|auto|rootless` independently.
+  New dangerous proposals select `auto` and propose the scoped `[~]`
+  `global-local-verify` entry unless restricted. Sandbox and least select
+  `project`. Preserve explicit policy, legacy omission, ownership and denials.
+  Keep the isolation-planning and verification-isolation blocks byte-identical
+  across their consumers. Only interactive Goal and Next resolve
+  `ISOLATION_POLICY`. Project launchers must demonstrate required properties.
+  The optional `python3 tests/rootless_smoke.py` exercises a disposable Linux
+  fixture with unprivileged Bubblewrap and static BusyBox at the paths in the
+  test. It runs separately from the portable suite and qualifies no project.
   Planning skills also accept `--test standard` (default), `browserlight`, `golight`, `rustlight`,
   `tslight`, `jslight`, or `pythonlight` to establish verification and testing standards in
   `tabilet/memory-bank/tech-stack.md` from day one. Light profiles default to a 30-second
@@ -406,10 +417,9 @@ spelling so an inbound link survives translation.
   `references/model-policy.md`; planning preserves explicit policy and adds it
   only when requested. The Python API paths do not consume model policy.
 - `GOAL.md` and the template milestone review use the same bounded review-fix
-  gate. The template clarifies that the execution owner decides the disposition
+  gate. Both specify that the execution owner decides the disposition
   in the finding's iteration and includes additional verification and re-review
-  in the cost of a fix. Carry that clarification into the next deliberate stock
-  protocol revision. The separate reason to fix a defect that later work builds
+  in the cost of a fix. The separate reason to fix a defect that later work builds
   on still applies. Only P1 and higher block (an unmet or unproven acceptance line is P1).
   The initial deep-review pass is iteration 1 and covers the full milestone
   diff; later iterations review only the prior blocking findings, the change

@@ -121,6 +121,8 @@ Upgrade 从不写出合并后的协议。它还会改写 `AGENTS.md` 和 `milest
 退役旧里程碑是另一件独立的工作，需要自己的作用域，也需要自己的关闭证据。单独安装的 API 运行器，
 也要自己再做一次兼容性检查或更新。
 
+升级会保留[验证隔离](goal.md#verification-isolation)选择，原来省略的 `ISOLATION_POLICY` 仍然省略。不会自行推断并添加本地授予。
+
 ## 采用授权指导 {#adopting-authorization-guidance}
 
 可选的里程碑 `AUTHORIZATION_REQUIREMENTS` 和请求 `AUTHORIZATION_GRANTS` 须作为明确批准的合并来采用。

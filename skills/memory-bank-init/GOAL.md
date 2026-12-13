@@ -189,6 +189,7 @@ F01 -> P01, O01
 S01 -> P01, X01
 
 TEST_POLICY: tabilet/memory-bank/test-policy.md
+ISOLATION_POLICY: project
 INSTRUMENTATION_SCOPE: none
 PARALLELISM: 3
 INTEGRATION: local-rebase-ff
@@ -320,6 +321,8 @@ Input rules:
   Resolve it as stated in Test Policy Resolution under Verify And Deep-Review.
   A project declaring its test policy in `AGENTS.md` normally omits this field.
   Preserve an explicit value on resume and launch refresh.
+- `ISOLATION_POLICY` is optional. Resolve it under Verification isolation
+  before any verification, independently of test method and permissions.
 - `INSTRUMENTATION_SCOPE` is optional: `none` (default when omitted), or one
   `<tool> = <option>` line per tool under the field, each narrowing an instrumented
   gate as the test policy's instrumentation-scope advice allows. Planning pre-fills
@@ -369,7 +372,8 @@ Input rules:
     repository path, remote URL, or ref not matched letter-for-letter is treated as
     scope drift and pauses for explicit human authorization before execution.
   - `workspace-contained`: authorizes binding already approved `cli.local` work
-    to sibling repositories within the approved workspace root and organization.
+    to assigned sibling repositories within the approved workspace root and
+    organization, subject to approved access and write ownership.
     It never extends `git.push` targets: each push still needs its own approved
     concrete repository, remote, ref and content scope. It also enables the
     standing revision envelope defined with the authorization contract below for
@@ -518,6 +522,99 @@ Grant scopes cannot contain unresolved placeholders, wildcard targets, or
 blanket booleans such as `sudo: true`. Never store passwords, tokens, private
 keys, or other credential values in declarations, grants, or approval context.
 
+### Verification isolation
+
+<!-- BEGIN SHARED verification-isolation -->
+Resolve `ISOLATION_POLICY` before dispatch from the human-approved request
+(including verified launch input). Accept one scalar, `project`, `auto` or
+`rootless`. Reject unknown, duplicate or conflicting values. Omission keeps
+the project mechanism on a fresh run and preserves the approved selection on
+resume. Never infer a dangerous preset or grant from any policy combination.
+Apply the stricter project, milestone, host and tool constraints at every gate,
+even with no test policy. Pause on incompatible requirements. Pass the choice,
+requirements, narrowed authority and qualification evidence to every assignment
+and review brief. Preserve them on authorized refresh and resume, rechecking
+approval and identity before use. A policy change needs explicit human approval.
+When using `suggested.txt`, verify the approved raw-byte SHA256 or its
+authorized successor before relying on the selection or any grant. A matching
+hash alone cannot activate pending actions or restore withdrawn permission.
+
+- `project` follows the existing project mechanism, including mandatory isolation.
+- `rootless` requires a qualified rootless launcher. No substitute is permitted.
+- `auto` tries compatible rootless verification first. Only if unavailable or
+  incompatible before the gate starts may it use an already authorized
+  equivalent proven to meet every requirement. Record why and the evidence.
+  Never switch environments to retry a failed test or bypass a denial.
+
+Apply the qualification steps below to `auto` and `rootless` candidates.
+With `project` or legacy omission, keep the project's own preflight rules.
+Rootless means the launcher and workload run without host root or a privileged
+daemon. Verify the host-side identity and mapping even for a process that
+appears as root inside a user namespace.
+
+If no candidate qualifies, pause the affected gate and dependents. Report the
+failed or unknown check, expected and observed values, missing authority and
+smallest owner setup or project change needed. Never silently fall back to
+host execution or sudo, weaken isolation, skip tests or mark the gate passed.
+
+**Authority before probing.** Isolation grants nothing. Use only existing
+authority for the assigned task. An empty `AUTHORIZATION_GRANTS: {}` supplies
+no standing grant. Honor local denials and narrower ownership even under
+`workspace-contained`. Resolve real paths, repository identities, links and
+mount sources before use. Workspace or organization membership alone grants
+no repository access. Bind only approved inputs, use read-only sibling
+dependencies by default and isolate writable state per task. Require explicit
+write ownership for each writable repository and fresh authority for uncovered
+access. A private sandbox `/tmp` must be proved disposable and independent of
+host storage outside approved paths. Host `/tmp` and `$TMPDIR`, including bind
+mounts, still need explicit coverage outside the workspace.
+
+An authorized disposable probe and subsequent qualified use of an existing
+project-approved launcher count as ordinary `cli.local` only within the
+approved identity mapping and isolation contract. Reuse effective permission
+within those bounds without requesting setup approval again. Standard host-installed
+mapping helpers may exercise narrowly delegated privilege only through that
+launcher for those mappings. No arbitrary helper calls, installs, host
+configuration or elevation. Privileged setup, SSH, live browser, push,
+deployments and paid APIs retain their own exact approval requirements.
+
+**Qualification before use.** The project supplies the launcher, required
+properties and synthetic checks. These instructions do not enforce OS isolation.
+
+1. Inspect prerequisites without changing the host. On Linux check the launcher,
+   kernel and host policy support for user namespaces and, where needed,
+   `newuidmap`, `newgidmap` and assigned subordinate UID/GID ranges. Report
+   missing tools, ranges or policy support to the owner. Identify the exact
+   prerequisite to provision or the restriction to resolve, and the probe
+   to rerun afterward. Presence alone is insufficient. Never install or
+   reconfigure automatically.
+2. Run a disposable synthetic preflight through the actual launch path with
+   the proposed settings. Use synthetic canaries, never real credentials or
+   external services. Compare observed process UID/GID and mappings, filesystem
+   ownership and permissions, visible mounts, permitted writes and denied
+   writes, private temporary storage, secret and credential isolation (including
+   inherited environment and sockets), network reachability and dropped
+   capabilities against the required contract. Verify cleanup of owned
+   processes, mounts and outputs on success and failure. Unknown results do
+   not qualify. Stop on uncertain effects or cleanup before any further run.
+3. Record sanitized evidence in existing status notes or trusted run state.
+   Bind it to the project and assignment, launcher and toolchain identities,
+   launch arguments, image, mappings, kernel and host policy, effective mounts,
+   writable paths, credential exposure controls, network and capability policy.
+   Recheck before each use, including child dispatch and resume. Invalidate
+   and requalify on relevant drift or missing evidence. Recheck authority
+   separately whenever scope changes. Requalification cannot authorize
+   a change to a grant's fixed boundary.
+4. Qualification is not a test result. Source edits can require fresh gates
+   without invalidating an unchanged environment. Run the project's named
+   entry point inside the qualified boundary. Preserve required preflights,
+   owner reservations before protected runs, budgets, stop rules, attempt and
+   review counters, and exact timing or gate exceptions. Only fast readiness
+   checks get the existing preflight exemption. Count protected qualification
+   runs under their applicable limits, including failures and cancellations.
+   No new retry or recovery authority follows from isolation.
+<!-- END SHARED verification-isolation -->
+
 ### Push content scope
 
 A `git.push` grant still requires a concrete repository, remote URL, destination
@@ -577,7 +674,9 @@ in status notes without asking again. A temporary output path is a path inside
 the active workspace root or an absolute directory listed in
 `permitted_revisions`; the system temporary directory (`/tmp`, `$TMPDIR`) is
 outside the workspace and is covered only when listed, otherwise the action
-pauses. First prefer an existing authorized, ignored workspace scratch location
+pauses. This rule concerns host storage. A verified private sandbox `/tmp`
+within the approved isolation boundary exposes no host temporary directory.
+First prefer an existing authorized, ignored workspace scratch location
 and configure the tool to use it when supported. Verify containment after resolving
 symlinks, avoid user-owned files and collisions, and clean up only owned outputs.
 Do not broaden permissions merely to use a tool's default temporary directory.
@@ -607,8 +706,8 @@ bind, and an extension of one never extends the other. For checks outside both
 gates, only the applicable grant budget is counted. A preset never writes a
 budget above the verification-attempt gate's default.
 
-Presets decide only which explicit grants planning skills write into launch
-input. The executor reads the resolved grants and markers and never infers a
+Presets propose explicit launch policies and grants at planning time.
+The executor reads the resolved grants and markers and never infers a
 preset from `SCOPE_POLICY`. Planning skills may mark an explicit standing grant
 for local, disposable verification `[~]`, which is effective when the human
 approves the launch checksum; a standing grant under `sandbox` starts as `[ ]`
@@ -679,7 +778,8 @@ as `[ ]`.
    recovery conditions; freeze and record their concrete inputs in status notes
    without asking for approval again. Under `SCOPE_POLICY: workspace-contained`,
    approved `cli.local` work can bind to sibling repositories within the approved
-   workspace root and organization without re-prompting. Push targets remain exact;
+   workspace root and organization without re-prompting only for covered
+   assignments and access modes. A sibling path alone grants no write access. Push targets remain exact;
    new push repositories, remotes or refs require explicit approval even inside
    that workspace. Scope extensions outside the workspace require fresh approval. A later scoped approval adds or replaces the
    relevant grant in the resolved conversation context.
@@ -1011,7 +1111,7 @@ Before the first milestone:
    completion dependency; follow its authorized disposition and successor.
    Terminal task rows alone are insufficient: resume any incomplete milestone
    review, verification, reconciliation, or closure instead of skipping it.
-7. Determine required verification, commit policy, related repositories, and
+7. Determine required verification, `ISOLATION_POLICY`, commit policy, related repositories, and
    external-mutation authority before making changes. Resolve milestone
    requirements and human-approved grants using the authorization contract;
    materialize the request and approval context before execution.
@@ -1614,7 +1714,9 @@ iteration 1. In each iteration:
    contract or interface, a persisted format such as a schema, ledger or wire
    format, a public API, or tests encoding the behavior); to **carry** it in the
    project's open review findings register; or, for Lower only, to **decline**
-   with a one-line rationale.
+   with a one-line rationale. The execution owner chooses the disposition in
+   the iteration that found it. When judging whether a fix is cheap, count the
+   additional verification and re-review it would require.
 4. Any change made in response to a review, blocking or not, is verified and
    reviewed by a later iteration before closure. Recording findings,
    dispositions, review counters, reviewed state, register rows and owner notes

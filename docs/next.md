@@ -20,6 +20,11 @@ For direct skill-folder installs, see the
 
 For adopted chapters, follow the relevant startup pointer, update the authoritative chapter with the code and give the reviewer its path. Capture opening registrations once. At closure show additions and removals, chapter bytes and subtotal, the combined startup and chapter size, and journal growth separately.
 
+In a fresh request without a launch file, use `ISOLATION_POLICY: rootless` to
+require [qualified rootless verification](goal.md#verification-isolation).
+A resumed assignment keeps its approved policy and limits. To change a
+launch selection, approve the revised launch and its new checksum first.
+
 ## When to use it
 
 Use it when an initialized project has an approved task ready for execution.

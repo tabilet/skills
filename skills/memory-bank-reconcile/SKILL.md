@@ -2,7 +2,7 @@
 name: memory-bank-reconcile
 description: Turn a new engineering review into approved planning changes in an existing memory bank. Use for review intake; implementation is separate.
 disable-model-invocation: false
-argument-hint: <review source> [--environment dangerous|sandbox|least [modifiers]] [--test standard|browserlight|golight|rustlight|tslight|jslight|pythonlight]
+argument-hint: <review source> [--environment dangerous|sandbox|least [modifiers]] [--isolation project|auto|rootless] [--test standard|browserlight|golight|rustlight|tslight|jslight|pythonlight]
 ---
 
 # Reconcile A New Review
@@ -152,6 +152,11 @@ Use the shared plan-update reference for optional milestone
 Accept `--environment dangerous`, `--environment sandbox` (default when omitted), or
 `--environment least` (with optional modifiers `plus`, `minus`, `but ... in milestone ...`)
 to update or preserve the environment stance.
+Accept `--isolation project|auto|rootless` independently. Apply the isolation
+planning block in the shared plan-update reference. Propose `auto` for new
+dangerous launches and `project` for sandbox or least. Preserve existing
+choices and denials. Isolation adds no authority.
+
 Accept `--test standard` (default when omitted), `browserlight`, `golight`, `rustlight`,
 `tslight`, `jslight`, or `pythonlight` when updating verification and testing standards
 in `tabilet/memory-bank/tech-stack.md` and `AGENTS.md`.

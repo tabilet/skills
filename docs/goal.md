@@ -469,6 +469,74 @@ scratch directory over requesting access to `/tmp`; resolve symlinks and preserv
 user files. None of these choices increases permissions or attempt/review limits.
 
 
+## Verification isolation {#verification-isolation}
+
+To require rootless verification, include `--isolation rootless` in an Init,
+Propose or Reconcile request. In a fresh interactive Goal or Next request
+without a launch file, use `ISOLATION_POLICY: rootless`. If you use an
+approved `suggested.txt`, a conflicting request pauses execution. To change
+the selection, approve the revised launch and its new checksum before use.
+The choice applies independently of test profiles and permissions.
+
+| Value | What happens before a gate |
+| --- | --- |
+| `project` | Follow the project's existing mechanism, including mandatory isolation. |
+| `auto` | Try qualified rootless first. If unavailable or incompatible, use only an already authorized equivalent that meets every requirement. |
+| `rootless` | Require successful rootless qualification. If it fails, pause the gate. |
+
+On new proposals `--environment dangerous` defaults to `auto`. Sandbox and
+least default to `project`. Explicit choices win within stricter local rules.
+Older launches keep their behavior. Refresh, resume, Reconcile and Upgrade
+preserve the approved selection and restrictions. No suitable environment
+means the affected gate waits. For projects that run ordinary host tests
+without a qualifying launcher, select `--isolation project` to keep that
+workflow. A test failure never triggers a switch to the host, sudo or another
+launcher.
+
+These are the shared local defaults for a new dangerous proposal, subject
+to denials and explicit overrides. Init and Propose also propose
+`CORRECTIVE_PLANNING: auto`. Reconcile keeps the approved value and uses
+`confirm` if absent, even for a new launch.
+
+```text
+ISOLATION_POLICY: auto
+SUGGESTED_UPDATE: auto
+SCOPE_POLICY: workspace-contained
+COMMIT_POLICY: task
+EXTERNAL_MUTATIONS: none
+AUTHORIZATION_GRANTS:
+  GLOBAL:
+    - [~] grant_id: global-local-verify
+      action: cli.local
+      executor: assigned-agent
+      scope:
+        task: declared-implementation-and-verification
+```
+
+The grant is proposed until the human approves the launch and the executor
+verifies its checksum. An empty map supplies no such grant. Assignment and
+write ownership still limit access. Mount only needed inputs, normally read-only
+for sibling dependencies, and keep writable state private to the task. Sharing
+a workspace or organization gives no write permission. A private, disposable
+`/tmp` inside isolation must be independent of host temporary storage.
+Host temporary paths still require coverage.
+
+The project supplies its approved launcher, identity mappings and checks.
+On Linux, inspect user namespace support and any required `newuidmap`,
+`newgidmap` and subordinate ID ranges. A disposable synthetic probe through
+that launcher must demonstrate process IDs, ownership, permissions, mount
+visibility, writable paths, credential isolation, network limits, dropped
+capabilities and cleanup. Report missing prerequisites without changing the
+host. Normal use of delegated mapping helpers through the approved launcher
+does not authorize arbitrary helper commands, setup or external operations.
+
+Record the evidence, recheck before use and requalify when the launcher,
+toolchain, mappings, host policy, mounts or network change. Source edits can
+require fresh tests even when qualification remains valid. Attempts, budgets
+and stop rules still apply. The [interactive contract](https://github.com/tabilet/skills/blob/main/GOAL.md#verification-isolation)
+guides the agent. The launcher must enforce the boundary. Neither the Python
+host-shell runner nor the Docker controller consumes this setting.
+
 ## Test policy and real-effect checks {#test-policy-and-real-effect-checks}
 
 A new project carries a stock `tabilet/memory-bank/test-policy.md`. It sorts

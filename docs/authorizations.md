@@ -172,13 +172,14 @@ flowchart LR
    checksums in session state, and smoothly advance to the next milestone without
    pausing for manual re-approval.
 3. **Ambient Grants (`GLOBAL:`) with `[+]` or `[~]`**: Pre-authorize necessary actions
-   globally so child workers inherit authority automatically:
+   with each worker limited to its approved assignment and write ownership:
    - `- [~] grant_id: global-local-verify` for local build and test execution.
    - `- [+] grant_id: global-repo-push` for repositories requiring remote publishing
      only when downstream consumers depend on it.
 4. **Bounded Scope Policy (`SCOPE_POLICY: workspace-contained`)**: Authorizes the
    orchestrator to bind approved `cli.local` work to sibling repositories within
-   the approved workspace root and organization. Push targets remain exact and
+   the approved workspace root and organization only for assigned access.
+   Require write ownership for any writable sibling. Push targets remain exact and
    require separate concrete grants; workspace containment does not publish work.
 
 ### Explicitly Approved Conditional Push (`[+]`) for Multi-Package Development
@@ -217,7 +218,7 @@ How `SCOPE_POLICY` interacts with this rule:
   to an unprivileged workspace-local verification grant (see below). Any new sibling repository path,
   unexpected destination ref, or remote URL pauses for human confirmation.
 - **Under `SCOPE_POLICY: workspace-contained`**: Approved local CLI work can bind to
-  sibling repositories inside the approved workspace root and organization. It
+  assigned sibling repositories inside the approved workspace root and organization. It
   enables the local verification envelope, but never extends a push grant's target.
 - **Standing revision envelope** (defined only in
   [`GOAL.md`](https://github.com/tabilet/skills/blob/main/GOAL.md#standing-revision-envelope)): an effective
@@ -352,7 +353,7 @@ AUTHORIZATION_GRANTS:
 
 ### Example A: Single-Repository Autonomous Milestone Run
 
-For a standalone project executing milestones `M01`, `M02`, and `M03` locally:
+For a new local dangerous proposal from Init or Propose, subject to human launch approval, checksum verification and project restrictions, use these defaults.
 
 ```text
 Using the memory-bank goal protocol, execute this loop.
@@ -363,6 +364,9 @@ PARALLELISM: 1
 INTEGRATION: none
 COMMIT_POLICY: task
 SUGGESTED_UPDATE: auto
+SCOPE_POLICY: workspace-contained
+CORRECTIVE_PLANNING: auto
+ISOLATION_POLICY: auto
 EXTERNAL_MUTATIONS: none
 
 AUTHORIZATION_GRANTS:
@@ -579,6 +583,13 @@ Rather than hand-crafting `SUGGESTED_UPDATE`, `SCOPE_POLICY`, `COMMIT_POLICY`, a
 grants when authoring plans, planning skills (`memory-bank-init`, `memory-bank-propose`, and
 `memory-bank-reconcile`) provide the `--environment` option:
 
+Select [verification isolation](goal.md#verification-isolation) independently
+with `--isolation project|auto|rootless`. On new proposals dangerous defaults
+to `auto`, sandbox and least to `project`. Omitted flags preserve existing
+choices. Isolation adds no grant and an empty grant map never implies
+`global-local-verify`. Reconcile preserves approved authority. The host-shell
+runner and Docker controller do not consume `ISOLATION_POLICY`.
+
 ### Base Environments
 
 1. **`--environment dangerous`**:
@@ -586,9 +597,9 @@ grants when authoring plans, planning skills (`memory-bank-init`, `memory-bank-p
      - `SUGGESTED_UPDATE: auto`
      - `SCOPE_POLICY: workspace-contained`
      - `COMMIT_POLICY: task`
-     - Ambient `GLOBAL:` grants with `[~]` for verification and one proposed `[+]` grant per concrete push target.
+     - Ambient `GLOBAL:` grants with `[~]` for verification and one proposed `[+]` grant per concrete push target within the approved workspace. A local checkout does not extend that scope to a foreign remote.
    - Enables the standing revision envelope for unprivileged workspace-local verification only: the ambient `global-local-verify` grant is `[~]`, and a milestone that declares a multi-attempt local qualification loop gets an explicit `standing` block (budget at most the gate's default of 3) on a `[~]` `cli.local` grant. The executor reads only those resolved grants and markers, never the preset.
-   - Preserves core security invariants: destructive or privileged operations (`sudo`, `ssh`, live browser, or external repository push outside the active workspace) remain ungranted (`[ ]` or omitted) unless an explicit modifier authorizes them.
+   - Preserves core security invariants: destructive or privileged operations (`sudo`, `ssh`, live browser, or push to a repository or remote outside the approved workspace) remain ungranted (`[ ]` or omitted) unless an explicit modifier authorizes them.
    - Emits recommended harness runner flags in launch comments (`# Recommended harness flags: ALLOW_UNSANDBOXED_SHELL=1`).
 2. **`--environment sandbox`** (Default):
    - Standard fail-safe configuration: `SUGGESTED_UPDATE: confirm`, `SCOPE_POLICY: strict`, `COMMIT_POLICY: task`, `AUTHORIZATION_GRANTS: {}` (or proposed grants marked `[ ]`).

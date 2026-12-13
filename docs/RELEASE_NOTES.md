@@ -1,3 +1,25 @@
+# memory-bank v2.30.0
+
+Init, Propose and Reconcile accept `--isolation project|auto|rootless`.
+Interactive Goal and Next use `ISOLATION_POLICY`. New dangerous proposals
+default to `auto`, which tries qualified rootless verification first and
+allows only an already authorized equivalent that meets every requirement.
+If neither qualifies, the affected check pauses. Choose `rootless` to require
+it or `project` to keep the project's existing mechanism. Sandbox and least
+default to `project`. Existing launches retain their behavior.
+
+Dangerous proposals include the scoped `global-local-verify` grant unless
+restricted. Launch approval and checksum verification still apply. Assignment
+and write ownership constrain sibling access. Isolation grants no permissions.
+
+Projects supply the launcher and qualification checks. The optional Linux
+smoke test covers a single-ID Bubblewrap fixture. The Python API runner and
+Docker controller are unchanged.
+
+The stock `GOAL.md` fingerprint is now
+`182943849e5aaaed70f07c742e5dc192fceb1d7a969f9d7f2de574c65c8b7eb9`.
+Recheck protocol identity before resuming an approved run.
+
 # memory-bank v2.29.0
 
 Propose adds opt-in `--cleanup heavy FILE` with per-batch meaning review and

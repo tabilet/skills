@@ -28,6 +28,8 @@
 
 项目可以为持久化记录定义保证级别，这样可重建的提示信息就不必承担全套持久性保证。此时 Propose 会在审批请求中列出每条新记录的级别，由你批准；agent 绝不自行指定。
 
+用 `--isolation project|auto|rootless` 单独选择[验证隔离](goal.md#verification-isolation)。新方案中 dangerous 默认用 `auto`，sandbox 和 least 默认用 `project`。刷新时保留已有选择和拒绝决定。
+
 ## 纠正规划预设 {#corrective-planning-preset}
 
 对未来执行，`--environment dangerous` 提议 `CORRECTIVE_PLANNING: auto`，sandbox 和 least 提议 `confirm`。

@@ -83,25 +83,85 @@ Fresh launches default to `OPTION_POLICY: confirm`; environment presets do
 not change it. Keep an ordinary-prose option deferral when a retained protocol
 does not support the structured field; do not silently switch protocols.
 
-Under `--environment dangerous`, synthesize hands-free execution defaults from day one:
-`SUGGESTED_UPDATE: auto`, `SCOPE_POLICY: workspace-contained`, `COMMIT_POLICY: task`,
-and ambient `GLOBAL:` grants (`- [~] global-local-verify` for local implementation and verification,
-and one proposed `[+]` push grant per concrete repository/remote/ref needed by the goal). `SCOPE_POLICY: workspace-contained`
-and `global-local-verify` (`[~]`) enable the goal protocol's standing revision envelope for unprivileged
-workspace-local verification; write an explicit `standing` block (schema in `GOAL.md`) only for such
-local, disposable `cli.local` checks, marked `[~]` (effective when the human approves the launch checksum)
-with a budget no larger than the gate's default of 3. Destructive or privileged
-operations (`sudo`, `ssh`, live browser, external pushes outside the workspace) remain `[ ]` or
-omitted unless an explicit modifier (such as `plus sudo`) authorizes them, and then as an exact-command
-grant without a `standing` block. Add a launch comment
-with recommended runner flags: `# Recommended harness flags: ALLOW_UNSANDBOXED_SHELL=1`
-(and `ALLOW_DANGEROUS_COMMANDS=1` if `sudo` is granted).
+<!-- BEGIN SHARED isolation-planning -->
+Accept one optional `--isolation project|auto|rootless` independently of
+`--environment` and `--test`. Reject invalid or repeated selectors. In a new
+launch proposal emit the explicit choice, otherwise use these defaults:
+
+| Environment | ISOLATION_POLICY |
+| --- | --- |
+| dangerous | auto |
+| sandbox | project |
+| least | project |
+
+`project` keeps the project mechanism. `auto` prefers qualified rootless,
+then only an already authorized equivalent meeting every requirement.
+`rootless` requires successful rootless qualification. Keep stricter local
+requirements and surface conflicts before approval. In verification standards
+identify the project launcher, mappings, permitted inputs and writes, private
+scratch, network, credential and capability limits, cleanup and synthetic
+evidence needed. Report missing prerequisites. Never promise host setup.
+
+For a new `--environment dangerous` proposal, replace the example defaults
+and empty grant map with these shared fields (local-only example,
+PROPOSED — NOT APPROVED). Resolve `CORRECTIVE_PLANNING` separately by skill
+as described below. Merge other concrete grants by stable ID.
+
+```text
+ISOLATION_POLICY: auto
+SUGGESTED_UPDATE: auto
+SCOPE_POLICY: workspace-contained
+COMMIT_POLICY: task
+EXTERNAL_MUTATIONS: none
+AUTHORIZATION_GRANTS:
+  GLOBAL:
+    - [~] grant_id: global-local-verify
+      action: cli.local
+      executor: assigned-agent
+      scope:
+        task: declared-implementation-and-verification
+```
+
+Explicit choices override defaults independently. Changing isolation alone
+never adds a grant. Preserve denials, pending decisions, narrower scopes and
+milestone restrictions. Do not insert a conflicting grant or duplicate an ID.
+Before hashing, verify the local entry is present exactly once when applicable.
+An empty map never implies it. A denied local action stays denied. Neither
+workspace membership nor a global grant expands assignment or write ownership.
+
+On refresh preserve `ISOLATION_POLICY`, including legacy omission, unless the
+owner explicitly approves a change. Reconcile preserves existing authority.
+Never backfill grants from other policies or a missing selector. Show a
+missing requested grant as a separate proposed change for human approval.
+Keep approved launch bytes until an authorized transition. Isolation confers
+no authority. Require human launch approval and checksum verification before
+using the proposed automatic grant. Never activate pending grants this way.
+
+`SCOPE_POLICY: workspace-contained` and effective `global-local-verify`
+enable the goal protocol's standing revision envelope for unprivileged
+workspace-local verification. For a declared retry loop, add an explicit
+`standing` block (schema in `GOAL.md`) only for local disposable `cli.local`
+checks, marked `[~]` under dangerous with a budget at most 3. Keep privileged
+operations (`sudo`, `ssh`, live browser) pending or omitted unless explicitly
+authorized, then use an exact-command grant without a `standing` block.
+Under dangerous, propose one `[+]` grant per intended push target within
+the approved workspace, with a concrete repository, remote and ref subject
+to separate human approval and the push checks below. Pushes to repositories
+or remotes outside the approved workspace stay `[ ]` or omitted unless an
+explicit human modifier authorizes that exact target. An in-workspace checkout
+does not cover a foreign remote. Preserve denials in every case.
+
+Runner flags in launch comments (`# Recommended harness flags: ALLOW_UNSANDBOXED_SHELL=1`)
+concern only separately authorized host-shell runs. They cannot provide isolation.
+
 For Init and Propose, also propose `CORRECTIVE_PLANNING: auto` in dangerous
 mode, and `CORRECTIVE_PLANNING: confirm` in sandbox or least mode. Explicit
 human policy overrides the preset. Reconcile preserves the approved corrective
-policy during ordinary refreshes; an absent policy defaults to `confirm`.
-Changing that standing policy requires human approval, even inside an automatic
-correction. Omitted selectors in an existing plan preserve its explicit policy.
+policy. Without an approved value, Reconcile uses `CORRECTIVE_PLANNING: confirm`
+even for a new dangerous launch. Changing that policy requires human approval, even inside
+an automatic correction. Omitted selectors in an existing plan preserve its explicit policy.
+<!-- END SHARED isolation-planning -->
+
 <!-- BEGIN SHARED continuous-launch-planning -->
 Keep the active checksum-approved launch byte-identical, including comments.
 Record grant consumption and withdrawal in the owning status and consult it

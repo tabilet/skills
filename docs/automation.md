@@ -125,11 +125,11 @@ and `GLOBAL:` grants in `suggested.txt`, planning skills (`memory-bank-init`,
 - **`--environment dangerous`**: Configures maximal hands-free execution from day one:
   - Sets `SUGGESTED_UPDATE: auto`;
   - Init and Propose propose `CORRECTIVE_PLANNING: auto`; Reconcile preserves an existing approved corrective policy, defaulting to `confirm` when absent;
-  - Sets `SCOPE_POLICY: workspace-contained` (binds approved local CLI work to sibling workspace repositories; push targets remain exact);
+  - Sets `SCOPE_POLICY: workspace-contained` (only for assigned repositories within approved write ownership, with exact push targets);
   - Sets `COMMIT_POLICY: task`;
   - Resolves any proposed push against `EXTERNAL_MUTATIONS` before checksum approval, preserving explicit prohibitions;
-  - Emits ambient `GLOBAL:` grants with `[~]` for verification (`global-local-verify`) and one proposed `[+]` grant per concrete repository/remote/ref needed by the goal;
-  - Preserves fail-safe invariants: destructive actions (`sudo`, `ssh`, live browser, or foreign remotes outside workspace) remain ungranted (`[ ]` or omitted) unless explicitly modified;
+  - Proposes `[~]` for local verification (`global-local-verify`) and one `[+]` grant per concrete push target within the approved workspace.
+  - Keeps pushes to outside repositories or foreign remotes pending (`[ ]`) or omitted unless an explicit modifier authorizes the exact target. Privileged commands and live browser actions also require explicit approval.
   - Recommends harness flags in comments (`# Recommended harness flags: ALLOW_UNSANDBOXED_SHELL=1`).
 - **`--environment sandbox`** (Default): Init/Propose propose `CORRECTIVE_PLANNING: confirm`. Standard fail-safe mode (`SUGGESTED_UPDATE: confirm`, `SCOPE_POLICY: strict`, proposed grants marked `[ ]`).
 - **`--environment least`**: Init/Propose propose `CORRECTIVE_PLANNING: confirm`. Least-privilege mode (`SUGGESTED_UPDATE: confirm`, `SCOPE_POLICY: strict`, all actions require manual confirmation `[ ]`, `AUTHORIZATION_GRANTS: {}`).
@@ -139,7 +139,14 @@ Natural English modifiers allow fine-grained adjustments:
 - **`minus <action>`** / **`deny <action>`** (e.g. `--environment dangerous minus git.push`): Sets `<action>` to `[-]` (denied).
 - **`but <action> in milestone <ID>`** (e.g. `--environment least but cli.local in milestone status-X00.md`): Attaches a milestone-specific policy override directly to the milestone specification in `tabilet/memory-bank/milestone.md` without polluting global launch input.
 
-The standalone Python runner (`harness/tackle-memory-bank-api-loop`) aligns directly with this model: passing `--environment dangerous` automatically satisfies the host shell access gate (`ALLOW_UNSANDBOXED_SHELL=1`), while `--environment least` disallows unsandboxed shell execution.
+Choose [verification isolation](goal.md#verification-isolation) independently
+with `--isolation project|auto|rootless`. New dangerous proposals default to
+`ISOLATION_POLICY: auto`, sandbox and least to `project`. Explicit choices,
+denials and stricter project requirements still govern. Isolation grants
+nothing. An empty grant map never implies `global-local-verify`.
+
+The Python runner and Docker controller ignore this interactive setting.
+In the standalone runner (`harness/tackle-memory-bank-api-loop`), passing `--environment dangerous` automatically satisfies the host shell access gate (`ALLOW_UNSANDBOXED_SHELL=1`), while `--environment least` disallows unsandboxed shell execution.
 
 ---
 
@@ -212,6 +219,9 @@ Run milestones M01, M02, and M03 to completion under the memory-bank goal protoc
 COMMIT_POLICY: task
 INTEGRATION: local-rebase-ff
 SUGGESTED_UPDATE: auto
+SCOPE_POLICY: workspace-contained
+CORRECTIVE_PLANNING: auto
+ISOLATION_POLICY: auto
 EXTERNAL_MUTATIONS: {grant_ids: [global-repo-push]}
 
 AUTHORIZATION_GRANTS:

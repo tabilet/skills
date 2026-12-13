@@ -2,7 +2,7 @@
 name: memory-bank-init
 description: Initialize a memory bank through project discovery and an approved milestone plan. Use when no milestone/status harness exists, including after a completed archive preflight.
 disable-model-invocation: false
-argument-hint: '"[--stages] [--environment dangerous|sandbox|least [modifiers]] [--test standard|browserlight|golight|rustlight|tslight|jslight|pythonlight]"'
+argument-hint: '"[--stages] [--environment dangerous|sandbox|least [modifiers]] [--isolation project|auto|rootless] [--test standard|browserlight|golight|rustlight|tslight|jslight|pythonlight]"'
 ---
 
 # Initialize A Memory Bank
@@ -189,6 +189,11 @@ Under `dangerous`, the proposed launch reference synthesizes hands-free defaults
 `SCOPE_POLICY: workspace-contained`, `COMMIT_POLICY: task`, and ambient `GLOBAL:` grants with `[~]`
 and `[+]`), while destructive actions (`sudo`, `ssh`, live browser, external pushes outside the
 workspace) remain ungranted unless an explicit modifier authorizes them.
+Accept `--isolation project|auto|rootless` independently. Apply the isolation
+planning block in the write contract. Propose `auto` for new
+dangerous launches and `project` for sandbox or least. Preserve existing
+choices and denials. Isolation adds no authority.
+
 An optional test profile selector is `--test standard` (the default when omitted),
 `--test browserlight`, `--test golight`, `--test rustlight`, `--test tslight`,
 `--test jslight`, or `--test pythonlight`. These configure verification and testing

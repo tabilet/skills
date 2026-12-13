@@ -279,6 +279,13 @@ For execution environment and authorization policy, `--environment dangerous`,
 hands-free stance in launch references and milestone policies, optionally modified
 by expressions like `plus <action>`, `minus <action>`, or `but <action> in milestone <ID>`.
 
+Select verification separately with `--isolation project|auto|rootless`.
+New dangerous proposals default to `ISOLATION_POLICY: auto` and propose the
+scoped `[~]` `global-local-verify` grant unless restricted. Sandbox and least
+default to `project`. Preserve explicit choices, existing omissions and denials.
+Record mandatory isolation and assignment boundaries in the owning specification.
+Workspace membership alone gives no write access. No selector grants permission.
+
 For a requested feature, candidate promotion, or change to future direction,
 inspect the current plan and implementation first. Record user intent separately
 from observed facts and unresolved assumptions. If a pending milestone already

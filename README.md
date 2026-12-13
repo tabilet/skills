@@ -29,6 +29,7 @@ Read the [published guides](https://tabilet.github.io/skills/) in English or Sim
 4. [Planning and review workflows](#chapter-4-planning-and-review-workflows)
     - 4.1 [Propose a requested change](#41-propose-a-requested-change) ([Clean up the memory bank](#clean-up-the-memory-bank))
     - 4.2 [Reconcile a new review](#42-reconcile-a-new-review)
+    - 4.3 [Choose verification isolation](#43-choose-verification-isolation)
 5. [Use the memory bank](#chapter-5-use-the-memory-bank)
     - 5.1 [Status ID lanes](#51-status-id-lanes)
     - 5.2 [Keep long-term memory](#52-keep-long-term-memory-without-growing-the-active-plan)
@@ -584,9 +585,10 @@ of direction in an initialized project, or to [clean up the memory
 bank](#clean-up-the-memory-bank). It inspects current evidence and presents one
 complete plan and file actions for approval; implementation is separate.
 
-Planning skills accept environment and testing profiles. Presets propose policies;
-they do not grant authority. Explicit project policies, verification requirements,
-and approvals still apply. See the [Propose guide](docs/propose.md),
+Planning skills accept environment and testing profiles. You can also
+[choose verification isolation](#43-choose-verification-isolation) independently.
+Presets propose policies without granting authority. Explicit project policies,
+verification requirements, and approvals still apply. See the [Propose guide](docs/propose.md),
 [authorization guide](docs/authorizations.md), and [Init guide](docs/init.md).
 
 <a id="clean-up-the-memory-bank"></a>
@@ -661,6 +663,33 @@ skill updates downstream specifications and refreshes `suggested.txt` from the
 whole active horizon when goal use is approved. It does not implement,
 commit, or launch the fixes; use `memory-bank-next` or `memory-bank-goal` after
 approving the reconciled plan.
+
+### 4.3 Choose Verification Isolation
+
+Add `--isolation project|auto|rootless` to an Init, Propose, or Reconcile
+request alongside `--environment` and `--test`. For example, use
+`--isolation rootless` when verification must run without host root.
+
+| Option | How verification runs |
+|---|---|
+| `project` | Follow the project's existing mechanism, including mandatory isolation. |
+| `auto` | Try qualified rootless verification first. If unavailable or incompatible, use only an already authorized equivalent that meets every requirement. |
+| `rootless` | Require a qualified rootless launcher. Pause the affected check if none qualifies. |
+
+New `--environment dangerous` proposals default to `auto` and propose the
+scoped `global-local-verify` grant unless restricted. The default `sandbox`
+preset and `least` use `project`. Explicit choices and stricter project
+requirements still apply. If your project uses ordinary host tests and has
+no qualifying launcher, choose `--isolation project` to keep that workflow.
+
+For a fresh interactive Goal or Next request without a launch file, use
+`ISOLATION_POLICY: rootless` to require rootless verification. When using
+an approved `suggested.txt`, keep its selection. To change it, first have
+the launch revised and approve the new checksum. A conflicting request
+pauses execution. The project supplies the launcher and
+[qualification checks](docs/goal.md#verification-isolation).
+The setting grants no permissions. The Python API runner and Docker controller
+do not use it.
 
 <a id="use-the-memory-bank"></a>
 <a id="chapter-6-use-the-memory-bank"></a>

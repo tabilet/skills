@@ -141,7 +141,10 @@ verification grant cover revised owned code or outputs across retries; a child
 asks the owner to reserve each attempt from the persisted budget and never
 reads or spends it directly. Under
 `SCOPE_POLICY: workspace-contained`, approved local CLI work can bind to sibling
-repositories within the approved workspace root and organization. Push targets
+repositories within the approved workspace root and organization only as
+covered by the assignment and write ownership. Include `ISOLATION_POLICY`,
+project requirements and qualification evidence. Recheck before use in the
+actual worktree and keep writable state private to the assignment. Push targets
 remain exact; new destinations need explicit approval even inside the workspace. Commit-none and
 external-mutation restrictions still govern, and local integration grants no
 push. Host/tool permission controls still apply.

@@ -22,6 +22,8 @@ Reconcile 把一份新的工程评审变成记忆库中已获批准的规划变�
 
 如果已采纳章节登记的项目中有设计说明过时，应在修正提案及评审证据中指明负责该内容的登记章节。
 
+用 `--isolation project|auto|rootless` 单独选择[验证隔离](goal.md#verification-isolation)。新方案中 dangerous 默认用 `auto`，sandbox 和 least 默认用 `project`。刷新时保留已有选择和拒绝决定。
+
 ## 何时使用
 
 初始化之后收到代码、架构、安全或其他工程评审时，都可以用它。它要求项目里
