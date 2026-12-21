@@ -2706,6 +2706,70 @@ def plugin_version():
     return []
 
 
+def muse_bundle_problems(base=ROOT):
+    """The committed Muse bundle is generated from local skills/; guard drift."""
+    import json
+
+    problems = []
+    bundle = base / "plugins" / "tabilet-skills"
+    if not (base / "scripts" / "build-muse-marketplace.mjs").is_file():
+        problems.append("scripts/build-muse-marketplace.mjs is missing")
+    try:
+        version = json.loads((base / ".claude-plugin" / "plugin.json").read_text()).get("version")
+    except Exception:
+        return problems + ["plugins/tabilet-skills: cannot read .claude-plugin/plugin.json version"]
+    skills_root = base / "skills"
+    skill_names = sorted(
+        entry.name for entry in skills_root.iterdir()
+        if entry.is_dir() and (entry / "SKILL.md").is_file()) if skills_root.is_dir() else []
+    if not skill_names:
+        return problems + ["skills/: no skill directories found"]
+
+    def tree_files(tree):
+        found = {}
+        if not tree.is_dir():
+            return found
+        for path in sorted(tree.rglob("*")):
+            if path.is_symlink():
+                problems.append(f"plugins/tabilet-skills: symlink not allowed: {path.relative_to(base)}")
+            elif path.is_file():
+                found[str(path.relative_to(tree))] = path
+        return found
+
+    source_files = tree_files(skills_root)
+    bundle_files = tree_files(bundle / "skills")
+    for relative in sorted(set(source_files) - set(bundle_files)):
+        problems.append(f"plugins/tabilet-skills/skills missing {relative}")
+    for relative in sorted(set(bundle_files) - set(source_files)):
+        problems.append(f"plugins/tabilet-skills/skills extra {relative}")
+    for relative in sorted(set(source_files) & set(bundle_files)):
+        if source_files[relative].read_bytes() != bundle_files[relative].read_bytes():
+            problems.append(f"plugins/tabilet-skills/skills differs from skills/: {relative}")
+    manifest_path = bundle / ".muse-plugin" / "plugin.json"
+    try:
+        manifest = json.loads(manifest_path.read_text())
+    except Exception:
+        return problems + ["plugins/tabilet-skills/.muse-plugin/plugin.json is missing or invalid"]
+    if manifest.get("schemaVersion") != 1 or manifest.get("name") != "tabilet-skills":
+        problems.append("plugins/tabilet-skills/.muse-plugin/plugin.json: schemaVersion/name mismatch")
+    if manifest.get("version") != version:
+        problems.append(
+            f"plugins/tabilet-skills/.muse-plugin/plugin.json version {manifest.get('version')!r} "
+            f"!= plugin.json version {version!r}")
+    if manifest.get("compat") != {"source": "native", "manifestDir": ".muse-plugin"}:
+        problems.append("plugins/tabilet-skills/.muse-plugin/plugin.json: compat mismatch")
+    expected = [{"id": name, "path": f"skills/{name}/SKILL.md", "enabledDefault": True}
+                for name in skill_names]
+    if manifest.get("capabilities", {}).get("skills") != expected:
+        problems.append("plugins/tabilet-skills/.muse-plugin/plugin.json: capabilities.skills mismatch")
+    return problems
+
+
+@check("Muse bundle matches local skills and plugin version")
+def muse_bundle_contract():
+    return muse_bundle_problems()
+
+
 # --------------------------------------------------------------------------
 # 3c. Next's designated shared instruction agrees with the API prompt. Its
 # interactive controls remain in a separate resource and are not API input.

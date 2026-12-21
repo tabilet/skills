@@ -8,6 +8,7 @@
 | Claude Code | 装 `tabilet` 市场里的 `memory-bank` 插件 |
 | Codex | 用 Codex CLI 装同一个 `memory-bank` 插件 |
 | agy | 直接运行 `agy plugin install https://github.com/tabilet/skills` 安装 |
+| Muse Code | 从 GitHub 发布下载仅含技能的 `tabilet-skills` 包，用 `muse plugins install` 安装 |
 | DSH Web 或无界面（headless） | 装 `tabilet-skills` 伴侣，或者用源码检出里的七个文件系统包 |
 | 手动安装 | 把完整的技能文件夹放进智能体的技能目录 |
 
@@ -71,6 +72,16 @@ agy plugin install https://github.com/tabilet/skills
 ```
 
 `agy` 会自动把 `AGENTS.md` 作为项目规则加载，并把七个技能注册为斜杠命令。如果你更倾向纯文件方式，`agy` 也会自动扫描 `~/.agents/skills/`。
+
+## Muse Code {#muse-code}
+
+在终端运行下面这条命令，从发布包 tarball 安装仅含技能的 bundle：它先下载到临时目录，装进 Muse 的插件缓存，再删除临时文件：
+
+```bash
+tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/download/v2.31.0/tabilet-skills-2.31.0.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
+```
+
+用 `muse plugins list` 验证。安装前若要核对校验和，可拿 tarball 与同一发布里的 `SHA256SUMS` 资产比对。
 
 ## DeepSeek Harness {#deepseek-harness}
 

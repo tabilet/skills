@@ -119,7 +119,7 @@ for supported hosts. Project files remain provider-independent.
 <a id="11-install-the-seven-skills"></a>
 ### 1.2 Install for your agent
 
-Claude Code, Codex, and `agy` (Google Antigravity) read the same `SKILL.md` format
+Claude Code, Codex, Muse, and `agy` (Google Antigravity) read the same `SKILL.md` format
 **and the same manifest**. DSH loads the same complete directories through its
 filesystem skill loader; see [DSH installation](#14-dsh-installation).
 
@@ -155,6 +155,17 @@ agy plugin install https://github.com/tabilet/skills
 
 `agy` registers all seven skills as slash commands and installs them into
 `~/.gemini/config/plugins/memory-bank`. Verify with `agy plugin list`.
+
+**Muse:** download the skills-only release bundle into a temporary directory
+and install it from there; Muse copies it into its plugin cache, so the
+temporary directory can be removed afterwards:
+
+```bash
+tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/download/v2.31.0/tabilet-skills-2.31.0.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
+```
+
+Verify with `muse plugins list`. The same release carries `SHA256SUMS` for
+the tarball.
 
 Plugin installation stores skills and bundled Python sources in the agent's
 plugin cache. The optional Python tools in `~/.local/bin` are installed

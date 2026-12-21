@@ -9,6 +9,7 @@ create or upgrade a project's memory bank.**
 | Claude Code | The `memory-bank` plugin from the `tabilet` marketplace |
 | Codex | The same `memory-bank` plugin through the Codex CLI |
 | agy | Install directly via `agy plugin install https://github.com/tabilet/skills` |
+| Muse Code | The skills-only `tabilet-skills` bundle from the GitHub release, installed with `muse plugins install` |
 | DSH Web or headless | The `tabilet-skills` companion, or the seven source-checkout filesystem bundles |
 | Manual installation | Complete skill folders in your agent's skill directory |
 
@@ -77,6 +78,20 @@ Open a fresh `agy` session in your project and send:
 `agy` automatically loads `AGENTS.md` as a project rule and registers the seven
 skills as slash commands. If you prefer plain files, `agy` also discovers
 skills in `~/.agents/skills/`.
+
+## Muse Code
+
+Run this **in a terminal** to install the skills-only bundle from a release
+tarball. It downloads into a temporary directory, installs into Muse's
+plugin cache, and removes the temporary files:
+
+```bash
+tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/download/v2.31.0/tabilet-skills-2.31.0.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
+```
+
+Verify with `muse plugins list`. Compare the tarball against the
+`SHA256SUMS` asset from the same release if you want checksum verification
+before installing.
 
 ## DeepSeek Harness
 

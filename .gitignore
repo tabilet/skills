@@ -10,3 +10,6 @@ tests/browser/playwright-report/
 # local documentation builds do not add them to source control.
 __pycache__/
 site/
+
+# Muse release tarballs built by scripts/build-muse-marketplace.mjs --tarball.
+/dist/

@@ -54,6 +54,43 @@ class CheckHelperTests(unittest.TestCase):
             self.assertTrue(any("Reconcile must default" in problem
                                 for problem in repository_checks.verification_isolation_contract()))
 
+    def test_muse_bundle_problems_detect_drift_and_version(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = pathlib.Path(tmp)
+            (base / ".claude-plugin").mkdir(parents=True)
+            (base / ".claude-plugin" / "plugin.json").write_text('{"version": "9.9.9"}\n')
+            (base / "scripts").mkdir()
+            (base / "scripts" / "build-muse-marketplace.mjs").write_text("")
+            skill = base / "skills" / "memory-bank-goal"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("skill\n")
+            bundled = base / "plugins" / "tabilet-skills" / "skills" / "memory-bank-goal"
+            bundled.mkdir(parents=True)
+            (bundled / "SKILL.md").write_text("skill\n")
+            manifest_dir = base / "plugins" / "tabilet-skills" / ".muse-plugin"
+            manifest_dir.mkdir()
+            manifest = {
+                "schemaVersion": 1, "name": "tabilet-skills", "version": "9.9.9",
+                "compat": {"source": "native", "manifestDir": ".muse-plugin"},
+                "capabilities": {"skills": [{
+                    "id": "memory-bank-goal",
+                    "path": "skills/memory-bank-goal/SKILL.md",
+                    "enabledDefault": True,
+                }]},
+            }
+            (manifest_dir / "plugin.json").write_text(json.dumps(manifest) + "\n")
+            self.assertEqual(repository_checks.muse_bundle_problems(base), [])
+            (bundled / "SKILL.md").write_text("drift\n")
+            self.assertTrue(any("differs from skills" in problem
+                                for problem in repository_checks.muse_bundle_problems(base)))
+            (bundled / "SKILL.md").write_text("skill\n")
+            manifest["version"] = "0.0.1"
+            (manifest_dir / "plugin.json").write_text(json.dumps(manifest) + "\n")
+            self.assertTrue(any("version" in problem
+                                for problem in repository_checks.muse_bundle_problems(base)))
+
     def test_isolation_execution_contract_drift(self):
         read = repository_checks.contract_text
         self.assertEqual(repository_checks.verification_isolation_contract(), [])

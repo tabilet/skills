@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "name": "tabilet-skills",
+  "displayName": "Tabilet Skills",
+  "version": "2.31.0",
+  "description": "Seven shared memory-bank skills from tabilet/skills: archive, init, upgrade, propose, reconcile, next, and goal. Skills only; no dashboard.",
+  "compat": {
+    "source": "native",
+    "manifestDir": ".muse-plugin"
+  },
+  "capabilities": {
+    "skills": [
+      {
+        "id": "memory-bank-archive",
+        "path": "skills/memory-bank-archive/SKILL.md",
+        "enabledDefault": true
+      },
+      {
+        "id": "memory-bank-goal",
+        "path": "skills/memory-bank-goal/SKILL.md",
+        "enabledDefault": true
+      },
+      {
+        "id": "memory-bank-init",
+        "path": "skills/memory-bank-init/SKILL.md",
+        "enabledDefault": true
+      },
+      {
+        "id": "memory-bank-next",
+        "path": "skills/memory-bank-next/SKILL.md",
+        "enabledDefault": true
+      },
+      {
+        "id": "memory-bank-propose",
+        "path": "skills/memory-bank-propose/SKILL.md",
+        "enabledDefault": true
+      },
+      {
+        "id": "memory-bank-reconcile",
+        "path": "skills/memory-bank-reconcile/SKILL.md",
+        "enabledDefault": true
+      },
+      {
+        "id": "memory-bank-upgrade",
+        "path": "skills/memory-bank-upgrade/SKILL.md",
+        "enabledDefault": true
+      }
+    ]
+  }
+}
