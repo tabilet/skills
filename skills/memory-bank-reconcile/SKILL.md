@@ -151,7 +151,11 @@ Use the shared plan-update reference for optional milestone
 `AUTHORIZATION_REQUIREMENTS` and clearly proposed launch `AUTHORIZATION_GRANTS`.
 Accept `--environment dangerous`, `--environment sandbox` (default when omitted), or
 `--environment least` (with optional modifiers `plus`, `minus`, `but ... in milestone ...`)
-to update or preserve the environment stance.
+to update or preserve the environment stance. When `--environment dangerous` is
+selected, the launch reference this proposal emits or refreshes carries
+`CORRECTIVE_PLANNING: auto` unless the request explicitly sets the policy; an
+omitted selector preserves the approved value. That changes only the future
+launch field — standalone Reconcile still needs complete-proposal approval.
 Accept `--isolation project|auto|rootless` independently. Apply the isolation
 planning block in the shared plan-update reference. Propose `auto` for new
 dangerous launches and `project` for sandbox or least. Preserve existing

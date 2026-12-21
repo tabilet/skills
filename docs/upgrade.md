@@ -235,8 +235,9 @@ A project that already has the policy is offered every stock rule it lacks or th
 differs, in the same approved proposal. In `test-policy.md`, rules 7 and 8 are
 among them, with rules 3 and 5 and the reviewer list: narrow checks while
 editing, a whole-project build and the affected whole units before a row is done,
-required gates once and fresh before the whole review, and a named capacity
-fixture may skip an instrumented variant only under rule 8's conditions. Rule 7 also
+required gates once and fresh before the whole review — the required race
+gate excepted, which runs after it — and a named capacity fixture may skip an
+instrumented variant only under rule 8's conditions. Rule 7 also
 gains the heavy-check deferral that the cadence rule relies on; it is offered with
 that rule and never adopted without it. In `milestone.md`, the closure step reuses unchanged class O gate
 results and the safe capacity refusal rule and its register note are added. The

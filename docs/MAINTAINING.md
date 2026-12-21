@@ -201,9 +201,10 @@ spelling so an inbound link survives translation.
   within the original delivery outcome, existing grants and limits. Children
   report needs; standalone Reconcile still requires proposal approval. Preserve
   history and counters; missing permissions, new features, exhausted limits or
-  unknown checksum drift pause affected work. Init/Propose dangerous presets
-  propose `auto`; sandbox/least propose `confirm`, with explicit human policy
-  taking precedence. The Python API paths consume neither corrective planning
+  unknown checksum drift pause affected work. Init/Propose/Reconcile dangerous
+  presets emit `auto` in the launch reference; sandbox/least propose
+  `confirm`, with explicit human policy taking precedence. An omitted selector
+  preserves the approved value. The Python API paths consume neither corrective planning
   nor email options.
   Nested Reconcile must verify the invoking human approval source and complete
   request, covered actions, grants and limits before using standing approval.
@@ -497,8 +498,9 @@ spelling so an inbound link survives translation.
   prompt names the declared or default file. Existing projects adopt it, and the convergent
   review gate, explicitly through `memory-bank-upgrade`. Its rule 7 separates focused
   checks from required gates: rows build everything and use affected whole units as
-  evidence, gates run fresh before the whole review and rerun only when something a
-  gate reads has changed. Gate records carry elapsed time as a planning measurement, never a limit.
+  evidence, gates run fresh before the whole review — except the required race
+  gate, which runs fresh after it, before the closure steps that follow — and
+  rerun only when something a gate reads has changed. Gate records carry elapsed time as a planning measurement, never a limit.
   Class O dispatch uses the project's named test entry points directly. A
   helper may copy the native invocation's reported status and elapsed time
   after exit. Concurrent callers alone trigger no row race when concurrency

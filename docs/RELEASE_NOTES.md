@@ -1,3 +1,23 @@
+# memory-bank v2.31.0
+
+The required whole-unit race gate now runs after the whole-milestone review
+instead of before it. The review pass is provisional until that gate passes
+on the reviewed state (or reuses a result whose inputs are unchanged); a race
+failure is fixed and reviewed in a later iteration, and on the final allowed
+iteration it follows that iteration's stop rule. Row-level race checks and
+all other required gates keep their timing. The stock test policy, milestone
+review procedure, and goal protocol carry the same rule, so copied and
+upgraded projects adopt it together.
+
+Reconcile now forces `CORRECTIVE_PLANNING: auto` in the emitted launch
+reference when `--environment dangerous` is selected, matching Init and
+Propose. An omitted selector preserves the approved corrective policy, and
+standalone Reconcile still requires complete-proposal approval.
+
+The stock `GOAL.md` fingerprint is now
+`345df0bcab2431a9cfcb8930f696beee2c1a3524b6692c410338070ce17d5883`.
+Recheck protocol identity before resuming an approved run.
+
 # memory-bank v2.30.0
 
 Init, Propose and Reconcile accept `--isolation project|auto|rootless`.

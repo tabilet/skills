@@ -39,7 +39,7 @@ class CheckHelperTests(unittest.TestCase):
                 ("Preserve denials", "Remove denials"),
                 ("Reconcile preserves existing authority", "Reconcile adds grants"),
                 ("outside the approved workspace stay `[ ]`", "outside the approved workspace stay `[+]`"),
-                ("Reconcile uses `CORRECTIVE_PLANNING: confirm`", "Reconcile uses `CORRECTIVE_PLANNING: auto`"),
+                ("`CORRECTIVE_PLANNING: auto` in the emitted launch reference", "`CORRECTIVE_PLANNING: confirm` in the emitted launch reference"),
             ):
                 with self.subTest(path=path, rule=before):
                     self.assertIn(before, source)
@@ -266,13 +266,13 @@ class CheckHelperTests(unittest.TestCase):
                  "Project files enable notifications"),
                 ("GOAL.md", "failed alert leaves the original approval pause intact", "failed alert unblocks execution"),
                 ("skills/memory-bank-init/references/write-contract.md",
-                 "dangerous` proposes `CORRECTIVE_PLANNING: auto`",
-                 "dangerous` proposes `CORRECTIVE_PLANNING: confirm`"),
+                 "dangerous` forces `CORRECTIVE_PLANNING: auto`",
+                 "dangerous` forces `CORRECTIVE_PLANNING: confirm`"),
                 ("skills/memory-bank-propose/references/plan-update.md",
-                 "`CORRECTIVE_PLANNING: confirm` in sandbox or least mode",
-                 "`CORRECTIVE_PLANNING: auto` in sandbox or least mode"),
+                 "least mode emit `CORRECTIVE_PLANNING: confirm` when no approved value exists",
+                 "least mode emit `CORRECTIVE_PLANNING: auto` when no approved value exists"),
                 ("skills/memory-bank-propose/references/plan-update.md",
-                 "Reconcile preserves the approved corrective policy", "Reconcile replaces the corrective policy"),
+                 "An omitted selector preserves the existing approved policy", "An omitted selector replaces the existing approved policy"),
                 ("skills/memory-bank-goal/references/subagents.md",
                  "children cannot use `auto` to expand their assignment", "children may expand their assignment"),
                 ("skills/memory-bank-next/references/interactive-controls.md",

@@ -175,8 +175,9 @@ lane registry and index stay in `architecture.md`.
 
 ## Phase 2 - Propose
 
-Include the future execution policy `CORRECTIVE_PLANNING`: dangerous proposes
-`auto`, while sandbox and least propose `confirm`; explicit human policy wins.
+Include the future execution policy `CORRECTIVE_PLANNING`: dangerous forces
+`auto` in the emitted launch reference, while sandbox and least emit `confirm`
+when no approved value exists; explicit human policy wins.
 Explain necessary in-scope corrective planning without new action authority or
 higher limits. This initialization proposal still needs approval before writes
 and does not launch a goal.

@@ -193,8 +193,10 @@ switch requires explicit approval. A package-local `tabilet/GOAL.md` is optional
 Use this shape with project values. Replace defaults using the isolation
 planning block in [plan-update.md](plan-update.md). Preserve `ISOLATION_POLICY`
 and the actual grant map on refresh, including denials and legacy omission.
-Keep the approved `CORRECTIVE_PLANNING` value. If absent, use
-`CORRECTIVE_PLANNING: confirm` even for a new `--environment dangerous` launch.
+Keep the approved `CORRECTIVE_PLANNING` value when `--environment` is omitted.
+When `--environment dangerous` is selected, emit `CORRECTIVE_PLANNING: auto`
+unless the request explicitly sets the policy. If absent under sandbox or
+least, use `CORRECTIVE_PLANNING: confirm`.
 
 ```text
 # Disposable multi-milestone launch reference.

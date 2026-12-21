@@ -1215,14 +1215,14 @@ CORRECTIVE_EMAIL_CONTRACTS = {
                   "durably reserve attempts before sending", "scripts/email_notify.py",
                   "shared execution block alone matches the API prompt"),
     "skills/memory-bank-init/references/write-contract.md": (
-        "dangerous` proposes `CORRECTIVE_PLANNING: auto`",
-        "least propose `CORRECTIVE_PLANNING: confirm`", "Explicit human policy overrides the preset",
+        "dangerous` forces `CORRECTIVE_PLANNING: auto`",
+        "least mode emit `CORRECTIVE_PLANNING: confirm`", "Explicit human policy in the same request overrides the preset",
         "Do not put an email recipient in project launch input by default",
     ),
     "skills/memory-bank-propose/references/plan-update.md": (
-        "For Init and Propose, also propose `CORRECTIVE_PLANNING: auto` in dangerous mode",
-        "`CORRECTIVE_PLANNING: confirm` in sandbox or least mode",
-        "Reconcile preserves the approved corrective policy", "Explicit human policy overrides the preset",
+        "For Init, Propose, and Reconcile, `--environment dangerous` forces `CORRECTIVE_PLANNING: auto` in the emitted launch reference",
+        "least mode emit `CORRECTIVE_PLANNING: confirm` when no approved value exists",
+        "An omitted selector preserves the existing approved policy", "Explicit human policy in the same request overrides the preset",
         "higher limits, new features, candidate promotions or later stages",
         "Standalone Reconcile still needs complete proposal approval",
     ),
@@ -1289,8 +1289,8 @@ CORRECTIVE_EMAIL_CONTRACTS = {
         "move the interrupted `[~]` row to `[!]`", "all blockers clear",
         "restore the row from `[!]` to `[~]`", "unfinished implementation cannot",
     ),
-    "docs/automation.md": ("Init and Propose propose `CORRECTIVE_PLANNING: auto`",
-                           "Reconcile preserves an existing approved corrective policy"),
+    "docs/automation.md": ("force `CORRECTIVE_PLANNING: auto` in the emitted launch reference",
+                           "an omitted selector preserves an existing approved corrective policy"),
     "docs/goal.md": ("## Standing corrective planning", "## Optional approval email"),
     "docs/next.md": ("--email ADDRESS", "original task", "one email per workflow approval need"),
     "docs/installation.md": ("## Approval email setup", "allowed_recipients", "token_env", "local-only check"),
@@ -1580,8 +1580,7 @@ def isolation_planning_problems(text: str) -> list[str]:
         "Reconcile preserves existing authority", "human launch approval and checksum verification",
         "Pushes to repositories or remotes outside the approved workspace stay `[ ]` or omitted "
         "unless an explicit human modifier authorizes that exact target",
-        "Without an approved value, Reconcile uses `CORRECTIVE_PLANNING: confirm` "
-        "even for a new dangerous launch",
+        "forces `CORRECTIVE_PLANNING: auto` in the emitted launch reference",
     )):
         problems.append(f"missing planning rule {token!r}")
     return problems
@@ -1780,8 +1779,10 @@ HEAVY_CADENCE_RULE = (
     "When the approved risk-scaled verification contract records an instrumented check as heavy, "
     "with its command and measured cost, a row that would add that check keeps the plain row check "
     "and notes `instrumented check deferred to <gate>`. The named required gate then runs it once "
-    "before the whole review on a state that contains every such row. Until that gate passes, row "
-    "and milestone notes say `instrumented gate pending` and claim no instrumented verification"
+    "on a state that contains every such row: before the whole review, except a deferred race "
+    "check, whose required gate runs after the whole review passes, before the closure steps "
+    "that follow it. Until that gate passes, row and milestone notes say `instrumented gate pending`, claim no instrumented "
+    "verification, and do not close the milestone on a provisional review pass"
 )
 
 
@@ -4489,7 +4490,7 @@ def test_policy_and_convergent_review_gate():
         "A class O check never uses this gate", "reservations, budget and stop conditions bind",
         "local, cheap and in scope, or when later work builds on the defect",
         "fix now", "carry", "decline", "test-policy compliance",
-        "For a one-task milestone", "required gates have passed",
+        "For a one-task milestone", "the other required gates have passed",
         "all independence, model and reviewed-state requirements are met",
         "Record it once as the milestone's initial iteration",
         "unknown boundaries remain unknown", "Do not add overlapping intervals",
@@ -4819,7 +4820,7 @@ def test_policy_and_convergent_review_gate():
             "no concurrency contract its consumers rely on", "a concurrent caller alone does not trigger a row race",
             "A broader project trigger still applies",
             "Measured cost alone cannot authorize deferral", "with its command and measured cost",
-            "as a named required gate before the whole review",
+            "whose required gate runs after the whole review",
             "If it is unclear what a gate reads, rerun it",
             "Unrelated changes need no separate non-trigger note",
             "This never excuses a required race check",

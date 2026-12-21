@@ -494,9 +494,10 @@ workflow. A test failure never triggers a switch to the host, sudo or another
 launcher.
 
 These are the shared local defaults for a new dangerous proposal, subject
-to denials and explicit overrides. Init and Propose also propose
-`CORRECTIVE_PLANNING: auto`. Reconcile keeps the approved value and uses
-`confirm` if absent, even for a new launch.
+to denials and explicit overrides. Init, Propose, and Reconcile force
+`CORRECTIVE_PLANNING: auto` in the emitted launch reference under dangerous.
+Reconcile keeps the approved value when the selector is omitted, defaulting
+to `confirm`.
 
 ```text
 ISOLATION_POLICY: auto
@@ -559,10 +560,15 @@ static checks and the affected whole units, and that result is the row's
 evidence. Direct consumers join when the row changes a public contract, a
 persisted format or behavior they rely on. This check may use the toolchain's
 test cache and says so. Required gates run fresh immediately before the whole
-review, and again only when something a gate reads has changed. Where the
-approved risk-scaled verification contract in `tech-stack.md` records an
+review, and again only when something a gate reads has changed. The exception
+is the required race gate, when named: it runs fresh after the whole review
+passes, before the closure steps that follow it, the pass is provisional until
+it passes, and a failure is fixed and reviewed in a later iteration before the
+gate reruns.
+Where the approved risk-scaled verification contract in `tech-stack.md` records an
 instrumented check as heavy, a row keeps its plain row check and the named
-required gate runs the instrumented check once before the whole review; until
+required gate runs the instrumented check once before the whole review —
+except a deferred race check, which follows that after-review timing; until
 it passes, records say `instrumented gate pending`. A documentation
 change skips the rerun only if no gate reads that document. Gate records include
 their elapsed time, a measurement for planning and never an acceptance limit. A capacity fixture

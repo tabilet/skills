@@ -1663,10 +1663,12 @@ register, so milestones it runs keep P2 blocking.
 A task review covers that task's diff (its own commit when commits are per
 task) and passes with no blocking finding. For a one-task milestone, one review
 may satisfy both task and whole-milestone review only when it covers the complete
-milestone scope and acceptance, required gates have passed, and all independence,
-model and reviewed-state requirements are met. Record it once as the milestone's
-initial iteration. Later fixes retain the normal verification and review
-requirements. The initial deep-review pass is
+milestone scope and acceptance, the other required gates have passed, and all
+independence, model and reviewed-state requirements are met. Record it once as
+the milestone's initial iteration. A required race gate, when named, runs after
+this review and before closure; satisfying both scopes does not close the
+milestone until it passes or reuses an unchanged-input result. Later fixes
+retain the normal verification and review requirements. The initial deep-review pass is
 iteration 1. In each iteration:
 
 1. Read the persisted review count and findings before starting. Record the
@@ -1731,7 +1733,15 @@ iteration 1. In each iteration:
    the affected verification before beginning the next iteration.
 
 The gate passes with no blocking finding in scope, every earlier blocking
-finding fixed, and no unreviewed review change. A carried P2 still unfixed when
+finding fixed, and no unreviewed review change. When the verification
+standards name a required race gate, that pass is provisional until the gate
+passes on the reviewed state or reuses an unchanged-input result — run it as
+this gate completes, before downstream reconciliation; a fix for a race
+failure is a review change handled by a later iteration before closure. On
+the final allowed iteration it follows the stop rule below instead: no
+automatic fix-review cycle, record the race blocker under the blocked-status
+mechanism, and stop for user direction.
+A carried P2 still unfixed when
 its fix owner's review, or a later iteration, examines it becomes blocking.
 
 Run at most `REVIEW_MAX_ITERATIONS` iterations (default 10); a session or reviewer change does not reset the

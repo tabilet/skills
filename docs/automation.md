@@ -124,15 +124,15 @@ and `GLOBAL:` grants in `suggested.txt`, planning skills (`memory-bank-init`,
 
 - **`--environment dangerous`**: Configures maximal hands-free execution from day one:
   - Sets `SUGGESTED_UPDATE: auto`;
-  - Init and Propose propose `CORRECTIVE_PLANNING: auto`; Reconcile preserves an existing approved corrective policy, defaulting to `confirm` when absent;
+  - Init, Propose, and Reconcile force `CORRECTIVE_PLANNING: auto` in the emitted launch reference; an omitted selector preserves an existing approved corrective policy, defaulting to `confirm` when absent;
   - Sets `SCOPE_POLICY: workspace-contained` (only for assigned repositories within approved write ownership, with exact push targets);
   - Sets `COMMIT_POLICY: task`;
   - Resolves any proposed push against `EXTERNAL_MUTATIONS` before checksum approval, preserving explicit prohibitions;
   - Proposes `[~]` for local verification (`global-local-verify`) and one `[+]` grant per concrete push target within the approved workspace.
   - Keeps pushes to outside repositories or foreign remotes pending (`[ ]`) or omitted unless an explicit modifier authorizes the exact target. Privileged commands and live browser actions also require explicit approval.
   - Recommends harness flags in comments (`# Recommended harness flags: ALLOW_UNSANDBOXED_SHELL=1`).
-- **`--environment sandbox`** (Default): Init/Propose propose `CORRECTIVE_PLANNING: confirm`. Standard fail-safe mode (`SUGGESTED_UPDATE: confirm`, `SCOPE_POLICY: strict`, proposed grants marked `[ ]`).
-- **`--environment least`**: Init/Propose propose `CORRECTIVE_PLANNING: confirm`. Least-privilege mode (`SUGGESTED_UPDATE: confirm`, `SCOPE_POLICY: strict`, all actions require manual confirmation `[ ]`, `AUTHORIZATION_GRANTS: {}`).
+- **`--environment sandbox`** (Default): Init, Propose, and Reconcile emit `CORRECTIVE_PLANNING: confirm` when no approved value exists. Standard fail-safe mode (`SUGGESTED_UPDATE: confirm`, `SCOPE_POLICY: strict`, proposed grants marked `[ ]`).
+- **`--environment least`**: Init, Propose, and Reconcile emit `CORRECTIVE_PLANNING: confirm` when no approved value exists. Least-privilege mode (`SUGGESTED_UPDATE: confirm`, `SCOPE_POLICY: strict`, all actions require manual confirmation `[ ]`, `AUTHORIZATION_GRANTS: {}`).
 
 Natural English modifiers allow fine-grained adjustments:
 - **`plus <action>`** (e.g. `--environment dangerous plus sudo`): Adds explicit approval for `<action>` in the milestones/tasks requiring it.

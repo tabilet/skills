@@ -154,12 +154,14 @@ does not cover a foreign remote. Preserve denials in every case.
 Runner flags in launch comments (`# Recommended harness flags: ALLOW_UNSANDBOXED_SHELL=1`)
 concern only separately authorized host-shell runs. They cannot provide isolation.
 
-For Init and Propose, also propose `CORRECTIVE_PLANNING: auto` in dangerous
-mode, and `CORRECTIVE_PLANNING: confirm` in sandbox or least mode. Explicit
-human policy overrides the preset. Reconcile preserves the approved corrective
-policy. Without an approved value, Reconcile uses `CORRECTIVE_PLANNING: confirm`
-even for a new dangerous launch. Changing that policy requires human approval, even inside
-an automatic correction. Omitted selectors in an existing plan preserve its explicit policy.
+For Init, Propose, and Reconcile, `--environment dangerous` forces
+`CORRECTIVE_PLANNING: auto` in the emitted launch reference, and sandbox or
+least mode emit `CORRECTIVE_PLANNING: confirm` when no approved value exists.
+Explicit human policy in the same request overrides the preset. An omitted
+selector preserves the existing approved policy, defaulting to `confirm`.
+An explicit sandbox or least selection likewise preserves an approved value
+unless the proposal approves changing it. Changing that policy on refresh
+requires human approval, even inside an automatic correction.
 <!-- END SHARED isolation-planning -->
 
 <!-- BEGIN SHARED continuous-launch-planning -->
@@ -324,9 +326,12 @@ standards and assign the required evidence to the relevant milestone owners.
   verification contract records an instrumented check as heavy, with its command
   and measured cost, a row that would add that check keeps the plain row check
   and notes `instrumented check deferred to <gate>`. The named required gate then
-  runs it once before the whole review on a state that contains every such row.
-  Until that gate passes, row and milestone notes say `instrumented gate pending`
-  and claim no instrumented verification.
+  runs it once on a state that contains every such row: before the whole review,
+  except a deferred race check, whose required gate runs after the whole review
+  passes, before the closure steps that follow it. Until that gate passes, row
+  and milestone notes say
+  `instrumented gate pending`, claim no instrumented verification, and do not
+  close the milestone on a provisional review pass.
 - **Replacement coverage.** When retiring an implementation, preserve meaningful
   success and failure coverage for retained behavior through its successor.
   Distinguish executed behavior, mocks, compile-only checks and deferred

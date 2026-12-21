@@ -919,7 +919,11 @@ notes identify the consumed attempt or supersession and its accepted successor:
    docs meet the acceptance line; do not rely on the status file alone.
 2. Run the required verification before review, including proportionate checks
    for affected consumers and any applicable compatibility, migration,
-   rollback, security, concurrency, or failure paths.
+   rollback, security, concurrency, or failure paths. The required race gate,
+   when the verification standards name one, is the exception: it runs fresh
+   immediately after the review below passes, before the closure steps that
+   follow it (starting at step 4), and that pass is provisional until it
+   passes or reuses an unchanged-input result under the test policy.
 3. Run a bounded deep-review and fix gate using the review finding severity
    context above.
    - The initial deep-review pass is iteration 1. Read the persisted count and
@@ -963,10 +967,12 @@ notes identify the consumed attempt or supersession and its accepted successor:
      task) and passes with no blocking finding.
      For a one-task milestone, one review may satisfy both task and
      whole-milestone review only when it covers the complete milestone scope and
-     acceptance, required gates have passed, and all independence, model and
-     reviewed-state requirements are met. Record it once as the milestone's
-     initial iteration. Later fixes retain the normal verification and review
-     requirements.
+     acceptance, the other required gates have passed, and all independence,
+     model and reviewed-state requirements are met. Record it once as the
+     milestone's initial iteration. A required race gate, when named, runs
+     after this review and before closure; satisfying both scopes does not
+     close the milestone until it passes or reuses an unchanged-input result.
+     Later fixes retain the normal verification and review requirements.
    - P2 and Lower findings never block on their own. For each one, choose to
      fix now when the fix is local, cheap and in scope, or when later work
      builds on the defect (a contract or interface, a persisted format such as
@@ -986,7 +992,14 @@ notes identify the consumed attempt or supersession and its accepted successor:
      and run the next iteration over those changes, which counts toward the
      limit.
    - The gate passes with no blocking finding in scope, every earlier blocking
-     finding fixed, and no unreviewed review change.
+     finding fixed, and no unreviewed review change. When the verification
+     standards name a required race gate, that pass is provisional until the
+     gate passes on the reviewed state or reuses an unchanged-input result —
+     run it as this gate completes, before step 4; a fix for a race failure is
+     a review change handled by a later iteration before closure. On the final
+     allowed iteration it follows the stop rule below instead: no automatic
+     fix-review cycle, record the race blocker under the blocked-status
+     mechanism, and stop for user direction.
    - A carried P2 still unfixed when its fix owner's review, or a later
      iteration, examines it becomes blocking.
    - Resolve `REVIEW_MAX_ITERATIONS` from the human-approved interactive request,
@@ -1031,8 +1044,10 @@ notes identify the consumed attempt or supersession and its accepted successor:
    the procedure below. During an ordered goal, the goal protocol finishes its
    downstream reconciliation before performing this retirement step.
 8. Check the retirement links and record, and run required verification again.
-   Under a test policy, a class O gate may reuse its result when nothing it
-   reads has changed since it passed; if that is unclear, rerun it. Class R checks
+   When named, the required race gate ran after the review above; reuse or
+   rerun it here under the same rule. Under a test policy, a class O gate may reuse its
+   result when nothing it reads has changed since it passed; if that is
+   unclear, rerun it. Class R checks
    follow their own authority. State a reuse in the retired record's
    `**Verification.**` when writing it; report a rerun made after freezing in the
    step 9 summary, never in the frozen record. Then commit substantive closure

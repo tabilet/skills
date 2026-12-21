@@ -116,8 +116,11 @@ test on loopback fixtures with a throwaway profile is class O.
    That contract may record an instrumented check, including the race check, as
    heavy with its command and measured cost. The row then keeps the plain row
    check and notes the deferral, and the check runs once as a named required gate
-   before the whole review. Until that gate passes the milestone claims no
-   instrumented verification, and the deferral never excuses the required gate.
+   before the whole review — except a deferred race check, whose required gate
+   runs after the whole review passes, before the closure steps that follow it.
+   Until that gate passes
+   the milestone claims no instrumented verification, its whole-review pass is
+   provisional, and the deferral never excuses the required gate.
    Measured cost alone cannot authorize deferral.
    Removing or replacing a required gate needs explicit human approval of that
    specific contract change and its replacement coverage, including any necessary
@@ -135,8 +138,15 @@ test on loopback fixtures with a throwaway profile is class O.
    recording its hash does not establish that property. Otherwise bypass the
    affected test-result cache. Required gates remain fresh.
    Run required gates immediately before the whole review, not after each edit
-   or before each task review. Every gate run, rerun included, is fresh and not
-   served from a test-result cache: when a gate command can be served from one,
+   or before each task review. The exception is the required race gate — the
+   whole-unit race variant of a required gate, when the project names one: run
+   it fresh immediately after the whole review passes, before the closure
+   steps that follow it, on the reviewed state. That pass is provisional until the race gate passes
+   there, or reuses a result whose inputs are unchanged; a race failure is
+   fixed with focused checks, reviewed in a later iteration, and the affected
+   race gate reruns under the rule below. Every gate run, rerun included, is
+   fresh and not served from a test-result cache: when a gate command can be
+   served from one,
    use the toolchain's option to bypass it. Compiler and dependency caches stay.
    Rerun them before a later iteration or closure
    only when something a gate reads has changed: code, tests, build or tool
