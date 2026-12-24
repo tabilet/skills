@@ -183,10 +183,10 @@ In `tabilet/memory-bank/milestone.md`:
   producer or consumer pairing to the adopting milestone; give needed host
   capabilities a cheap readiness probe as the first row; and name an uncounted
   local diagnostic loop (the class O loop);
-- when the project has a test policy, name any suite a milestone's check must
-  add and its check class without restating a test method, and
-  carry no controller, receipt or other-language method forward from earlier
-  stages or milestones;
+- when the project has a test policy, name the suite in each acceptance line that
+  only a slow suite can prove, name any suite a milestone's check must add with its
+  check class, restate no test method, and carry no controller, receipt or
+  other-language method forward from earlier stages or milestones;
 - define optional boundaries and parallel safety (depends on, downstream
   impacts, write set, contracts read, and parallel-safe defaulting to no);
   never prune downstream impacts to force parallel-safe status; and

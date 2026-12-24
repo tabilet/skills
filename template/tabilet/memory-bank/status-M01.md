@@ -82,16 +82,19 @@ of the others, and set `current run counted: no`. Fill in each result as it
 ends. The first failure in a run raises the count and sets `current run counted:
 yes` in the same edit, so a resume never counts that run twice.
 
-On resume, a suite still `pending` has no pass: read its log, record a failure it
-shows, and run it. A class R suite that may have started is the exception: record
-`UNKNOWN` and establish what it did before any retry, under the
+On resume, first read the log of each suite still `pending` and record the result
+it shows, counting a failure once. Run a suite whose log shows no result, except a
+class R suite that may have started: record `UNKNOWN`. Whatever its result,
+establish what a class R suite did before any retry, under the
 [verification-attempt gate](milestone.md#verification-attempt-gate). Only a class
 R check may record `UNKNOWN`.
 
-A row that closes on a `pending` result names that suite in its notes. Under the
-Python API runner, append a new line instead of changing an old one, because it
-rejects edits to earlier status text when a milestone retires; the last line for a
-suite counts.
+A row that closes on a `pending` result names that suite in its notes.
+
+Under the Python API runner, never change a check or counter line from before this
+run: the runner rejects that when the milestone retires. Add the new line below
+it, inside the same fenced block; the last line counts. Edit this run's own lines
+as usual.
 
 Resumes, compaction and repairs never reset either count, and every resume
 summary shows both. When the [milestone check](milestone.md#milestone-check)

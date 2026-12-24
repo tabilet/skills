@@ -852,6 +852,29 @@ class RetirementTests(unittest.TestCase):
             problems = harness.validate_row_transition(before, harness.row_snapshot(repo))
         self.assertTrue(any("discarded original status content" in problem for problem in problems))
 
+    def test_status_template_says_how_an_api_run_updates_an_older_line(self) -> None:
+        # The status template tells API runs to add below, inside the fence; keep that true.
+        old = "Review iterations: 1/10; approval: default\n"
+        new = old.replace("1/10", "2/10")
+        fence = "```text\n%s```\n\n"
+        cases = {
+            "added below in the same fence": (fence % old, fence % (old + new), True),
+            "changed in place": (fence % old, fence % new, False),
+            "added below without a fence": (old + "\n", old + new + "\n", False),
+            "written by this run": ("", fence % new, True),
+        }
+        for name, (start, end, accepted) in cases.items():
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as tmp:
+                repo = make_repo(pathlib.Path(tmp) / "repo")
+                source = repo / "tabilet/memory-bank" / "status-M01.md"
+                rows = source.read_text()
+                source.write_text(start + rows)
+                before = harness.row_snapshot(repo)
+                source.write_text(end + rows.replace(marker("[ ]"), marker("[+]")))
+                retire_fixture(repo)
+                problems = harness.validate_row_transition(before, harness.row_snapshot(repo))
+                self.assertEqual(accepted, not problems, problems)
+
     def test_retirement_cannot_summarize_away_the_original_specification(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = make_repo(pathlib.Path(tmp) / "repo")

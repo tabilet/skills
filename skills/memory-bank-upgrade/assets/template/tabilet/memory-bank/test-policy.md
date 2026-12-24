@@ -52,11 +52,11 @@ build variants or platforms. A project with none skips this section.
   milestones runs only there, apart from the stage exception above. The one early
   use is to reproduce a failure they reported.
 - The full suite leaves these out, so no test runs twice in the same build.
-- Run each on the units it can tell something about. For a race detector, that
-  is every unit that can reach concurrent code through its own code, its tests
-  or its dependencies, including units that only a special build option selects.
-  Read this from the dependency graph, not from whether the unit itself starts
-  concurrent work.
+- Run each on the units it can tell something about. For a race detector, that is
+  every unit that can reach concurrent code through its own code, its tests or
+  its dependencies, including units that only the build options of a suite due in
+  this milestone select. Read this from the dependency graph of that same build,
+  not from whether the unit itself starts concurrent work.
 - Run a suite's units together. Lower the parallelism only when measured memory
   or timing requires it.
 - Time limits only catch hangs. Allow at least 3 times the last measured time,
@@ -107,9 +107,10 @@ build variants or platforms. A project with none skips this section.
 Write one line per row check, and one per suite in the milestone check, in the
 status file: command, commit or saved diff hash, PASS or FAIL, time, and log path.
 A suite without a valid pass says `pending` until it ends; the others keep their
-lines. Only class R may record UNKNOWN. Keep the milestone's count of failed
-milestone checks beside them. No attempt history, manifest or ledger. Time is a
-measurement, not a limit.
+lines. Under the Python API runner, a line from before the run stays and the new
+one goes below it. Only class R may record UNKNOWN. Keep the milestone's count of
+failed milestone checks beside them. No attempt history, manifest or ledger. Time
+is a measurement, not a limit.
 
 ## Reviewing against this policy
 
