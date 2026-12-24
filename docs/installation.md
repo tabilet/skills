@@ -83,10 +83,13 @@ skills in `~/.agents/skills/`.
 
 Run this **in a terminal** to install the skills-only bundle from a release
 tarball. It downloads into a temporary directory, installs into Muse's
-plugin cache, and removes the temporary files:
+plugin cache, and removes the temporary files. It first removes any existing
+`tabilet-skills` install (ignoring the error when there is none), because Muse
+refuses to install over a plugin from a different source; the same command
+therefore also updates:
 
 ```bash
-tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/latest/download/tabilet-skills.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
+muse plugins remove tabilet-skills >/dev/null 2>&1; tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/latest/download/tabilet-skills.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
 ```
 
 Verify with `muse plugins list`. The `latest` URL always serves the newest

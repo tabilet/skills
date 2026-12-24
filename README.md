@@ -158,10 +158,13 @@ agy plugin install https://github.com/tabilet/skills
 
 **Muse:** download the skills-only release bundle into a temporary directory
 and install it from there; Muse copies it into its plugin cache, so the
-temporary directory can be removed afterwards:
+temporary directory can be removed afterwards. The command first removes any
+existing `tabilet-skills` install (ignoring the error when there is none),
+because Muse refuses to install over a plugin from a different source, so the
+same command also updates:
 
 ```bash
-tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/latest/download/tabilet-skills.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
+muse plugins remove tabilet-skills >/dev/null 2>&1; tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/latest/download/tabilet-skills.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
 ```
 
 Verify with `muse plugins list`. The `latest` URL always serves the newest
