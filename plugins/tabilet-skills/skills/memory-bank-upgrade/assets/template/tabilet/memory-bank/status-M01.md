@@ -71,17 +71,27 @@ No attempt history, manifest or ledger.
 
 ```text
 Review iterations: <consumed>/<effective limit>; approval: <source>
-Milestone check failures: <count>/<REVIEW_MAX_GATE_ITERATIONS, default 3>; approval: <source>
+Milestone check failures: <count>/<REVIEW_MAX_GATE_ITERATIONS, default 3>; current run counted: <yes|no>; approval: <source>
 Row check: <command>; <commit or saved diff hash>; <PASS|FAIL>; <time>; <log path>
-Milestone check: <suite command>; <commit or saved diff hash>; <PASS|FAIL|pending>; <time>; <log path>
+Milestone check: <suite command>; <commit or saved diff hash>; <PASS|FAIL|pending|UNKNOWN>; <time>; <log path>
 ```
 
-Write every required suite's line as `pending` when the milestone check starts,
-and fill in each result as it ends. A rerun replaces its line. On resume, a suite
-still `pending` has no pass: read its log, record a failure it shows, and run it.
-A row that closes on a `pending` result names that suite in its notes. Only a
-class R check may record `UNKNOWN`; its attempts and any remaining effect stay
-under the verification-attempt gate.
+When a milestone check or a retry after a fix starts, write `pending` only for
+required suites without a valid pass, each with a new log path, keep the lines
+of the others, and set `current run counted: no`. Fill in each result as it
+ends. The first failure in a run raises the count and sets `current run counted:
+yes` in the same edit, so a resume never counts that run twice.
+
+On resume, a suite still `pending` has no pass: read its log, record a failure it
+shows, and run it. A class R suite that may have started is the exception: record
+`UNKNOWN` and establish what it did before any retry, under the
+[verification-attempt gate](milestone.md#verification-attempt-gate). Only a class
+R check may record `UNKNOWN`.
+
+A row that closes on a `pending` result names that suite in its notes. Under the
+Python API runner, append a new line instead of changing an old one, because it
+rejects edits to earlier status text when a milestone retires; the last line for a
+suite counts.
 
 Resumes, compaction and repairs never reset either count, and every resume
 summary shows both. When the [milestone check](milestone.md#milestone-check)

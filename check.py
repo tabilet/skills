@@ -1678,51 +1678,66 @@ def configurable_review_limit():
             for token in missing_contract_tokens(contract_text(relative), tokens)]
 
 
+# The shared rule in full, one sentence per entry. Fragments let an edit reverse a rule unseen.
 MILESTONE_CHECK_CONTRACT = (
-    "A **row check** is the fast check for one row",
-    "The **milestone check** is everything required to close a milestone: the full suite, then "
-    "every slow suite the project lists",
-    "A slow suite that the list assigns to other named milestones runs only there",
-    "Only green row checks are needed before a review",
-    "Run the milestone check once, after the whole-milestone review passes, on the reviewed state",
-    "The review pass is provisional until the milestone check passes",
-    "name the suite beside that line",
-    "close with that result `pending`",
-    "A line that no evidence or named suite covers is still unproven",
-    "The milestone closes only when every pending result has passed",
-    "The milestone check is complete when every suite it requires has a valid pass",
+    "A **row check** is the fast check for one row: the build, the static checks and the project's fast "
+    "suite, or the tests the row affects when the project names no fast suite.",
+    "The **milestone check** is everything required to close a milestone: the full suite, then every slow"
+    " suite the project lists, such as race, integration or browser suites.",
+    "A slow suite that the list assigns to other named milestones runs only there, apart from the full "
+    "run that the test policy asks of the milestone that completes a stage.",
+    "Only green row checks are needed before a review.",
+    "Run the milestone check once, after the whole-milestone review passes, on the reviewed state.",
+    "The review pass is provisional until the milestone check passes.",
+    "When an acceptance line needs proof that only the milestone check produces, planning names the suite"
+    " in that line.",
+    "If an approved specification does not, name the suite in the status file and leave the specification"
+    " unchanged.",
+    "The review confirms that the suite covers the line, and rows and the review may close with that "
+    "result `pending`.",
+    "A line that no evidence or named suite covers is still unproven.",
+    "The milestone closes only when every pending result has passed.",
+    "The milestone check is complete when every suite it requires has a valid pass.",
     "A pass is valid while nothing the suite reads has changed, including ignored files, tools, "
-    "environment and configuration",
-    "When unsure whether a pass is still valid, run the suite again",
-    "A suite that was skipped or ended `UNKNOWN` has no pass, and a skipped test proves nothing",
-    "When the milestone check fails or is interrupted",
-    "Let its remaining suites finish, so one run reports every failure",
-    "Review only the fix, as the next review iteration",
-    "Run every required suite that has no valid pass: those that failed, never finished, or read "
-    "something the fix changed",
-    "Never rerun unchanged code hoping for a pass",
-    "Status and document edits that no check reads never trigger a rerun",
-    "closure and retirement reuse the result",
-    "the number of failed milestone checks allowed in one milestone",
-    "a positive integer, default `3`, independent of `REVIEW_MAX_ITERATIONS`",
-    "One run counts once, however many tests fail",
-    "a run that times out or crashes has failed",
-    "Record each failure before fixing it",
-    "On resume, count a failure that an unfinished check had already logged",
-    "Resumes, child dispatch and repair work keep the count",
-    "Stop and ask the owner, with the evidence and a proposed next step, when",
-    "the count reaches the limit",
-    "passing would need a test removed, skipped or loosened, unless the specification or an "
-    "approved repair row names that behavior change",
-    "passing would need a changed product limit, production deadline or safety boundary",
-    "a race report or an intermittent failure has no known cause",
-    "a check needs a live service, credentials, real data or authority the run does not have",
-    "once the test is shown to finish",
-    "Only explicit human approval raises the limit",
-    "A grant budget binds separately, and raising one never raises the other",
-    "Keep the goal active and resumable while waiting",
-    "A milestone in progress when these rules arrive finishes under the rules and counts it started with",
-    "The Python API paths keep their own limits and do not use this count",
+    "environment and configuration.",
+    "When unsure whether a pass is still valid, run the suite again.",
+    "A suite that was skipped or ended `UNKNOWN` has no pass, and a skipped test proves nothing.",
+    "When the milestone check fails or is interrupted:",
+    "1. Let its remaining suites finish, so one run reports every failure.",
+    "2. Fix the cause and run the row check.",
+    "Review only the fix, as the next review iteration.",
+    "3. Run every required suite that has no valid pass: those that failed, never finished, or read "
+    "something the fix changed.",
+    "A test-result cache does this when the same commands run again.",
+    "Never repeat a real-effect suite that may have started until what it did is established.",
+    "Never rerun unchanged code hoping for a pass.",
+    "Status and document edits that no check reads never trigger a rerun, and closure and retirement "
+    "reuse the result.",
+    "`REVIEW_MAX_GATE_ITERATIONS` is the number of failed milestone checks allowed in one milestone: a "
+    "positive integer, default `3`, independent of `REVIEW_MAX_ITERATIONS`.",
+    "Reject any other value.",
+    "One run counts once, however many tests fail, and a run that times out or crashes has failed.",
+    "Record each failure before fixing it.",
+    "On resume, count a failure that an unfinished check had already logged, unless the status file shows"
+    " that run as counted.",
+    "Resumes, child dispatch and repair work keep the count.",
+    "Reviewing a fix still uses a review iteration.",
+    "Stop and ask the owner, with the evidence and a proposed next step, when:",
+    "- the count reaches the limit;",
+    "- passing would need a test removed, skipped or loosened, unless the specification or an approved "
+    "repair row names that behavior change;",
+    "- passing would need a changed product limit, production deadline or safety boundary;",
+    "- a race report or an intermittent failure has no known cause;",
+    "- what an earlier real-effect run did cannot be established; or",
+    "- a check needs a live service, credentials, real data or authority the run does not have.",
+    "Raising a test deadline that only catches hangs is an ordinary reviewed fix, once the test is shown "
+    "to finish.",
+    "Only explicit human approval raises the limit.",
+    "A grant budget binds separately, and raising one never raises the other.",
+    "Keep the goal active and resumable while waiting, and continue independent authorized work.",
+    "A milestone in progress when these rules arrive finishes under the rules and counts it started with.",
+    "A project whose own test policy sets a different order keeps that order.",
+    "The Python API paths keep their own limits and do not use this count.",
 )
 
 # Withdrawn in v2.32.0 with the per-key gate recovery machinery. Upgrade and the
@@ -1755,27 +1770,18 @@ def milestone_check_text_problems(relative, text):
     if text.count(start) != 1 or text.count(end) != 1:
         return [f"{relative}: missing or duplicate milestone-check boundaries"]
     block = text.split(start, 1)[1].split(end, 1)[0]
-    problems = [f"{relative}: missing milestone-check obligation {token!r}"
-                for token in missing_contract_tokens(block, MILESTONE_CHECK_CONTRACT)]
-    flat = " ".join(block.split())
-    for pattern in (
-        r"(?:resume|compaction|a new session|a pass|repair work) resets? (?:the )?(?:failure )?count",
-        r"run (?:the )?(?:milestone check|race|full suite)[^.]{0,40} before (?:the |each )?(?:whole[- ]milestone )?review",
-        r"(?:rerun|retry) unchanged code (?:once|until)",
-        r"with the result cache off after",
-        r"\b(?:skip|omit|leave out) (?:the |every |each |all )*(?:full|slow) suites?",
-        r"fast suite alone",
-        r"slow suites?[^.]{0,30}, then the full suite",
-        r"same (?:git )?tree (?:is enough|proves)",
-        r"(?:tests?|assertions?|fixtures?)[^.]{0,40} may be (?:relaxed|loosened|skipped|removed) to pass",
-        r"corrective planning[^.]{0,40} (?:may|can) (?:waive these stops|raise the limit)",
-        r"raising one also raises",
-        r"each failing test counts",
-        r"exhaustion (?:terminates|completes|cancels|ends) (?:the )?goal",
-    ):
-        if re.search(pattern, flat, re.I):
-            problems.append(f"{relative}: contradictory milestone-check directive {pattern!r}")
-    return problems
+    extra = " ".join(block.split())
+    if extra == " ".join(MILESTONE_CHECK_CONTRACT):
+        return []
+    problems = []
+    for sentence in MILESTONE_CHECK_CONTRACT:
+        if sentence not in extra:
+            problems.append(f"{relative}: missing milestone-check obligation {sentence!r}")
+        extra = extra.replace(sentence, "", 1)
+    if extra.strip():
+        problems.append(f"{relative}: milestone-check text absent from MILESTONE_CHECK_CONTRACT; "
+                        f"review it, then pin it: {' '.join(extra.split())[:200]!r}")
+    return problems or [f"{relative}: milestone-check sentences are out of order"]
 
 
 def retired_gate_term_problems(relative, text):
@@ -1815,8 +1821,14 @@ def milestone_check_contract():
                       "Python API paths keep their own limits"),
         "template/tabilet/memory-bank/status-M01.md": (
             "Review iterations:", "Milestone check failures:", "Row check:", "Milestone check:",
-            "<PASS|FAIL|pending>", "A rerun replaces its line",
-            "a suite still `pending` has no pass", "a class R check may record `UNKNOWN`",
+            "<PASS|FAIL|pending|UNKNOWN>", "current run counted: <yes|no>",
+            "write `pending` only for required suites without a valid pass, each with a new log path",
+            "keep the lines of the others",
+            "raises the count and sets `current run counted: yes` in the same edit",
+            "a suite still `pending` has no pass", "Only a class R check may record `UNKNOWN`",
+            "A class R suite that may have started is the exception",
+            "establish what it did before any retry",
+            "append a new line instead of changing an old one", "the last line for a suite counts",
             "No attempt history, manifest or ledger"),
         "template/tabilet/memory-bank/tech-stack.md": (
             "**Fast suite (row check)**:", "**Full suite**:", "**Slow list**:", "**Result cache**:",
@@ -1828,8 +1840,11 @@ def milestone_check_contract():
             "run the [milestone check](#milestone-check)",
             "Its pass is provisional until the milestone check passes",
             "A result `pending` from a named suite in the [milestone check](#milestone-check) is not unproven",
-            "a skipped test proves nothing"),
+            "a skipped test proves nothing",
+            "After an interruption or an `UNKNOWN` outcome, establish what the last attempt did before any retry"),
         "GOAL.md": (
+            "After an interruption or an `UNKNOWN` outcome, establish what the last attempt did before any retry",
+            "even a check the slow list assigns to other milestones",
             "apart from results `pending` from the milestone check",
             "a result `pending` from a named suite in the milestone check is not unproven",
             "The same Git tree alone does not make a pass valid"),
@@ -4213,6 +4228,7 @@ V213_CONTRACTS = {
         "## Finding what changed", "Most test runners do not cache results",
         "The full suite uses the same flags over `./...`", "a different `-timeout` misses the cache",
         "behind a build tag, so `./...` leaves them out", "add `-v` from the first run",
+        "`go list -tags=<tags> -deps -test`", "`go test -race -tags=<tags> -timeout=<limit>`",
         "tests only the crate it names", "the last state that passed",
         "Do not use `-short` to select the fast suite", "Add `-count=1` only for the always-run tests",
         "excludes third-party\n  modules only",
@@ -4609,7 +4625,9 @@ def test_policy_and_convergent_review_gate():
             "or the whole suite when you cannot tell",
             "The full suite, then each slow suite", "Skip what still has a valid pass",
             "The full suite leaves these out, so no test runs twice in the same build",
-            "one the list assigns to named milestones runs only there",
+            "one the list assigns to named milestones runs only there, apart from the stage exception above",
+            "every suite that used those exclusions earlier in the stage, whatever milestones the list assigns it to",
+            "including units that only a special build option selects",
             "Never skip a test in the only variant that can prove it",
             "never a wrapper, controller or helper",
             "A project with none skips this section",

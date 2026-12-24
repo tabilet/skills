@@ -140,7 +140,10 @@ no tool only for this.
   Put each slow-list suite that adds its own tests in its own package behind a
   build tag, so `./...` leaves them out, and vet it with that tag in the row check.
   Race is one `go test -race -timeout=<limit>` over the packages that can reach
-  concurrent code, which `go list -deps -test` helps derive. When the milestone has
+  concurrent code, which `go list -deps -test` helps derive. Both commands skip
+  packages behind a build tag without saying so, so pass the slow suites' tags to
+  each: `go list -tags=<tags> -deps -test` and
+  `go test -race -tags=<tags> -timeout=<limit>`. When the milestone has
   a race watch list, add `-v` from the first run: the plain summary hides skips, and
   adding it later misses the cache. Add `-count=1` only for the always-run tests,
   such as those that start another program or read files outside the module, and for

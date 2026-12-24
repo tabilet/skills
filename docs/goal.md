@@ -267,15 +267,15 @@ One run counts once, however many tests fail. The count lives beside the review
 counter in the status file, survives resumes and repairs, and appears in every
 resume summary.
 
-The run stops and asks you when the count reaches the limit; when passing would
-need a test removed, skipped or loosened without a specification line behind it;
-when passing would need a changed product limit, production deadline or safety
-boundary; when a race report or an intermittent failure has no known cause; or when
-a check needs a live service, credentials, real data or authority it lacks. The goal
-stays active and resumable, and independent authorized work continues. Raising a
-test deadline that only catches hangs is an ordinary reviewed fix, once the test is
-shown to finish. A grant budget binds separately, and raising one never raises the
-other.
+The run stops and asks you when the count reaches the limit; when passing would need
+a test removed, skipped or loosened without a specification line behind it; when
+passing would need a changed product limit, production deadline or safety boundary;
+when a race report or an intermittent failure has no known cause; when what an
+earlier real-effect run did cannot be established; or when a check needs a live
+service, credentials, real data or authority it lacks. The goal stays active and
+resumable, and independent authorized work continues. Raising a test deadline that
+only catches hangs is an ordinary reviewed fix, once the test is shown to finish. A
+grant budget binds separately, and raising one never raises the other.
 
 Proposed grants in `suggested.txt` carry decision markers:
 - `[ ]` (**need authorization**): default proposed state awaiting human review.
@@ -512,16 +512,18 @@ reads has changed. Three checks follow from it:
   each slow suite, such as race, integration or browser tests. The review pass is
   provisional until it succeeds. A slow suite can be assigned to named milestones.
 
-An acceptance line that needs a slow suite names it. The review confirms that the
-suite covers the line and leaves the result `pending`; the milestone closes only when
-that result passes.
+Planning names the slow suite in an acceptance line that needs one. The review
+confirms that the suite covers the line and leaves the result `pending`; the
+milestone closes only when that result passes.
 
 When the milestone check fails, the run lets the remaining suites finish, fixes the
 cause, reviews only that fix, and reruns only what the fix affects. After an
-interruption it also runs the suites that never finished. Never rerun unchanged code
-hoping for a pass. Status and document edits that no check reads trigger nothing, and
-closure reuses every pass that is still valid. A pass stops being valid when anything
-the suite reads changes, including ignored files, tools and configuration.
+interruption it also runs the suites that never finished, except a real-effect check
+that may have started: what that one did must be established first. Never rerun
+unchanged code hoping for a pass. Status and document edits that no check reads
+trigger nothing, and closure reuses every pass that is still valid. A pass stops
+being valid when anything the suite reads changes, including ignored files, tools
+and configuration.
 
 The toolchain decides what a change affects: through its test-result cache where it
 has one, otherwise by selecting the changed units and their dependents. `tech-stack.md`

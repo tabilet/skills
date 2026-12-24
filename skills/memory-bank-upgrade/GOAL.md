@@ -332,7 +332,8 @@ Input rules:
   adopts them. A value that departs from a stock default carries a warning in the
   proposal. Pass the resolved value to every implementation, review and reviewer
   brief. It grants no authority, and the milestone that completes a stage still
-  runs those checks without it. Changing it during a run needs explicit human
+  runs those checks without it, even a check the slow list assigns to other
+  milestones. Changing it during a run needs explicit human
   approval, and it never changes to get past a failure. Preserve its resolved
   value, including an implicit `none`, on resume and launch refresh, including
   an unapproved draft. Pre-fill only when first creating a launch proposal;
@@ -1387,17 +1388,19 @@ the project's fast suite, or the tests the row affects when the project names no
 fast suite. The **milestone check** is everything required to close a milestone:
 the full suite, then every slow suite the project lists, such as race,
 integration or browser suites. A slow suite that the list assigns to other named
-milestones runs only there.
+milestones runs only there, apart from the full run that the test policy asks of
+the milestone that completes a stage.
 
 Only green row checks are needed before a review. Run the milestone check once,
 after the whole-milestone review passes, on the reviewed state. The review pass
 is provisional until the milestone check passes.
 
-When an acceptance line needs proof that only the milestone check produces, name
-the suite beside that line. The review confirms that the suite covers the line,
-and rows and the review may close with that result `pending`. A line that no
-evidence or named suite covers is still unproven. The milestone closes only when
-every pending result has passed.
+When an acceptance line needs proof that only the milestone check produces,
+planning names the suite in that line. If an approved specification does not, name
+the suite in the status file and leave the specification unchanged. The review
+confirms that the suite covers the line, and rows and the review may close with
+that result `pending`. A line that no evidence or named suite covers is still
+unproven. The milestone closes only when every pending result has passed.
 
 The milestone check is complete when every suite it requires has a valid pass. A
 pass is valid while nothing the suite reads has changed, including ignored files,
@@ -1412,7 +1415,8 @@ When the milestone check fails or is interrupted:
    iteration.
 3. Run every required suite that has no valid pass: those that failed, never
    finished, or read something the fix changed. A test-result cache does this when
-   the same commands run again.
+   the same commands run again. Never repeat a real-effect suite that may have
+   started until what it did is established.
 
 Never rerun unchanged code hoping for a pass. Status and document edits that no
 check reads never trigger a rerun, and closure and retirement reuse the result.
@@ -1422,8 +1426,9 @@ one milestone: a positive integer, default `3`, independent of
 `REVIEW_MAX_ITERATIONS`. Reject any other value. One run counts once, however
 many tests fail, and a run that times out or crashes has failed. Record each
 failure before fixing it. On resume, count a failure that an unfinished check had
-already logged. Resumes, child dispatch and repair work keep the count. Reviewing
-a fix still uses a review iteration.
+already logged, unless the status file shows that run as counted. Resumes, child
+dispatch and repair work keep the count. Reviewing a fix still uses a review
+iteration.
 
 Stop and ask the owner, with the evidence and a proposed next step, when:
 
@@ -1432,7 +1437,8 @@ Stop and ask the owner, with the evidence and a proposed next step, when:
   specification or an approved repair row names that behavior change;
 - passing would need a changed product limit, production deadline or safety
   boundary;
-- a race report or an intermittent failure has no known cause; or
+- a race report or an intermittent failure has no known cause;
+- what an earlier real-effect run did cannot be established; or
 - a check needs a live service, credentials, real data or authority the run does
   not have.
 
@@ -1478,10 +1484,15 @@ or minutes per run. For a task whose acceptance depends on one:
   consecutive failed attempts at the same stage (or the limit the milestone or
   goal sets, including a human-approved `standing.budget`), or when the failing
   stage lies outside the behavior the milestone owns. Run the fast preflight
-  checks of the project's acceptance-readiness rule before each counted attempt. Record a short diagnosis with options, such as a correction, a rescope
-  or an environment change, through the project's blocked-state mechanism, and
-  ask the user. Approval to continue sets a new explicit limit. Never repeat an
-  unchanged failed attempt.
+  checks of the project's acceptance-readiness rule before each counted attempt.
+  Record a short diagnosis with options, such as a correction, a rescope or an
+  environment change, through the project's blocked-state mechanism, and ask the
+  user. Approval to continue sets a new explicit limit. Never repeat an unchanged
+  failed attempt.
+- After an interruption or an `UNKNOWN` outcome, establish what the last attempt
+  did before any retry. It counts as an attempt. If its effect cannot be
+  established or cleaned up within current authority, record the blocker and
+  ask the user.
 
 #### Bounded Review-Fix Gate
 

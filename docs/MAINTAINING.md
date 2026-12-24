@@ -475,9 +475,11 @@ spelling so an inbound link survives translation.
   once, resumes and repairs keep the count, and reaching the limit stops for the owner.
   The `milestone-check` shared block, carried by `GOAL.md`, the milestone template and
   Next's interactive controls, owns the order (review first, then one milestone check),
-  the failure steps and the owner stops. There is no per-failure ledger and no
-  gate-renewal or budget-scale launch field. `check.py` keeps the withdrawn vocabulary
-  out of the payload; Upgrade alone names it, to retire it. Python API paths keep their own limits.
+  the failure steps and the owner stops. `check.py` pins that block sentence by
+  sentence, so change `MILESTONE_CHECK_CONTRACT` with it. There is no per-failure ledger
+  and no gate-renewal or budget-scale launch field. `check.py` keeps the withdrawn
+  vocabulary out of the payload; Upgrade alone names it, to retire it. Python API paths
+  keep their own limits.
 - Init, archive, and reconcile load their write contracts before proposing file
   actions; approval gates writes, not inspection. Goal invocation and optional
   runtime help remain available inside its complete skill bundle.

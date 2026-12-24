@@ -34,7 +34,8 @@ as written.
   defects, move the part that finds them into the fast suite.
 - **One exception:** the milestone that completes a stage runs its whole milestone
   check once from scratch, without cached results or `INSTRUMENTATION_SCOPE`
-  exclusions.
+  exclusions. It also runs that way every suite that used those exclusions earlier
+  in the stage, whatever milestones the list assigns it to.
 
 When the milestone check fails, follow
 [Milestone check](milestone.md#milestone-check): let the rest finish, fix,
@@ -48,13 +49,14 @@ race or sanitizer builds, integration, browser and end-to-end tests, and extra
 build variants or platforms. A project with none skips this section.
 
 - Run them only in the milestone check, and one the list assigns to named
-  milestones runs only there. The one early use is to reproduce a failure they
-  reported.
+  milestones runs only there, apart from the stage exception above. The one early
+  use is to reproduce a failure they reported.
 - The full suite leaves these out, so no test runs twice in the same build.
-- Run each on the units it can tell something about. For a race detector, that is
-  every unit that can reach concurrent code through its own code, its tests or
-  its dependencies. Read this from the dependency graph, not from whether the
-  unit itself starts concurrent work.
+- Run each on the units it can tell something about. For a race detector, that
+  is every unit that can reach concurrent code through its own code, its tests
+  or its dependencies, including units that only a special build option selects.
+  Read this from the dependency graph, not from whether the unit itself starts
+  concurrent work.
 - Run a suite's units together. Lower the parallelism only when measured memory
   or timing requires it.
 - Time limits only catch hangs. Allow at least 3 times the last measured time,
@@ -104,9 +106,10 @@ build variants or platforms. A project with none skips this section.
 
 Write one line per row check, and one per suite in the milestone check, in the
 status file: command, commit or saved diff hash, PASS or FAIL, time, and log path.
-A suite's line says `pending` until it ends, and a rerun replaces its line. Keep
-the milestone's count of failed milestone checks beside it. No attempt history,
-manifest or ledger. Time is a measurement, not a limit.
+A suite without a valid pass says `pending` until it ends; the others keep their
+lines. Only class R may record UNKNOWN. Keep the milestone's count of failed
+milestone checks beside them. No attempt history, manifest or ledger. Time is a
+measurement, not a limit.
 
 ## Reviewing against this policy
 

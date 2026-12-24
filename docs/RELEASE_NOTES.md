@@ -15,7 +15,8 @@ something it reads has changed. It is about 120 lines instead of 362.
   check and a review of the fix alone, and only what the fix affects runs again.
 - **A pass counts only while it is valid.** It stops counting when anything the
   suite reads changes, including ignored files, tools and configuration. An
-  interrupted check also runs the suites that never finished.
+  interrupted check also runs the suites that never finished, but never repeats a
+  real-effect check until what it did is established.
 - **Acceptance can wait for a slow suite.** Such a line names its suite, the review
   leaves the result `pending`, and the milestone closes only when it passes. The
   slow list can assign a suite to named milestones.
@@ -30,8 +31,10 @@ waiter ladder, the risk-scaled verification contract and example tiers, heavy-ch
 deferral, the instrumented budget factor, instrumented timing diagnosis and the
 gate maintenance threshold. Runs still stop for the owner before weakening a test,
 changing a product limit, production deadline or safety boundary, or accepting a
-race report or intermittent failure with no known cause. Real-effect (class R) checks and their attempt
-gate are unchanged, and so are the Python API runner and the `tabilet` controller.
+race report or intermittent failure with no known cause. Real-effect (class R)
+checks keep their attempt gate, which now also says to establish what an
+interrupted attempt did before any retry. The Python API runner and the `tabilet`
+controller are unchanged.
 
 The policy names no language or tool and is meant for projects of any size. The
 testing profiles hold the tool-specific advice, including which common toolchains
@@ -42,7 +45,7 @@ their `Project specifics` and shows any project contract it would retire. A
 milestone in progress finishes under the rules it started with.
 
 The stock `GOAL.md` fingerprint is now
-`fe2a776d5c562fe2c547d56d983040c0b52394a08164f58d13a3b45d8dafa383`.
+`6f3945c42ce0791110e46b7476f8f8d9fe803537ccc0be2a12fa5b6c304c5798`.
 Recheck protocol identity before resuming an approved run.
 
 # memory-bank v2.31.0

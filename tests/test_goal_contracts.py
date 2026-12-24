@@ -65,12 +65,17 @@ class GoalInstructionContracts(unittest.TestCase):
             "slow suites dropped": ("the full suite, then every slow suite the project lists", "the full suite"),
             "order reversed": ("the full suite, then every slow suite the project lists",
                                "every slow suite the project lists, then the full suite"),
-            "pending proof blocks the review": ("close with that result `pending`", "wait for that result"),
+            "pending proof blocks the review": ("the review may close with that", "the review must not close with that"),
+            "coverage never confirmed": ("The review confirms that the suite covers the line, and rows", "Rows"),
+            "real effect repeated blindly": (
+                "Never repeat a real-effect suite that may have started until what it did is established.", ""),
+            "one run charged twice": (", unless the status file shows that run as counted", ""),
             "pending proof never collected": (
                 "The milestone closes only when every pending result has passed.", ""),
             "unstarted suite forgotten": ("those that failed, never finished, or read", "those that failed or read"),
             "source alone keeps a pass": (", including ignored files, tools, environment and configuration", ""),
             "skip counts as proof": (", and a skipped test proves nothing", ""),
+            "a limit becomes a suggestion": ("Only explicit human approval raises", "The run may raise"),
         }
         self.assertEqual([], repository_checks.milestone_check_text_problems("GOAL.md", text))
         for name, (old, new) in cases.items():
@@ -83,6 +88,16 @@ class GoalInstructionContracts(unittest.TestCase):
             with self.subTest(directive=directive):
                 self.assertTrue(repository_checks.milestone_check_text_problems(
                     "GOAL.md", text.replace(end, directive + " " + end)))
+        # A sound addition is reported as unpinned, never as a contradiction, and passes once pinned.
+        for directive in ("Never skip the full suite.", "A green fast suite alone is insufficient."):
+            with self.subTest(directive=directive):
+                added = text.replace(end, directive + " " + end)
+                problems = repository_checks.milestone_check_text_problems("GOAL.md", added)
+                self.assertEqual(1, len(problems))
+                self.assertIn("review it, then pin it", problems[0])
+                with mock.patch.object(repository_checks, "MILESTONE_CHECK_CONTRACT",
+                                       (*repository_checks.MILESTONE_CHECK_CONTRACT, directive)):
+                    self.assertEqual([], repository_checks.milestone_check_text_problems("GOAL.md", added))
 
     def test_grant_budget_and_milestone_check_count_stay_independent(self):
         text = (ROOT / "GOAL.md").read_text()
