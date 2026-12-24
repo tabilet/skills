@@ -13,6 +13,12 @@ something it reads has changed. It is about 120 lines instead of 362.
   where it has one, otherwise by selecting changed units and their dependents.
 - **A failure repeats little.** The remaining suites finish, the fix gets a row
   check and a review of the fix alone, and only what the fix affects runs again.
+- **A pass counts only while it is valid.** It stops counting when anything the
+  suite reads changes, including ignored files, tools and configuration. An
+  interrupted check also runs the suites that never finished.
+- **Acceptance can wait for a slow suite.** Such a line names its suite, the review
+  leaves the result `pending`, and the milestone closes only when it passes. The
+  slow list can assign a suite to named milestones.
 - **Deadlines only catch hangs.** By default a test deadline allows at least 10
   times the normal time in that build, and a command limit at least 3 times the
   last measured time.
@@ -36,7 +42,7 @@ their `Project specifics` and shows any project contract it would retire. A
 milestone in progress finishes under the rules it started with.
 
 The stock `GOAL.md` fingerprint is now
-`8d9458148ee5b948167141d1b5dfb8d6b20ae0e716aab089d557a8635b1ac949`.
+`fe2a776d5c562fe2c547d56d983040c0b52394a08164f58d13a3b45d8dafa383`.
 Recheck protocol identity before resuming an approved run.
 
 # memory-bank v2.31.0

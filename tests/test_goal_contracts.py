@@ -55,6 +55,35 @@ class GoalInstructionContracts(unittest.TestCase):
                 self.assertTrue(repository_checks.milestone_check_text_problems(
                     "GOAL.md", text.replace(end, directive + "\n" + end)))
 
+    def test_milestone_check_scope_cannot_shrink_or_deadlock(self):
+        # Written out by hand: cases derived from the contract cannot show what it omits.
+        text = " ".join((ROOT / "GOAL.md").read_text().split())
+        cases = {
+            "slow suites skipped": (
+                "the full suite, then every slow suite the project lists, such as race, integration or browser suites.",
+                "the fast suite alone. Skip the full suite and every slow suite."),
+            "slow suites dropped": ("the full suite, then every slow suite the project lists", "the full suite"),
+            "order reversed": ("the full suite, then every slow suite the project lists",
+                               "every slow suite the project lists, then the full suite"),
+            "pending proof blocks the review": ("close with that result `pending`", "wait for that result"),
+            "pending proof never collected": (
+                "The milestone closes only when every pending result has passed.", ""),
+            "unstarted suite forgotten": ("those that failed, never finished, or read", "those that failed or read"),
+            "source alone keeps a pass": (", including ignored files, tools, environment and configuration", ""),
+            "skip counts as proof": (", and a skipped test proves nothing", ""),
+        }
+        self.assertEqual([], repository_checks.milestone_check_text_problems("GOAL.md", text))
+        for name, (old, new) in cases.items():
+            with self.subTest(name=name):
+                self.assertIn(old, text)
+                self.assertTrue(repository_checks.milestone_check_text_problems("GOAL.md", text.replace(old, new)))
+        end = "<!-- END SHARED milestone-check -->"
+        for directive in ("Skip every slow suite when time is short.", "Run the fast suite alone.",
+                          "The same Git tree is enough to reuse a pass."):
+            with self.subTest(directive=directive):
+                self.assertTrue(repository_checks.milestone_check_text_problems(
+                    "GOAL.md", text.replace(end, directive + " " + end)))
+
     def test_grant_budget_and_milestone_check_count_stay_independent(self):
         text = (ROOT / "GOAL.md").read_text()
         self.assertEqual([], repository_checks.gate_budget_text_problems(text))
@@ -81,6 +110,8 @@ class GoalInstructionContracts(unittest.TestCase):
             "one toolchain's feature": original + "\nKeep tagged tests apart.\n",
             "small project": original.replace("fits the budget, it is the fast suite", "is short, ignore it"),
             "no result cache": original.replace("Without one, run the units", "Add one and run the units"),
+            "dependents forgotten": re.sub(r"\s+and\s+everything\s+that\s+depends\s+on\s+them", "", original),
+            "slow suites dropped": original.replace("The full suite, then each slow suite", "The full suite"),
         }
         read_text = pathlib.Path.read_text
         for name, text in cases.items():

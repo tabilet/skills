@@ -56,11 +56,11 @@
 - **Focused tests**: [Command form for one test or unit; light-profile default: 30-second target / 2-minute cap].
 - **Fast suite (row check)**: [Build, static checks, then the test command: the whole suite when it fits the budget, otherwise its fast part. Budget, default 2 minutes. UI check command when the UI changes, or "none"].
 - **Full suite**: [Test command for everything except the slow list].
-- **Slow list**: [Each slow suite, such as race, sanitizer, integration, browser or build-variant tests: command, the units it covers and how that set is derived, what only it proves, last measured time; or "none"].
+- **Slow list**: [Each slow suite, such as race, sanitizer, integration, browser or build-variant tests: command, the units it covers and how that set is derived, what only it proves, the milestones that run it, default every milestone, and last measured time; or "none"].
 - **Result cache**: [The toolchain's test-result cache and the option that bypasses it; or "none", with the command that runs changed units and their dependents].
 - **Always-run tests**: [Tests that read inputs a result cache cannot see; or "none"].
 - **Stage qualification**: [End-to-end command with real pinned artifacts and the milestone that completes the stage; or "none"].
-- **Time limits**: [One limit per command, at least 3 times its last measured time; change it only when the measured time outgrows it].
+- **Time limits**: [One limit per command, at least 3 times its last measured time without cached results; raise it when it falls below that, within any approved cap].
 - **Shared deadline helper**: [The helper that sets hang deadlines in tests and raises them for slower builds; or "none"].
 - **Milestone time estimates**: [Optional advisory estimates, their measurement basis and timing scope; default none. These do not alter execution limits or acceptance].
 - **Budget precedence**: [Explicit project limits and smaller tool/authorization caps win; standard adds no extra constraints].

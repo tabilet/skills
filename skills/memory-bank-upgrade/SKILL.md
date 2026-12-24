@@ -280,7 +280,7 @@ project adopts them, its stricter text stays binding. The proposal:
   number, for the `Milestone check` section, the review order around it, the
   closure step that reuses its result, and the safe capacity refusal paragraph
   with its `capacity limit` register note, and compares the status-file preamble
-  for its one-line check record. A project that lacks or differs from any of these
+  for its check record, one line per suite. A project that lacks or differs from any of these
   is not already compatible, so a repeat run is not a no-op for it. The project's
   own severity definitions stay.
 - Retires the older gate machinery as part of that decision. Removes the retired
@@ -289,6 +289,10 @@ project adopts them, its stricter text stays binding. The proposal:
   contract`, `Gate maintenance threshold`, `Test waiter ceiling references` and
   `Instrumented budget factor`) and carries their commands into `Fast suite`,
   `Full suite`, `Slow list`, `Result cache`, `Always-run tests` and `Time limits`.
+  Moves `Row checks`, `Required gates` and `Stage qualification` out of an older
+  `Project specifics` into the matching `tech-stack.md` entries, and drops any
+  instruction to run them fresh every time. When the two files disagree, show both and ask which to
+  keep. After the upgrade, each command lives only in `tech-stack.md`.
   Removes the `Required gate recovery` section from `milestone.md` and the gate
   checkpoint from the status preamble. Update active links to the renamed
   `Milestone check` section. Keep waiter originals, gate counters and other old

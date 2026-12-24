@@ -65,16 +65,23 @@ grant budget, records its attempt count here under the
 fixes a carried review finding says "fixes FND-nn" in its notes (see
 [Open review findings](milestone.md#open-review-findings)).
 
-Write one line per row check or milestone check, as the
-[test policy](test-policy.md) says, and keep both counts current, using this
-shape. No attempt history, manifest or ledger.
+Write one line per row check, and one per suite in the milestone check, as the
+[test policy](test-policy.md) says. Keep both counts current, using this shape.
+No attempt history, manifest or ledger.
 
 ```text
 Review iterations: <consumed>/<effective limit>; approval: <source>
 Milestone check failures: <count>/<REVIEW_MAX_GATE_ITERATIONS, default 3>; approval: <source>
 Row check: <command>; <commit or saved diff hash>; <PASS|FAIL>; <time>; <log path>
-Milestone check: <command>; <commit or saved diff hash>; <PASS|FAIL>; <time>; <log path>
+Milestone check: <suite command>; <commit or saved diff hash>; <PASS|FAIL|pending>; <time>; <log path>
 ```
+
+Write every required suite's line as `pending` when the milestone check starts,
+and fill in each result as it ends. A rerun replaces its line. On resume, a suite
+still `pending` has no pass: read its log, record a failure it shows, and run it.
+A row that closes on a `pending` result names that suite in its notes. Only a
+class R check may record `UNKNOWN`; its attempts and any remaining effect stay
+under the verification-attempt gate.
 
 Resumes, compaction and repairs never reset either count, and every resume
 summary shows both. When the [milestone check](milestone.md#milestone-check)

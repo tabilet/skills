@@ -270,11 +270,12 @@ resume summary.
 The run stops and asks you when the count reaches the limit; when passing would
 need a test removed, skipped or loosened without a specification line behind it;
 when passing would need a changed product limit, production deadline or safety
-boundary; when a race report has no known cause; or when a check needs a live
-service, credentials, real data or authority it lacks. The goal stays active and
-resumable, and independent authorized work continues. Raising a test deadline that
-only catches hangs is an ordinary reviewed fix. A grant budget binds separately,
-and raising one never raises the other.
+boundary; when a race report or an intermittent failure has no known cause; or when
+a check needs a live service, credentials, real data or authority it lacks. The goal
+stays active and resumable, and independent authorized work continues. Raising a
+test deadline that only catches hangs is an ordinary reviewed fix, once the test is
+shown to finish. A grant budget binds separately, and raising one never raises the
+other.
 
 Proposed grants in `suggested.txt` carry decision markers:
 - `[ ]` (**need authorization**): default proposed state awaiting human review.
@@ -497,8 +498,9 @@ browser or the external network, and needs separately named human authority. The
 policy grants no authority and never removes a grant's limits. It governs test
 method: where a pending specification, status row or launch input prescribes a
 method it forbids, such as a controller or receipt reader around class O tests,
-the policy wins on method and the acceptance outcome stays. Using the project's
-language does not make a supervising controller acceptable.
+the policy wins on method and the acceptance outcome stays. A supervising controller
+needs your recorded approval in any language, and the test itself still decides PASS
+or FAIL.
 
 The policy has one rule about repetition: a test runs again only when something it
 reads has changed. Three checks follow from it:
@@ -508,11 +510,18 @@ reads has changed. Three checks follow from it:
   static checks, then the fast suite. In a small project that is the whole suite.
 - **Milestone check**, once, after the whole review passes: the full suite, then
   each slow suite, such as race, integration or browser tests. The review pass is
-  provisional until it succeeds.
+  provisional until it succeeds. A slow suite can be assigned to named milestones.
+
+An acceptance line that needs a slow suite names it. The review confirms that the
+suite covers the line and leaves the result `pending`; the milestone closes only when
+that result passes.
 
 When the milestone check fails, the run lets the remaining suites finish, fixes the
-cause, reviews only that fix, and reruns only what the fix affects. Never rerun unchanged code hoping for a pass. Status
-and document edits that no check reads trigger nothing, and closure reuses the result.
+cause, reviews only that fix, and reruns only what the fix affects. After an
+interruption it also runs the suites that never finished. Never rerun unchanged code
+hoping for a pass. Status and document edits that no check reads trigger nothing, and
+closure reuses every pass that is still valid. A pass stops being valid when anything
+the suite reads changes, including ignored files, tools and configuration.
 
 The toolchain decides what a change affects: through its test-result cache where it
 has one, otherwise by selecting the changed units and their dependents. `tech-stack.md`

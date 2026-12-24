@@ -18,26 +18,28 @@ as written.
 |---|---|---|
 | **Focused** | While editing | The test for the change. Not recorded. |
 | **Row check** | Before a row is done or reviewed, and after each fix | Build, static checks, then the fast suite. Add the UI check when the UI changed. |
-| **Milestone check** | Once, after the whole review passes, on the reviewed state | The full suite, then each slow suite. Skip what already passed on this same state. |
+| **Milestone check** | Once, after the whole review passes, on the reviewed state | The full suite, then each slow suite. Skip what still has a valid pass. |
 
 - **The fast suite has a budget**, 2 minutes by default. When the whole suite
   fits the budget, it is the fast suite. Otherwise speed up or split a test that
-  does not fit, or list it as slow.
+  does not fit, or leave it to the full suite.
 - **Let the toolchain find what changed.** With a test-result cache, run the same
   command each time and count a cached pass as a pass; a changed flag can miss
-  the cache. Without one, run the units that changed and their dependents. Keep
+  the cache. Without one, run the units that changed since the last pass and
+  everything that depends on them, or the whole suite when you cannot tell. Keep
   no list or ledger by hand.
 - **A cache cannot see every input**, such as programs a test starts or files
   outside the project. List those tests, and run them every time their check runs.
 - **Place a check by what it finds.** When a slow suite keeps finding product
   defects, move the part that finds them into the fast suite.
-- **One exception:** the milestone that completes a stage runs everything once
-  from scratch, without cached results or `INSTRUMENTATION_SCOPE` exclusions.
+- **One exception:** the milestone that completes a stage runs its whole milestone
+  check once from scratch, without cached results or `INSTRUMENTATION_SCOPE`
+  exclusions.
 
 When the milestone check fails, follow
 [Milestone check](milestone.md#milestone-check): let the rest finish, fix,
 review only the fix, and rerun only what the fix affects. That section also says
-when to stop and ask the owner.
+when a pass is still valid and when to stop and ask the owner.
 
 ## Slow suites
 
@@ -45,16 +47,19 @@ when to stop and ask the owner.
 race or sanitizer builds, integration, browser and end-to-end tests, and extra
 build variants or platforms. A project with none skips this section.
 
-- Run them only in the milestone check. The one early use is to reproduce a
-  failure they reported.
+- Run them only in the milestone check, and one the list assigns to named
+  milestones runs only there. The one early use is to reproduce a failure they
+  reported.
+- The full suite leaves these out, so no test runs twice in the same build.
 - Run each on the units it can tell something about. For a race detector, that is
   every unit that can reach concurrent code through its own code, its tests or
   its dependencies. Read this from the dependency graph, not from whether the
   unit itself starts concurrent work.
 - Run a suite's units together. Lower the parallelism only when measured memory
   or timing requires it.
-- Time limits only catch hangs. Allow at least 3 times the last measured time.
-  When a suite's time doubles, record a finding, not a failure.
+- Time limits only catch hangs. Allow at least 3 times the last measured time,
+  taken without cached results. When a suite's time doubles, record a finding,
+  not a failure.
 - `INSTRUMENTATION_SCOPE` may exclude third-party code from an instrumented
   build, never the project's own. Never change it to get past a failure.
 
@@ -72,12 +77,13 @@ build variants or platforms. A project with none skips this section.
 - **A variant runs only the tests it can change.** Keep tests that need a special
   build, flag or platform in their own unit. A test may skip a variant when its
   plain run still proves the behavior; write the reason in the skip, and never
-  add one to get past a failure.
+  add one to get past a failure. Never skip a test in the only variant that can
+  prove it.
 - **Tests own their state**, so they can run in parallel where the framework
   supports it. Build an expensive read-only fixture once and share it.
 - **Use the project's own language and test tools.** Another language, a wrapper
-  or a supervising controller needs recorded human approval. A one-off helper
-  may inspect results but never decides PASS or FAIL.
+  or a supervising controller needs recorded human approval. The test itself
+  decides PASS or FAIL, never a wrapper, controller or helper.
 
 ## Offline and real-effect checks
 
@@ -96,10 +102,11 @@ build variants or platforms. A project with none skips this section.
 
 ## Record
 
-Write one line per row check or milestone check in the status file: command,
-commit or saved diff hash, PASS or FAIL, time, and log path. Keep the milestone's
-count of failed milestone checks beside it. No attempt history, manifest or
-ledger. Time is a measurement, not a limit.
+Write one line per row check, and one per suite in the milestone check, in the
+status file: command, commit or saved diff hash, PASS or FAIL, time, and log path.
+A suite's line says `pending` until it ends, and a rerun replaces its line. Keep
+the milestone's count of failed milestone checks beside it. No attempt history,
+manifest or ledger. Time is a measurement, not a limit.
 
 ## Reviewing against this policy
 
@@ -107,9 +114,9 @@ Review tests together with the code they prove; a run needs no review or
 approval of its own. Report as findings: a behavior proved twice, a deadline
 that slow hardware could miss, a test removed, skipped or loosened without a
 cited specification line, a result reused after its inputs changed, a cached
-result for a test whose inputs the cache cannot see, and a class O result that is
-UNKNOWN or comes from an outside controller. An acceptance line that rests on such evidence
-is unproven, which is P1.
+result for a test whose inputs the cache cannot see, an unapproved tool, and a
+class O result that is UNKNOWN or was decided by something other than the test. An
+acceptance line that rests on such evidence is unproven, which is P1.
 
 ## Project specifics
 

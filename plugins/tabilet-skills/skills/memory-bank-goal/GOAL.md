@@ -1191,16 +1191,16 @@ authorizes concurrent execution:
    establish milestone closure or make dependents ready.
 4. **Baseline Check & Milestone Closure**: If the captured integration branch
    advanced during the review pass, the lease rebases and re-verifies what the
-   new base affects;
-   re-review is repeated only if newly landed commits
-   touch the lease's write set or contracts read.
+   new base affects; re-review is repeated only if newly landed commits touch the
+   lease's write set or contracts read.
    Before owner closure, inspect the actual child diff against its assignment
    and declared write set. Reject child edits to `suggested.txt`, shared memory,
    or another milestone's status; preserve and report unexpected edits for
    correction before integration. Owner closure may then update shared files
    serially from the current integrated state.
    Integration verification is the milestone check on the integrated tree. Reuse
-   the lease's result when that tree is identical to the one it checked.
+   each lease pass that is still valid there. The same Git tree alone does not make
+   a pass valid: run again the tests whose inputs a cache cannot see.
    Under `milestone`, before fast-forward integration the owner reserves the
    serial integration slot, pauses the lease writer, and performs integration
    verification, downstream reconciliation, shared-memory updates, and adopted
@@ -1319,7 +1319,8 @@ no active writer, a merged branch and a clean worktree; never force removal.
   instead of appending dated narrative, and link per-attempt detail in evidence
   files. At closure, prune bulky disposable artifacts, keeping the files the
   record cites.
-- Mark a task complete only after its acceptance and row check pass.
+- Mark a task complete only after its acceptance and row check pass, apart from
+  results `pending` from the milestone check.
 - When a failed attempt is consumed or a row is superseded, retain it as closed
   historical evidence, record the outcome and accepted successor, and never
   retry it.
@@ -1383,21 +1384,35 @@ never grants an unapproved exception or waives required acceptance evidence.
 <!-- BEGIN SHARED milestone-check -->
 A **row check** is the fast check for one row: the build, the static checks and
 the project's fast suite, or the tests the row affects when the project names no
-fast suite. The **milestone check** is everything required to
-close a milestone: the full suite, then every slow suite the project lists, such
-as race, integration or browser suites.
+fast suite. The **milestone check** is everything required to close a milestone:
+the full suite, then every slow suite the project lists, such as race,
+integration or browser suites. A slow suite that the list assigns to other named
+milestones runs only there.
 
 Only green row checks are needed before a review. Run the milestone check once,
 after the whole-milestone review passes, on the reviewed state. The review pass
 is provisional until the milestone check passes.
 
-When the milestone check fails:
+When an acceptance line needs proof that only the milestone check produces, name
+the suite beside that line. The review confirms that the suite covers the line,
+and rows and the review may close with that result `pending`. A line that no
+evidence or named suite covers is still unproven. The milestone closes only when
+every pending result has passed.
+
+The milestone check is complete when every suite it requires has a valid pass. A
+pass is valid while nothing the suite reads has changed, including ignored files,
+tools, environment and configuration. When unsure whether a pass is still valid,
+run the suite again. A suite that was skipped or ended `UNKNOWN` has no pass, and
+a skipped test proves nothing.
+
+When the milestone check fails or is interrupted:
 
 1. Let its remaining suites finish, so one run reports every failure.
 2. Fix the cause and run the row check. Review only the fix, as the next review
    iteration.
-3. Run again only the suites that failed and those that read something the fix
-   changed. A test-result cache does this when the same commands run again.
+3. Run every required suite that has no valid pass: those that failed, never
+   finished, or read something the fix changed. A test-result cache does this when
+   the same commands run again.
 
 Never rerun unchanged code hoping for a pass. Status and document edits that no
 check reads never trigger a rerun, and closure and retirement reuse the result.
@@ -1406,8 +1421,9 @@ check reads never trigger a rerun, and closure and retirement reuse the result.
 one milestone: a positive integer, default `3`, independent of
 `REVIEW_MAX_ITERATIONS`. Reject any other value. One run counts once, however
 many tests fail, and a run that times out or crashes has failed. Record each
-failure before fixing it. Resumes, child dispatch and repair work keep the count.
-Reviewing a fix still uses a review iteration.
+failure before fixing it. On resume, count a failure that an unfinished check had
+already logged. Resumes, child dispatch and repair work keep the count. Reviewing
+a fix still uses a review iteration.
 
 Stop and ask the owner, with the evidence and a proposed next step, when:
 
@@ -1473,8 +1489,9 @@ Use the project's documented severity definitions when they exist. Otherwise:
 
 - **P1** is a severe defect in milestone acceptance, correctness,
   security/privacy, data integrity, or a public compatibility contract. An unmet
-  or unproven acceptance line is P1; a security, privacy or data-loss finding is
-  P1 unless evidence clearly shows otherwise.
+  or unproven acceptance line is P1; a result `pending` from a named suite in the
+  milestone check is not unproven. A security, privacy or data-loss finding is P1
+  unless evidence clearly shows otherwise.
 - **P2** is a material defect in supported behavior, reliability,
   compatibility, operations, or required verification/documentation that does
   not rise to P1.
@@ -1538,7 +1555,8 @@ iteration 1. In each iteration:
      reviewers for this iteration and return all findings to the `DEFAULT`
      coordinator. Lenses are coverage obligations, not a fixed reviewer count;
      combine lenses or run batches within available host capacity. Do not close
-     the gate until every lens and required acceptance evidence is covered.
+     the gate until every lens and required acceptance evidence is covered, apart
+     from results `pending` from the milestone check.
 2. Classify and record the findings. Persist the iteration number and findings
    in the current status notes or equivalent active goal state before applying
    fixes, so a continuation cannot reset the counter. The gate passes only under

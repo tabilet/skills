@@ -231,7 +231,9 @@ keep. It moves the commands in `tech-stack.md` into the new entries (fast suite,
 full suite, slow list, result cache, always-run tests and time limits), and removes
 what version 2.32.0 retired: required-gate recovery with its failure keys and waiter
 ceilings, the risk-scaled verification contract, the instrumented budget factor, the
-gate maintenance threshold and the execution cadence rule. An approved project
+gate maintenance threshold and the execution cadence rule. Commands kept in an older
+`Project specifics` move to `tech-stack.md` too, and if the two files disagree, Upgrade
+asks which to keep. An approved project
 contract or an owner-set limit is shown to you, never dropped silently. Old counters
 and waiter records stay as written.
 

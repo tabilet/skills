@@ -495,6 +495,8 @@ spelling so an inbound link survives translation.
   the full suite and everything slow, race included, run once after the whole review
   passes. The toolchain decides what is affected, through its result cache or its
   dependency information; never add a hash ledger or a hand-kept list beside it.
+  A pass counts only while everything the suite reads is unchanged, and acceptance
+  that needs a slow suite stays `pending` through the review, never waived.
   Write every rule for any language and project size, including a small project with
   no result cache and no slow suite, and name tools only in `testing-profiles.md`.
   One project's measurements can prompt a rule but never set its scope. The policy

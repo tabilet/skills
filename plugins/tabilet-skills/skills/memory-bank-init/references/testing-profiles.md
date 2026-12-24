@@ -100,7 +100,8 @@ interruptions. Required closure checks are not waived.
 - Preserve existing offline UI/component checks and exact dependencies. Do not
   add a mocking library or tool dependency just because an example names one.
   Missing cached inputs pause the affected offline check; no automatic download.
-- Put physical browser/end-to-end qualification at a named final release gate,
+- Put physical browser/end-to-end qualification at a named final release gate, by
+  assigning that suite to its milestone in the slow list,
   with a minimal consolidated workload, readiness, bounds and authorization.
   Preserve required coverage and hand off intermediate case checklists. When
   changing an existing plan, explicitly approve the ownership rescope rather
@@ -116,12 +117,15 @@ The test policy lets the toolchain decide what a change affects. Record in
 - **A test-result cache.** Go, Bazel, Gradle, Nx and Turborepo reuse a passing
   result when the inputs they track are unchanged. Run the same command each time.
 - **No result cache.** Most test runners do not cache results: Cargo, pytest, Jest
-  and Vitest run every selected test again. Select what changed and its dependents,
-  such as `cargo test -p <crate>`, `jest --changedSince=<ref>`,
-  `vitest run --changed <ref>`, or the affected pytest paths.
+  and Vitest run every selected test again. Select what changed since the last
+  state that passed, and everything that depends on it. `jest --changedSince=<ref>`
+  and `vitest run --changed <ref>` follow imports from `<ref>`. `cargo test -p
+  <crate>` tests only the crate it names, so also name the crates that
+  `cargo tree --workspace --invert <crate>` lists. For pytest, name the paths.
 
 When the whole suite fits the fast budget, skip the selection and run all of it.
-Add no tool only for this.
+Do the same when a dependency is dynamic or you cannot tell what is affected. Add
+no tool only for this.
 
 ## Language-specific fixtures
 
@@ -133,11 +137,14 @@ Add no tool only for this.
   full suite uses the same flags over `./...`, so packages that already passed come
   from the cache; a different `-timeout` misses the cache. Do not use `-short` to
   select the fast suite: it has its own cache entries, so every test runs twice.
-  Put slow and build-tagged tests in their own packages. Race is one
-  `go test -race -timeout=<limit>` over the packages that can reach concurrent code,
-  which `go list -deps -test` helps derive. Add `-count=1` only for the always-run tests, such as those that
-  start another program or read files outside the module, and for the milestone
-  that completes a stage. A test that skips the race build uses a build-tagged
+  Put each slow-list suite that adds its own tests in its own package behind a
+  build tag, so `./...` leaves them out, and vet it with that tag in the row check.
+  Race is one `go test -race -timeout=<limit>` over the packages that can reach
+  concurrent code, which `go list -deps -test` helps derive. When the milestone has
+  a race watch list, add `-v` from the first run: the plain summary hides skips, and
+  adding it later misses the cache. Add `-count=1` only for the always-run tests,
+  such as those that start another program or read files outside the module, and for
+  the milestone that completes a stage. A test that skips the race build uses a build-tagged
   constant and `t.Skip` with its reason.
   Prefer CGO off where the project permits;
   race tests may need CGO and the existing supported C toolchain. Do not disable

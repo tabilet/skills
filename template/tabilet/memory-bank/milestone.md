@@ -337,7 +337,9 @@ integration milestone is planned, use the last milestone that owns integrated
 closure review. Map each surface to a named test that exercises the interacting
 changes. Close an entry
 only with evidence that its named test actually ran and passed instrumented;
-a clean full-suite summary alone is insufficient. Use this existing section,
+a clean full-suite summary alone is insufficient, and a skipped test proves
+nothing. Log each test's result from the first run, so that evidence needs no
+second run. Use this existing section,
 not a separate ledger, and preserve every required integration gate.
 
 To defer already approved work through a stage rescope, present the exact
@@ -455,7 +457,8 @@ these defaults:
 
 Any project-defined severity more urgent than P1 also blocks, so **blocking**
 means P1 and any project severity above it. An unmet or unproven acceptance line
-is P1. A security, privacy or data-loss finding is P1 unless evidence clearly
+is P1. A result `pending` from a named suite in the
+[milestone check](#milestone-check) is not unproven. A security, privacy or data-loss finding is P1 unless evidence clearly
 shows otherwise. If evidence does not clearly distinguish P1 from P2, use P1
 until investigation supports a downgrade.
 
@@ -608,21 +611,35 @@ remediation gets a fresh gate when its implementation closes.
 <!-- BEGIN SHARED milestone-check -->
 A **row check** is the fast check for one row: the build, the static checks and
 the project's fast suite, or the tests the row affects when the project names no
-fast suite. The **milestone check** is everything required to
-close a milestone: the full suite, then every slow suite the project lists, such
-as race, integration or browser suites.
+fast suite. The **milestone check** is everything required to close a milestone:
+the full suite, then every slow suite the project lists, such as race,
+integration or browser suites. A slow suite that the list assigns to other named
+milestones runs only there.
 
 Only green row checks are needed before a review. Run the milestone check once,
 after the whole-milestone review passes, on the reviewed state. The review pass
 is provisional until the milestone check passes.
 
-When the milestone check fails:
+When an acceptance line needs proof that only the milestone check produces, name
+the suite beside that line. The review confirms that the suite covers the line,
+and rows and the review may close with that result `pending`. A line that no
+evidence or named suite covers is still unproven. The milestone closes only when
+every pending result has passed.
+
+The milestone check is complete when every suite it requires has a valid pass. A
+pass is valid while nothing the suite reads has changed, including ignored files,
+tools, environment and configuration. When unsure whether a pass is still valid,
+run the suite again. A suite that was skipped or ended `UNKNOWN` has no pass, and
+a skipped test proves nothing.
+
+When the milestone check fails or is interrupted:
 
 1. Let its remaining suites finish, so one run reports every failure.
 2. Fix the cause and run the row check. Review only the fix, as the next review
    iteration.
-3. Run again only the suites that failed and those that read something the fix
-   changed. A test-result cache does this when the same commands run again.
+3. Run every required suite that has no valid pass: those that failed, never
+   finished, or read something the fix changed. A test-result cache does this when
+   the same commands run again.
 
 Never rerun unchanged code hoping for a pass. Status and document edits that no
 check reads never trigger a rerun, and closure and retirement reuse the result.
@@ -631,8 +648,9 @@ check reads never trigger a rerun, and closure and retirement reuse the result.
 one milestone: a positive integer, default `3`, independent of
 `REVIEW_MAX_ITERATIONS`. Reject any other value. One run counts once, however
 many tests fail, and a run that times out or crashes has failed. Record each
-failure before fixing it. Resumes, child dispatch and repair work keep the count.
-Reviewing a fix still uses a review iteration.
+failure before fixing it. On resume, count a failure that an unfinished check had
+already logged. Resumes, child dispatch and repair work keep the count. Reviewing
+a fix still uses a review iteration.
 
 Stop and ask the owner, with the evidence and a proposed next step, when:
 
