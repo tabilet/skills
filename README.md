@@ -161,7 +161,7 @@ and install it from there; Muse copies it into its plugin cache, so the
 temporary directory can be removed afterwards:
 
 ```bash
-tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/download/v2.31.0/tabilet-skills-2.31.0.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
+tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/download/v2.32.0/tabilet-skills-2.32.0.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
 ```
 
 Verify with `muse plugins list`. The same release carries `SHA256SUMS` for

@@ -86,7 +86,7 @@ tarball. It downloads into a temporary directory, installs into Muse's
 plugin cache, and removes the temporary files:
 
 ```bash
-tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/download/v2.31.0/tabilet-skills-2.31.0.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
+tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/download/v2.32.0/tabilet-skills-2.32.0.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
 ```
 
 Verify with `muse plugins list`. Compare the tarball against the

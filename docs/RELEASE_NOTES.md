@@ -1,7 +1,7 @@
 # memory-bank v2.32.0
 
 The stock test policy is rewritten around one rule: a test runs again only when
-something it reads has changed. It is about 120 lines instead of 362.
+something it reads has changed. It is about 130 lines instead of 362.
 
 - **Rows run a fast suite.** The row check is the build, static checks and the
   fast suite, within a budget of 2 minutes by default. In a small project the fast
@@ -43,6 +43,9 @@ cache test results. The numbers are defaults a project can change.
 Existing projects adopt the policy through `memory-bank-upgrade`, which keeps
 their `Project specifics` and shows any project contract it would retire. A
 milestone in progress finishes under the rules it started with.
+
+The repository now also carries the generated Muse bundle in
+`plugins/tabilet-skills/`, the source of the release tarball.
 
 The stock `GOAL.md` fingerprint is now
 `6f3945c42ce0791110e46b7476f8f8d9fe803537ccc0be2a12fa5b6c304c5798`.
