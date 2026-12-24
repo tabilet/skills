@@ -59,13 +59,12 @@ explicit value. Apply the minimum of declared project/milestone caps; legacy fix
 prose remains binding until explicit human adoption resolves the conflict.
 
 Preserve explicit `REVIEW_MAX_GATE_ITERATIONS`; emit `3` only for a new launch
-when absent. This positive integer is independent of the review-round limit.
-Preserve gate keys, charged/started attempts, chain state and each waiter's
-original value and cumulative ceiling through launch refresh, resume and repairs.
-Never infer fresh allowances or recovery authority from a preset. Offer the
-required-gate recovery contract and its test-side doubling ladder as explicit
-adoption for existing projects; show conflicts with existing class O no-counter
-rules or stricter stops for human resolution. Preserve Python API limits.
+when absent. This positive integer limits failed milestone checks and is
+independent of the review-round limit. Preserve its count through launch refresh,
+resume and repairs, and never raise it through a preset. Offer the test policy
+and milestone check to an existing project as explicit adoption; a milestone in
+progress finishes under the rules and counts it started with. Show conflicts with
+stricter project rules for human resolution. Preserve Python API limits.
 <!-- END SHARED review-limit-planning -->
 
 Preserve explicit `MODEL_POLICY` on refresh. Omission preserves host model
@@ -294,7 +293,7 @@ An interrupted or underway row needs its own recovery decision, not this
 pending-only rescope. An entire withdrawn milestone keeps its original active
 record until ordinary review, disposition, and retirement close it.
 
-For a milestone whose acceptance depends on a class R (real-effect) check, or on an expensive or protected check when no test policy applies, apply the milestone file's real-effect check rule: acceptance covers only behavior the milestone owns, proved with the smallest workload; real producer or consumer pairing belongs to the adopting milestone; needed host capabilities get a cheap readiness probe as the first row; and an uncounted local diagnostic loop is named. Review intake must not move downstream pairing evidence into such a milestone. When the project has a test policy, a new or amended milestone names its required whole-unit gates and their check class without restating a test method, and carries no controller, receipt or other-language method forward from earlier stages or milestones. Pre-fill `INSTRUMENTATION_SCOPE` as `testing-profiles.md` says only in a new launch proposal. When refreshing any existing launch, including an unapproved draft, preserve its resolved value, including an implicit `none`, unless the owner explicitly approves a change. Preserve an explicit `TEST_POLICY` on launch refresh and emit `TEST_POLICY: <resolved path or none>` in a new launch reference. Ordinary review intake is unchanged. When an intake is an adopted active gate's next pass, apply that gate's blocking criteria and iteration scope; approved file actions may add, update or deduplicate rows in the milestone file's Open review findings register, which is approved planning state and not a review copy.
+For a milestone whose acceptance depends on a class R (real-effect) check, or on an expensive or protected check when no test policy applies, apply the milestone file's real-effect check rule: acceptance covers only behavior the milestone owns, proved with the smallest workload; real producer or consumer pairing belongs to the adopting milestone; needed host capabilities get a cheap readiness probe as the first row; and an uncounted local diagnostic loop is named. Review intake must not move downstream pairing evidence into such a milestone. When the project has a test policy, a new or amended milestone names any suite its milestone check must add and its check class without restating a test method, and carries no controller, receipt or other-language method forward from earlier stages or milestones. Pre-fill `INSTRUMENTATION_SCOPE` as `testing-profiles.md` says only in a new launch proposal. When refreshing any existing launch, including an unapproved draft, preserve its resolved value, including an implicit `none`, unless the owner explicitly approves a change. Preserve an explicit `TEST_POLICY` on launch refresh and emit `TEST_POLICY: <resolved path or none>` in a new launch reference. Ordinary review intake is unchanged. When an intake is an adopted active gate's next pass, apply that gate's blocking criteria and iteration scope; approved file actions may add, update or deduplicate rows in the milestone file's Open review findings register, which is approved planning state and not a review copy.
 
 For projects adopting the stock test policy, include this common preflight in
 the proposed `tech-stack.md` verification standards, separately from the
@@ -319,19 +318,6 @@ For a light profile, include these rules in the proposed verification
 standards and assign the required evidence to the relevant milestone owners.
 `standard` adds none of them and keeps the project's existing commands:
 
-- **Execution cadence.** Run the row check before a row is done or a task review;
-  run the full suite fresh once per unchanged closure candidate and race/UI checks
-  when the change touches concurrency or UI and at required closure; rerun the
-  affected checks after every review fix. When the approved risk-scaled
-  verification contract records an instrumented check as heavy, with its command
-  and measured cost, a row that would add that check keeps the plain row check
-  and notes `instrumented check deferred to <gate>`. The named required gate then
-  runs it once on a state that contains every such row: before the whole review,
-  except a deferred race check, whose required gate runs after the whole review
-  passes, before the closure steps that follow it. Until that gate passes, row
-  and milestone notes say
-  `instrumented gate pending`, claim no instrumented verification, and do not
-  close the milestone on a provisional review pass.
 - **Replacement coverage.** When retiring an implementation, preserve meaningful
   success and failure coverage for retained behavior through its successor.
   Distinguish executed behavior, mocks, compile-only checks and deferred

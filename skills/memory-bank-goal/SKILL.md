@@ -320,14 +320,12 @@ a project restriction. Preserve the approved limit and counter on resume,
 launch refresh and child dispatch. Never raise the limit through corrective
 planning or infer a larger allowance from `COMMIT_POLICY: milestone`.
 
-Resolve `REVIEW_MAX_GATE_ITERATIONS` under Required Gate Recovery (positive
-integer, default 3), independently of review rounds. Carry the resolved limit,
-keys, remaining allowances, distinct-key chain and started attempts through
-launch refresh, child dispatch and every resume summary beside review counters.
-Preserve each waiter's original value, cumulative ceiling and exact edits;
-include increases in whole-review briefs. Never reset usage on a handoff or
-raise limits through corrective planning. Surface existing no-counter policy
-conflicts for explicit adoption before applying the new recovery authority.
+Resolve `REVIEW_MAX_GATE_ITERATIONS` under the protocol's Milestone Check
+(positive integer, default 3), independently of review rounds. Carry the limit,
+its approval source and the milestone's failure count through launch refresh,
+child dispatch and every resume summary beside the review counter. Never reset
+the count on a handoff or raise the limit through corrective planning. When the
+project's own test policy sets a different order, follow it and suggest Upgrade.
 
 ## Execute through acceptance
 

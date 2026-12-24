@@ -200,9 +200,9 @@ An optional test profile selector is `--test standard` (the default when omitted
 `--test jslight`, or `--test pythonlight`. These configure verification and testing
 standards in `tabilet/memory-bank/tech-stack.md` and `AGENTS.md` from day one.
 For a light profile, read [references/testing-profiles.md](references/testing-profiles.md):
-focused tests target 30 seconds with a two-minute cap; full regression has a
-20-minute cap and applicable race/UI checks five minutes. Preserve explicit
-project budgets; `standard` adds no extra constraints.
+focused tests target 30 seconds with a two-minute cap, and the fast suite has a
+two-minute budget. Slow suites have no fixed cap. Preserve explicit project
+budgets; `standard` adds no extra constraints.
 Every new project also receives the stock `tabilet/memory-bank/test-policy.md`, whatever the profile.
 Any launch `AUTHORIZATION_GRANTS` in `suggested.txt` are proposed,
 carrying decision markers (`[ ]` need authorization, `[+]` approve, `[-]` deny, `[~]` auto)

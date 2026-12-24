@@ -224,29 +224,22 @@ Each rewrite is method-only, limited to pending rows and specifications, and
 written only after your individual approval; frozen records stay literal. An in-flight gate keeps its counter and narrows its
 next iteration only when the prior reviewed state is recorded.
 
-Upgrade also proposes explicit adoption of interactive required-gate recovery:
-`REVIEW_MAX_GATE_ITERATIONS` (default 3), persisted gate/key/chain and started
-attempt state, resume reporting and the test-side doubling ladder. It identifies
-conflicting offline no-counter rules and stricter owner stops individually.
-Existing usage, waiter original values and cumulative ceilings survive; approval
-never starts execution or changes Python API limits.
+A project that already has an older policy is offered the current one as a single
+decision. Upgrade replaces `test-policy.md` with the bundled text and keeps your
+`Project specifics`, then lists each rule the project changed and asks which to
+keep. It moves the commands in `tech-stack.md` into the new entries (fast suite,
+full suite, slow list, result cache, always-run tests and time limits), and removes
+what version 2.32.0 retired: required-gate recovery with its failure keys and waiter
+ceilings, the risk-scaled verification contract, the instrumented budget factor, the
+gate maintenance threshold and the execution cadence rule. An approved project
+contract or an owner-set limit is shown to you, never dropped silently. Old counters
+and waiter records stay as written.
 
-A project that already has the policy is offered every stock rule it lacks or that
-differs, in the same approved proposal. In `test-policy.md`, rules 7 and 8 are
-among them, with rules 3 and 5 and the reviewer list: narrow checks while
-editing, a whole-project build and the affected whole units before a row is done,
-required gates once and fresh before the whole review — the required race
-gate excepted, which runs after it — and a named capacity fixture may skip an
-instrumented variant only under rule 8's conditions. Rule 7 also
-gains the heavy-check deferral that the cadence rule relies on; it is offered with
-that rule and never adopted without it. In `milestone.md`, the closure step reuses unchanged class O gate
-results and the safe capacity refusal rule and its register note are added. The
-status-file preamble gets the matching recording text.
-`Project specifics` and any edits the project made stay; a missing `Row checks`
-or `Stage qualification` line is offered without changing the others, in
-`Project specifics` and in `tech-stack.md`. The optional
-guarantee levels and advisory records rule is a separate decision, offered only
-alongside other changes, and declining it changes nothing.
+In `milestone.md`, the closure step reuses the milestone check result, and the safe
+capacity refusal rule and its register note are added. A milestone in progress finishes
+under the rules it started with, so Upgrade proposes applying the change after it
+closes. The optional guarantee levels and advisory records rule is a separate decision,
+offered only alongside other changes, and declining it changes nothing.
 
 A project can keep its current repair trigger and verification plan. Extending
 the trigger to a repeated violation of an acceptance invariant and exercising a
@@ -255,12 +248,10 @@ If you choose the trigger, record `Repair reconsideration trigger: acceptance in
 under `Diagnosis before repair` in the project's `milestone.md`. If you choose
 the early check, name the consumer in the owning task's verification plan.
 
-Upgrade compares direct class O dispatch and recording of native results,
-when concurrent callers trigger a row race, approval to defer a measured check,
-and the verification and re-review cost of fixing a finding. It proposes changes
-where behavior differs and recognizes equivalent local rules.
+Upgrade compares the verification and re-review cost of fixing a finding. It proposes
+changes where behavior differs and recognizes equivalent local rules.
 
-Version 2.23.0 adds the five cross-milestone review lenses (durable-state legal exits, crash windows, earlier reader formats, failure isolation, and in-flight task protection), the tool-limit, verification-discrepancy, and test-program rules to the convergent review gate, diagnosis guidance before repair, and instrumented timing diagnosis to `test-policy.md`. It also clarifies concurrency triggers and introduces the risk-scaled verification contract. These additions are offered to existing projects in the same complete upgrade proposal, preserving project-specific rules, approved overrides, and frozen history.
+Version 2.23.0 adds the five cross-milestone review lenses (durable-state legal exits, crash windows, earlier reader formats, failure isolation, and in-flight task protection), the tool-limit, verification-discrepancy, and test-program rules to the convergent review gate, and diagnosis guidance before repair. These additions are offered to existing projects in the same complete upgrade proposal, preserving project-specific rules, approved overrides, and frozen history.
 
 ## If DSH reports compatibility warnings
 

@@ -471,11 +471,11 @@ Use the existing Lower dispositions and project overrides, not a new severity.
 **Verification discrepancies.** A record or setting difference is Lower when
 evidence proves it could not change the result: the required tests ran with
 equivalent coverage and passed within the prescribed limits. Record the actual
-command and result, the equivalence evidence, and rerun with the prescribed
-settings before closure. The discrepancy alone does not fail a review. A missing
-required check or a difference that could hide a failure remains P1. A timeout
-is still FAIL under the test policy; this rule never waives a required gate,
-weakens acceptance, or excuses an authorization breach.
+command and result and the equivalence evidence, and use the prescribed settings
+from the next run on. The discrepancy alone does not fail a review or require a
+rerun. A missing required check or a difference that could hide a failure remains
+P1. A timeout is still FAIL under the test policy; this rule never waives a
+required check, weakens acceptance, or excuses an authorization breach.
 
 **Test programs.** Keep tests simple enough to check by reading. If a test
 seems to need a test of its own, simplify it and prove it against broken product
@@ -603,239 +603,69 @@ counts toward the bounded gate below only when the status already records that
 gate as active and the review was requested as its next pass; otherwise
 remediation gets a fresh gate when its implementation closes.
 
-## Required gate recovery
+## Milestone check
 
-<!-- BEGIN SHARED required-gate-recovery -->
-For interactive Goal/Next execution, `REVIEW_MAX_GATE_ITERATIONS` is an optional
-positive integer, default `3`, independent of `REVIEW_MAX_ITERATIONS`. Reject
-zero, negative, fractional, boolean or unbounded values before execution.
-Resolve the minimum of the approved request and any project/milestone caps;
-preserve stricter stop rules. On resume preserve the effective limits and their
-approval sources; omission never resets an existing allowance. Only explicit
-human approval can raise a limit.
-A gate failure never charges the review counter; a review round never charges
-the gate counter. Python API runner/controller limits are unchanged: they do
-not consume this field or acquire this interactive recovery authority.
-Grant budgets and required-gate counters bind independently, including for
-offline required gates; an extension of one never extends the other.
+<!-- BEGIN SHARED milestone-check -->
+A **row check** is the fast check for one row: the build, the static checks and
+the project's fast suite, or the tests the row affects when the project names no
+fast suite. The **milestone check** is everything required to
+close a milestone: the full suite, then every slow suite the project lists, such
+as race, integration or browser suites.
 
-A **gate** is one required verification command for a task or milestone,
-including an offline required gate. Its stable identity includes its owning
-milestone, command, working directory, selected variant and required scope.
-A **key** is that gate plus the package-qualified failing test. When no test is
-named, use a stable failure identity, such as build/setup plus the failing unit.
-Changing flags, splitting commands, renaming tests, moving a repair to another
-milestone or starting another session never creates a fresh allowance for the
-same unresolved failure. Routine focused checks acquire no gate counter.
-A **signature** is the failing assertion or refusal, its source location and its
-error text or response body, with test names, timings and volatile values such
-as IDs, ports and timestamps removed. A failure that cannot be matched to one
-(runner crash, no output) is its own signature and is never merged.
+Only green row checks are needed before a review. Run the milestone check once,
+after the whole-milestone review passes, on the reviewed state. The review pass
+is provisional until the milestone check passes.
 
-Persist gate state beside the review counters in the owning status file:
+When the milestone check fails:
 
-- Record the effective limit and human approval source, gate identity, each
-  key's charged attempts and remaining allowance, for each
-  run its failing keys and their signatures, and the distinct signatures since
-  the last clean pass. Each key starts with the effective limit.
-- Before dispatch, persist an attempt ID as `started`, its input revision or
-  saved diff/hash, command and any known key. This reserves the attempt; after
-  failure charge one to every reported failing key, once per attempt ID. Record
-  the result and evidence link. An observation-only diagnostic is not an
-  attempt: it charges nothing and cannot reset the gate.
-- Recover an interrupted `started` attempt before another dispatch. Reconcile
-  its result once from retained evidence; if the result cannot be recovered,
-  charge its known key conservatively. If its key or dispatch is uncertain,
-  pause for the owner rather than discard the reservation or guess a pass.
-- Stop for the owner when a key has zero remaining, or when the gate's distinct
-  signatures reach the effective chain ceiling (default three) across
-  consecutive runs without a clean pass. One gate run is one attempt: the chain
-  is checked only when a rerun produces a signature not seen in earlier runs,
-  never inside the run that produced several. Cases in one run that share a
-  signature count once.
-  Mark affected work `[!]` with diagnosis and options. No further attempt at an
-  exhausted key starts without renewed human approval; approval to continue
-  states a new explicit limit and retains usage. A higher per-key limit does
-  not raise the chain ceiling.
-  Continuing after a chain stop requires explicit owner approval of the named
-  recovery and a new bounded chain ceiling, retaining all previously seen keys;
-  persist that effective ceiling and its approval source beside the keys.
-  Approval to fix a test alone does not reset the chain or permit another run.
-  Exhaustion is an approval pause for the affected gate; keep the goal active,
-  incomplete and resumable. Prepare a concrete LLM recovery proposal before
-  asking: diagnosis and evidence, exact repair scope and edits, current usage,
-  proposed new limits and remaining attempts, risks and any needed permissions.
-  Persist the proposal and pending question in existing status notes. Continue
-  independent authorized work where ordering and ownership permit. If none can
-  proceed, wait for the owner's answer while retaining the goal and checkpoint.
-  After actual human approval of the complete proposal, record the approval
-  source and old/new limits, then resume the same goal and gate under existing
-  launch-refresh rules. Preserve consumed attempts, chain history, waiter
-  ceilings and all other grants and restrictions. A counter extension alone
-  never approves a waiter-ceiling or permission change. No answer grants no
-  approval; a denial leaves affected work blocked for a revised proposal.
-- A clean pass of the complete required gate resets all its key and chain
-  counters. Focused passes, cached results, diagnostics and waived/filtered
-  failures cannot reset them. Retain failed evidence and waiter ceilings.
-  Resume, compaction, new sessions, reviewers and repair handoffs never reset
-  counters. Every resume summary reports gate limits, keys, remaining attempts,
-  chain state and any started attempt beside the review counters.
+1. Let its remaining suites finish, so one run reports every failure.
+2. Fix the cause and run the row check. Review only the fix, as the next review
+   iteration.
+3. Run again only the suites that failed and those that read something the fix
+   changed. A test-result cache does this when the same commands run again.
 
-Within the remaining budget and existing authority, continue without asking
-for a same-scope fix of a defect established in the milestone's own changed
-code. An observation-only diagnostic edits no file and changes no behavior,
-assertion, guard, deadline, fixture or instrumentation; allow at most two per
-finding between charged gate attempts. A row's own tests may be updated at row
-time for behavior that row changes; that is not recovery. A rerun after a
-diagnosed runner-setting error retains the original FAIL and follows the existing
-verification-discrepancy rule; it still consumes applicable counters and grant budgets. Never repeat an
-unchanged failed attempt hoping for a pass. The acceptance-readiness preflight
-and every existing authorization reservation remain required where applicable.
+Never rerun unchanged code hoping for a pass. Status and document edits that no
+check reads never trigger a rerun, and closure and retirement reuse the result.
 
-Regardless of remaining budget, stop for the owner at the first occurrence of:
+`REVIEW_MAX_GATE_ITERATIONS` is the number of failed milestone checks allowed in
+one milestone: a positive integer, default `3`, independent of
+`REVIEW_MAX_ITERATIONS`. Reject any other value. One run counts once, however
+many tests fail, and a run that times out or crashes has failed. Record each
+failure before fixing it. Resumes, child dispatch and repair work keep the count.
+Reviewing a fix still uses a review iteration.
 
-- a waiver or non-blocking P2 classification, unless the owner already wrote
-  down an exact applicable pattern with its evidence and stop conditions;
-- an edit outside the milestone's declared write set, unless an owner-written
-  standing rule covers it. A file in an already-listed package or module
-  directory that changes no public contract and overlaps no other active
-  milestone's or running lease's write set is in scope: record it in status and
-  the whole-review brief. A milestone that declares no write set is bounded by
-  its specification's scope;
-- a change to a product guard or production-code deadline, the deletion or
-  skipping of an existing test, or any change that weakens a test: removing or
-  loosening an assertion, relaxing a matcher, shrinking a fixture, or replacing
-  a failing test with a new one. During recovery, an existing assertion or
-  fixture may be updated without a stop only when the milestone specification
-  or an approved repair row names the behavior change and the edit preserves
-  coverage of retained behavior; cite that line in the status checkpoint. List
-  each updated expectation in status and in the whole-review brief, where the
-  whole review checks it. An update made after the whole review has passed is a
-  review change and needs a later iteration. Required new tests and fixtures
-  need no stop. Test waiters, budgets and added precondition waits follow the
-  paragraphs below;
-- a change to credential or ledger custody code, workers, pins or durable formats;
-- a data race of unknown cause, either exhausted counter, missing authority or
-  an exhausted independent grant budget.
+Stop and ask the owner, with the evidence and a proposed next step, when:
 
-These are gate-failure recovery rules; the ordinary review severity policy
-still governs review findings. Corrective planning, a preset, a grant or a
-remaining counter never waives these stops, required coverage or acceptance.
+- the count reaches the limit;
+- passing would need a test removed, skipped or loosened, unless the
+  specification or an approved repair row names that behavior change;
+- passing would need a changed product limit, production deadline or safety
+  boundary;
+- a race report or an intermittent failure has no known cause; or
+- a check needs a live service, credentials, real data or authority the run does
+  not have.
 
-After any gate stop the run may start an independent read-only assessment
-without asking. A fresh read-only reviewer, not the author of the failing
-change, may read source, tests, logs and recorded outcomes; it runs no test or
-other command, edits no file, adds no instrumentation and changes no counter,
-guard, deadline or fixture. Record its findings in the status file and the
-outcome record. It ends with a proposed correction (test-side, product-side or
-neither), its write set and its rerun needs, each a separate owner decision, so
-the stop remains, except the added precondition wait below. It charges no gate attempt or review round and renews no
-capacity. An assessment that would need a run, an edit or instrumentation stops
-for the owner.
+Raising a test deadline that only catches hangs is an ordinary reviewed fix,
+once the test is shown to finish. Only explicit human approval raises the limit.
+A grant budget binds separately, and raising one never raises the other. Keep the
+goal active and resumable while waiting, and continue independent authorized
+work.
 
-A runner timeout may be corrected once per gate without an owner stop when
-evidence shows the run was progressing rather than hung: tests still completing
-at the kill, or a recorded elapsed time for the same gate and variant. Set it to
-at most twice that expected runtime and within the `tech-stack.md` hard limits,
-retain the original FAIL, and charge the rerun. A second raise, a value beyond
-the hard limits, or a rerun that does not complete stops for the owner.
-
-**Added precondition wait.** An edit that only adds a wait for an observable
-precondition before a test's action (a control enabled, an element present),
-within the project's existing default wait bound, is not a weakening and needs no
-owner stop when the independent read-only assessment records the readiness gap
-and that no product requirement promises the precondition immediately. It
-changes no expected value, matcher, assertion, fixture or deadline, adds no wait
-to an assertion itself and edits no production code. Charge the rerun, retain
-the original FAIL, and list the edit in status and the whole-review brief. It
-grants no attempt and is no ladder rung. Without that assessment, with a longer
-bound, or for any other change, the stops above and the ladder apply.
-
-**Test-side deadline doubling ladder.** Only a waiter or test budget in test
-files qualifies. Before its first doubling, obtain an independent read-only
-assessment establishing test synchronization rather than a product latency
-contract. Record that assessment and measured completion after the expired
-limit; no measured completion means a possible hang and an immediate owner
-stop. The measured operation must complete within the proposed limit of the
-selected step, a doubling or a recorded factor step.
-For every increase, retain completion evidence from the current failing
-occurrence after its current deadline and within that proposed limit;
-old measurements never justify a later doubling. No product guard or production-code
-deadline qualifies; a runner timeout follows its own rule above.
-
-Before establishing `T` or increasing a waiter, consult `tech-stack.md`'s
-**Test waiter ceiling references** and inspect matching active status records
-and retired records through the history index. Match stable file/symbol
-identity and rename/shared-helper lineage across milestones. Recover the
-original value, cumulative doublings, latest ceiling, approvals and exact edits
-into the current status checkpoint; never treat the current code value as a
-fresh original just because the prior milestone retired. For a genuinely new
-waiter, establish its first `T` only after checking for earlier ladder records.
-Missing, conflicting or uncertain prior evidence pauses the increase for human
-direction rather than resetting the ceiling.
-
-When first recording or updating a waiter, maintain its stable identity and
-aliases with links to the owning status evidence under **Test waiter ceiling
-references** in `tech-stack.md`. Keep detailed edits and counters in status;
-the maintained reference only makes that evidence discoverable. Before retiring
-the owner, retarget the reference to the frozen record, verify it resolves and
-retains the original value and cumulative ceiling, then remove the active
-status file. Frozen records remain unchanged. These references survive passes,
-milestone closure and later goal runs.
-
-Track each waiter's original value `T`, current value, cumulative doublings,
-measurement, assessment, exact edits and any explicit owner-approved ceiling
-in the status file. Allow at most one doubling per charged gate attempt:
-`T` to `2T`, `2T` to `4T`, `4T` to `8T`. Never exceed three cumulative doublings
-or `8T`, even when the configured gate budget is larger; a fourth increase to
-`16T` always stops for the owner. Never exceed an explicitly approved value
-without fresh approval. Rerun the required gate after each permitted increase,
-within its remaining budget. At zero remaining, prepare the recovery proposal
-and request renewed human approval as above before another run, including after
-a third failure. The ladder grants no automatic extra attempt; resume after
-approval with the explicitly extended allowance and preserved usage. A gate
-pass resets gate counters but never the waiter's original value or cumulative
-ceiling; renamed or shared waiters retain their identity across gates and
-sessions. An operation that does not complete within its proposed limit stops
-as a possible hang. Do not split a shared budget or alter its fixture under
-this exception.
-
-**Measured instrumented factor.** `tech-stack.md` may record a human-approved
-**Instrumented budget factor** `F`, at most `8`, for a named instrumented
-command, with the plain and instrumented durations and the revision it was
-measured at. An agent may propose it; reflection and corrective planning never
-record or raise it. Where it is recorded, a qualifying waiter or test budget
-that passes plain and expired under that command may take its increase for the
-charged attempt as one factor step instead of a doubling: a value that covers
-the measured completion and is at most `F` times its original value `T`, even
-when that exceeds `2T`, with the completion prerequisite applied to that
-value, used only in instrumented builds while the plain value stays unchanged. Every other
-ladder rule applies to the step, including the assessment, the measured
-completion, the possible-hang stop and the `8T` ceiling. Record it in the
-waiter's exact edits as a factor step; it is that waiter's last self-approved
-increase. The factor never applies to a runner timeout, a product guard or a
-production deadline. With no recorded factor, or one that is unmeasured or
-above `8`, only doublings apply.
-
-List every self-approved increase with its exact edit in the status file and
-the whole-review brief; the independent whole review checks each increase.
-The initial failed gate attempt charges `3` to `2`: a measured `2.08s`
-completion of a `2s` test waiter can justify `2s` to `4s` and one rerun without
-an owner stop. If that rerun passes, gate counters reset while the waiter keeps
-its recorded original `2s` value and first doubling. At default limits, three
-failures of one key, or three distinct signatures across consecutive runs, pause affected
-verification for a recovery proposal and renewed human approval before dispatch.
-<!-- END SHARED required-gate-recovery -->
+A milestone in progress when these rules arrive finishes under the rules and
+counts it started with. A project whose own test policy sets a different order
+keeps that order. The Python API paths keep their own limits and do not use this
+count.
+<!-- END SHARED milestone-check -->
 
 ## Verification-attempt gate
 
 This gate covers a class R check under the [test policy](test-policy.md) or,
 when no test policy applies, any expensive or protected check. A class O check
-never uses this gate. Interactive [required gate recovery](#required-gate-recovery)
-separately bounds failed required gates, including offline gates; both limits
-bind when applicable. When it needs an explicit grant, the grant's reservations,
-budget and stop conditions bind (the goal protocol's standing revision
-envelope); exhausting them pauses for human direction.
+never uses this gate. The [milestone check](#milestone-check) counts its own
+failures, and both limits bind when both apply. When a check needs an explicit
+grant, the grant's reservations, budget and stop conditions bind (the goal
+protocol's standing revision envelope); exhausting them pauses for human
+direction.
 
 A real-effect, expensive or protected check needs privileged setup, scarce
 hardware or quota, a physical or live environment, explicitly granted actions,
@@ -917,13 +747,8 @@ notes identify the consumed attempt or supersession and its accepted successor:
 
 1. Re-read the milestone scope and acceptance criteria here. Confirm the code or
    docs meet the acceptance line; do not rely on the status file alone.
-2. Run the required verification before review, including proportionate checks
-   for affected consumers and any applicable compatibility, migration,
-   rollback, security, concurrency, or failure paths. The required race gate,
-   when the verification standards name one, is the exception: it runs fresh
-   immediately after the review below passes, before the closure steps that
-   follow it (starting at step 4), and that pass is provisional until it
-   passes or reuses an unchanged-input result under the test policy.
+2. Before the review, every row needs only a green row check. The full suite and
+   everything slow wait for the milestone check at the end of step 3.
 3. Run a bounded deep-review and fix gate using the review finding severity
    context above.
    - The initial deep-review pass is iteration 1. Read the persisted count and
@@ -952,8 +777,8 @@ notes identify the consumed attempt or supersession and its accepted successor:
      times here when available; unknown boundaries remain unknown. The gate
      passes only under the pass condition below. When blocking findings exist
      and the current iteration is below the approved review limit, fix every
-     blocking finding in the current milestone, rerun affected verification, and
-     begin the next iteration.
+     blocking finding in the current milestone, run the row check, and begin the
+     next iteration.
    - Iteration 2 and later review only each blocking finding of the previous
      iteration (is it fixed?), every change since the state the previous
      iteration reviewed, including non-blocking fixes, and the direct
@@ -967,12 +792,10 @@ notes identify the consumed attempt or supersession and its accepted successor:
      task) and passes with no blocking finding.
      For a one-task milestone, one review may satisfy both task and
      whole-milestone review only when it covers the complete milestone scope and
-     acceptance, the other required gates have passed, and all independence,
-     model and reviewed-state requirements are met. Record it once as the
-     milestone's initial iteration. A required race gate, when named, runs
-     after this review and before closure; satisfying both scopes does not
-     close the milestone until it passes or reuses an unchanged-input result.
-     Later fixes retain the normal verification and review requirements.
+     acceptance, its row check has passed, and all independence, model and
+     reviewed-state requirements are met. Record it once as the milestone's
+     initial iteration. The milestone check still follows it. Later fixes retain
+     the normal verification and review requirements.
    - P2 and Lower findings never block on their own. For each one, choose to
      fix now when the fix is local, cheap and in scope, or when later work
      builds on the defect (a contract or interface, a persisted format such as
@@ -988,18 +811,17 @@ notes identify the consumed attempt or supersession and its accepted successor:
      notes is not a review change; code, test, configuration and substantive
      documentation changes are. An iteration with only non-blocking findings
      ends one of two ways: (a) carry or decline them without changing code, and
-     the gate passes; or (b) apply fix-now changes, rerun affected verification
-     and run the next iteration over those changes, which counts toward the
-     limit.
+     the gate passes; or (b) apply fix-now changes, run the row check and run
+     the next iteration over those changes, which counts toward the limit.
    - The gate passes with no blocking finding in scope, every earlier blocking
-     finding fixed, and no unreviewed review change. When the verification
-     standards name a required race gate, that pass is provisional until the
-     gate passes on the reviewed state or reuses an unchanged-input result —
-     run it as this gate completes, before step 4; a fix for a race failure is
-     a review change handled by a later iteration before closure. On the final
-     allowed iteration it follows the stop rule below instead: no automatic
-     fix-review cycle, record the race blocker under the blocked-status
-     mechanism, and stop for user direction.
+     finding fixed, and no unreviewed review change. Its pass is provisional
+     until the milestone check passes.
+   - When the gate passes, run the [milestone check](#milestone-check) on the
+     reviewed state, before step 4. It covers every required command, affected
+     consumers, and any applicable compatibility, migration, rollback, security,
+     concurrency, or failure paths. A fix for a failure is a review change: the
+     next iteration reviews only that fix. If no iteration is left, record the
+     failure as the blocker under the stop rule below and ask for user direction.
    - A carried P2 still unfixed when its fix owner's review, or a later
      iteration, examines it becomes blocking.
    - Resolve `REVIEW_MAX_ITERATIONS` from the human-approved interactive request,
@@ -1039,19 +861,17 @@ notes identify the consumed attempt or supersession and its accepted successor:
 6. Revisit candidate directions affected by the milestone. Update their reason
    or trigger; when a trigger is now true, propose a reconciled milestone and
    obtain approval before allocating its permanent ID and status file.
-7. After the gate passes, reconcile affected active downstream dependencies and
+7. After the milestone check passes, reconcile affected active downstream dependencies and
    acceptance against the delivered outcome. Then consolidate and retire under
    the procedure below. During an ordered goal, the goal protocol finishes its
    downstream reconciliation before performing this retirement step.
-8. Check the retirement links and record, and run required verification again.
-   When named, the required race gate ran after the review above; reuse or
-   rerun it here under the same rule. Under a test policy, a class O gate may reuse its
-   result when nothing it reads has changed since it passed; if that is
-   unclear, rerun it. Class R checks
-   follow their own authority. State a reuse in the retired record's
-   `**Verification.**` when writing it; report a rerun made after freezing in the
-   step 9 summary, never in the frozen record. Then commit substantive closure
-   changes under the governing commit policy.
+8. Check the retirement links and record. Reuse the milestone check result unless
+   something it reads has changed since it passed; if so, run again only what the
+   change affects. Class R checks follow their own authority.
+   State a reuse in the retired record's `**Verification.**` when writing it;
+   report a rerun made after freezing in the step 9 summary, never in the frozen
+   record. Then commit substantive closure changes under the governing commit
+   policy.
    Do not create an extra milestone commit when the review changes nothing.
 9. Report a short review summary: what was verified, the review-fix iteration
    count, what memory-bank files changed, any review commit, and whether an
@@ -1296,10 +1116,6 @@ records on your own initiative.
    Outcomes are `completed`, `cancelled`, or `superseded`. The record link is
    relative to the index, for example `[M01](status-M01.md)`.
 4. Follow **Preview retirement readers** below before writing the record and index row.
-   For every recorded test waiter, retarget its **Test waiter ceiling references**
-   entry in `tech-stack.md` to the frozen status evidence before deleting the
-   active source. Verify the link and preserved original value, cumulative
-   doublings and ceiling; missing or conflicting evidence pauses retirement.
    Remove the active status file, specification section, and active index row.
    Before removal, validate every envelope field and compare both retained
    documents with their complete active sources. For Git evidence, use the

@@ -24,9 +24,11 @@ milestones into long-term history automatically.
 flowchart TD
     Launch["Goal Launch (Approved SHA256 + Grants)"] --> Milestone["Active Milestone Execution"]
     Milestone --> ReviewGate{"Review-Fix Gate (approved cap; default 10)"}
-    ReviewGate -- "Blocking findings (P1)" --> Fix["Apply Fixes & Rerun Verification"]
+    ReviewGate -- "Blocking findings (P1)" --> Fix["Apply Fixes & Run Row Check"]
     Fix --> ReviewGate
-    ReviewGate -- "Passed" --> Reconcile["Reconcile Downstream Milestones"]
+    ReviewGate -- "Passed" --> MilestoneCheck{"Milestone Check (full and slow suites, once)"}
+    MilestoneCheck -- "Failed" --> Fix
+    MilestoneCheck -- "Passed" --> Reconcile["Reconcile Downstream Milestones"]
     Reconcile --> Retire["Retire Milestone to docs/history/"]
     Retire --> Refresh{"SUGGESTED_UPDATE Policy"}
     Refresh -- "auto" --> CheckDone{"Remaining Milestones?"}
@@ -167,11 +169,10 @@ protocol enforces non-bypassable safety circuits that will pause execution:
 
 ### 2. Bounded Milestone Review Gate (Default 10-Iteration Limit)
 
-`REVIEW_MAX_GATE_ITERATIONS` defaults to 3 for interactive required-gate recovery,
-independently of review rounds. Persist failures by gate/test key, stop at three
-distinct keys without a pass, and retain started attempts across resumes. See
-[the goal guide](goal.md#test-policy-and-real-effect-checks) for the recovery
-boundaries and test-side doubling ladder. Python API limits stay unchanged.
+`REVIEW_MAX_GATE_ITERATIONS` defaults to 3: the number of failed milestone checks
+allowed in one milestone, independent of review rounds. Resumes and repairs keep the
+count. See [the goal guide](goal.md#test-policy-and-real-effect-checks) for when a run
+stops. Python API limits stay unchanged.
 
 `REVIEW_MAX_ITERATIONS` defaults to 10 independently of commit policy. A higher positive integer requires explicit human approval; resumes and repairs preserve the consumed count.
 

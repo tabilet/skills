@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -18,181 +19,114 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class GoalInstructionContracts(unittest.TestCase):
-    def test_gate_recovery_contract_covers_all_interactive_consumers(self):
-        self.assertEqual([], repository_checks.required_gate_recovery())
-        for relative in repository_checks.SHARED_PLANNING_BLOCKS["required-gate-recovery"]:
+    def test_milestone_check_contract_covers_all_interactive_consumers(self):
+        self.assertEqual([], repository_checks.milestone_check_contract())
+        for relative in repository_checks.SHARED_PLANNING_BLOCKS["milestone-check"]:
             with self.subTest(relative=relative):
-                self.assertEqual([], repository_checks.gate_recovery_text_problems(
+                self.assertEqual([], repository_checks.milestone_check_text_problems(
                     relative, repository_checks.contract_text(relative)))
 
-    def test_required_new_tests_exception_preserves_stop_conditions(self):
+    def test_milestone_check_order_count_and_owner_stops_cannot_be_omitted(self):
         text = (ROOT / "GOAL.md").read_text()
-        for clause in (
-            "an edit outside the milestone's declared write set",
-            "any change that weakens a test: removing or",
-            "relaxing a matcher, shrinking a fixture",
-            "only when the milestone specification\n  or an approved repair row names the behavior change",
-            "cite that line in the status checkpoint",
-            "List\n  each updated expectation in status and in the whole-review brief",
-            "An update made after the whole review has passed",
-            "Required new tests and fixtures\n  need no stop",
-            "remaining counter never waives these stops",
-            "A runner timeout may be corrected once per gate without an owner stop",
-        ):
+        for clause in repository_checks.MILESTONE_CHECK_CONTRACT:
             with self.subTest(clause=clause):
-                self.assertIn(clause, text)
-                self.assertTrue(repository_checks.gate_recovery_text_problems(
-                    "GOAL.md", text.replace(clause, "omitted")))
+                pattern = re.compile(r"\s+".join(map(re.escape, clause.split())), re.I)
+                self.assertRegex(text, pattern)
+                self.assertTrue(repository_checks.milestone_check_text_problems(
+                    "GOAL.md", pattern.sub("omitted", text)))
 
-    def test_grant_budget_cannot_override_offline_required_gate_counters(self):
+    def test_milestone_check_rejects_contradictions_despite_positive_contract(self):
+        text = (ROOT / "GOAL.md").read_text()
+        end = "<!-- END SHARED milestone-check -->"
+        for directive in (
+            "Compaction resets the count.",
+            "A pass resets the count.",
+            "Run the milestone check before the whole-milestone review.",
+            "Run race on the changed units before each review.",
+            "Rerun unchanged code once to rule out noise.",
+            "Run the same commands with the result cache off after each fix.",
+            "An assertion may be loosened to pass.",
+            "Corrective planning may raise the limit.",
+            "Raising one also raises the other.",
+            "Each failing test counts separately.",
+            "Exhaustion terminates the goal.",
+        ):
+            with self.subTest(directive=directive):
+                self.assertTrue(repository_checks.milestone_check_text_problems(
+                    "GOAL.md", text.replace(end, directive + "\n" + end)))
+
+    def test_grant_budget_and_milestone_check_count_stay_independent(self):
         text = (ROOT / "GOAL.md").read_text()
         self.assertEqual([], repository_checks.gate_budget_text_problems(text))
         stale = "For any other check the approved `budget` is the only count."
         # Correct guidance elsewhere cannot conceal the contradictory rule.
         self.assertTrue(repository_checks.gate_budget_text_problems(text + "\n" + stale))
 
-    def test_waiter_recovery_and_retirement_handoff_cannot_be_omitted(self):
-        goal = (ROOT / "GOAL.md").read_text()
-        for safeguard in (
-            "inspect matching active status records\nand retired records through the history index",
-            "never treat the current code value as a\nfresh original",
-            "Missing, conflicting or uncertain prior evidence pauses the increase",
-            "retarget the reference to the frozen record, verify it resolves",
-        ):
-            with self.subTest(safeguard=safeguard):
-                self.assertIn(safeguard, goal)
-                self.assertTrue(repository_checks.gate_recovery_text_problems(
-                    "GOAL.md", goal.replace(safeguard, "omitted")))
-        # Exercise the retirement-specific instruction separately from the
-        # recovery block: keeping the original in history must remain required.
-        with tempfile.TemporaryDirectory() as tmp:
-            fixture = pathlib.Path(tmp)
-            for relative in repository_checks.SHARED_PLANNING_BLOCKS["required-gate-recovery"]:
-                target = fixture / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes((ROOT / relative).read_bytes())
-            # All other files read by the check retain their real contents.
-            for relative in (
-                "AGENTS.md", "docs/MAINTAINING.md", "template/tabilet/memory-bank/status-M01.md",
-                "template/tabilet/memory-bank/tech-stack.md", repository_checks.TEST_POLICY_FILE,
-                "skills/memory-bank-goal/SKILL.md", "skills/memory-bank-goal/references/subagents.md",
-                "skills/memory-bank-next/SKILL.md", "harness/tackle-memory-bank-api-loop",
-                *repository_checks.SHARED_PLANNING_BLOCKS["review-limit-planning"],
-                "skills/memory-bank-reconcile/references/write-contract.md",
-            ):
-                target = fixture / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_bytes((ROOT / relative).read_bytes())
-            with mock.patch.object(repository_checks, "ROOT", fixture):
-                self.assertEqual([], repository_checks.required_gate_recovery())
-                milestone = fixture / "template/tabilet/memory-bank/milestone.md"
-                text = milestone.read_text()
-                milestone.write_text(text.replace(
-                    "retarget its **Test waiter ceiling references**", "omit handoff"))
-                self.assertTrue(repository_checks.required_gate_recovery())
+    def test_retired_gate_vocabulary_stays_out_except_where_upgrade_retires_it(self):
+        for term in repository_checks.RETIRED_GATE_TERMS:
+            text = "Some guidance.\n" + term.replace(" ", "\n", 1) + " applies here.\n"
+            with self.subTest(term=term):
+                self.assertTrue(repository_checks.retired_gate_term_problems("docs/goal.md", text))
+                for owner in repository_checks.RETIRED_GATE_TERM_OWNERS:
+                    self.assertEqual([], repository_checks.retired_gate_term_problems(owner, text))
+                self.assertEqual([], repository_checks.retired_gate_term_problems(
+                    "plugins/tabilet-skills/skills/memory-bank-upgrade/SKILL.md", text))
 
-    def test_heavy_cadence_factor_line_and_withdrawn_fields_are_enforced(self):
-        files = (
+    def test_stock_test_rules_stay_general_across_languages_and_project_sizes(self):
+        self.assertEqual([], repository_checks.test_policy_and_convergent_review_gate())
+        policy = ROOT / repository_checks.TEST_POLICY_FILE
+        original = policy.read_text()
+        cases = {
+            "tool name": original + "\nRun `go test ./...` for the fast suite.\n",
+            "one toolchain's feature": original + "\nKeep tagged tests apart.\n",
+            "small project": original.replace("fits the budget, it is the fast suite", "is short, ignore it"),
+            "no result cache": original.replace("Without one, run the units", "Add one and run the units"),
+        }
+        read_text = pathlib.Path.read_text
+        for name, text in cases.items():
+            with self.subTest(name=name):
+                self.assertNotEqual(original, text)
+                with mock.patch.object(pathlib.Path, "read_text", autospec=True, side_effect=(
+                        lambda path, *args, **kwargs: text if path == policy
+                        else read_text(path, *args, **kwargs))):
+                    self.assertTrue(repository_checks.test_policy_and_convergent_review_gate())
+
+    def test_policy_size_status_record_and_withdrawn_fields_are_enforced(self):
+        files = {
             "AGENTS.md", "docs/MAINTAINING.md", "template/tabilet/memory-bank/status-M01.md",
             "template/tabilet/memory-bank/tech-stack.md", repository_checks.TEST_POLICY_FILE,
             "skills/memory-bank-goal/SKILL.md", "skills/memory-bank-goal/references/subagents.md",
             "skills/memory-bank-next/SKILL.md", "harness/tackle-memory-bank-api-loop",
-            "skills/memory-bank-init/references/write-contract.md",
             "skills/memory-bank-reconcile/references/write-contract.md",
-            *repository_checks.SHARED_PLANNING_BLOCKS["required-gate-recovery"],
+            *repository_checks.SHARED_PLANNING_BLOCKS["milestone-check"],
             *repository_checks.SHARED_PLANNING_BLOCKS["review-limit-planning"],
-        )
+        }
         withdrawn = "REVIEW_MAX_GATE_" + "RENEWALS"
         mutations = (
+            (repository_checks.TEST_POLICY_FILE, lambda text: text + "x" * 8192),
             ("template/tabilet/memory-bank/tech-stack.md",
-             "- **Instrumented budget factor**:", "- **Factor**:"),
-            ("skills/memory-bank-init/references/write-contract.md",
-             "keeps the plain row check", "skips the row check"),
+             lambda text: text.replace("- **Slow list**:", "- **Other**:")),
+            ("template/tabilet/memory-bank/status-M01.md",
+             lambda text: text.replace("Milestone check failures:", "Failures:")),
+            ("docs/note.md", lambda text: "Set " + withdrawn + ": 1\n"),
         )
-        for relative, old, new in mutations:
-            with self.subTest(relative=relative, old=old):
-                with tempfile.TemporaryDirectory() as tmp:
-                    fixture = pathlib.Path(tmp)
-                    for name in files:
-                        target = fixture / name
-                        target.parent.mkdir(parents=True, exist_ok=True)
-                        target.write_bytes((ROOT / name).read_bytes())
-                    with mock.patch.object(repository_checks, "ROOT", fixture), \
-                            mock.patch.object(repository_checks, "markdown_files", lambda: []):
-                        self.assertEqual([], repository_checks.required_gate_recovery())
-                        target = fixture / relative
-                        text = target.read_text()
-                        self.assertIn(old, text)
-                        target.write_text(text.replace(old, new))
-                        self.assertTrue(repository_checks.required_gate_recovery())
-        with self.subTest(withdrawn=withdrawn):
-            with tempfile.TemporaryDirectory() as tmp:
+        for relative, mutate in mutations:
+            with self.subTest(relative=relative), tempfile.TemporaryDirectory() as tmp:
                 fixture = pathlib.Path(tmp)
                 for name in files:
                     target = fixture / name
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes((ROOT / name).read_bytes())
-                doc = fixture / "docs" / "note.md"
-                doc.parent.mkdir(exist_ok=True)
-                doc.write_text("Set " + withdrawn + ": 1\n")
+                note = fixture / "docs" / "note.md"
+                note.write_text("No launch fields.\n")
                 with mock.patch.object(repository_checks, "ROOT", fixture), \
-                        mock.patch.object(repository_checks, "markdown_files", lambda: [doc]):
-                    self.assertTrue(any(withdrawn in problem
-                                        for problem in repository_checks.required_gate_recovery()))
-
-    def test_gate_recovery_guards_reject_lost_budget_and_authority_boundaries(self):
-        text = (ROOT / "GOAL.md").read_text()
-        # These mutations remove distinct safety decisions while retaining the
-        # rest of the positive contract, rather than inventing an executor.
-        cases = (
-            "Before dispatch, persist an attempt ID as `started`",
-            "exhausted key starts without renewed human approval",
-            "keep the goal active,\n  incomplete and resumable",
-            "Prepare a concrete LLM recovery proposal before\n  asking",
-            "After actual human approval of the complete proposal",
-            "One gate run is one attempt",
-            "checked only when a rerun produces a signature not seen in earlier runs",
-            "After any gate stop the run may start an independent read-only assessment",
-            "diagnostic is not an\n  attempt: it charges nothing",
-            "a data race of unknown cause",
-            "For every increase, retain completion evidence from the current failing\noccurrence",
-            "a fourth increase to\n`16T` always stops for the owner",
-            "List every self-approved increase with its exact edit in the status file and\nthe whole-review brief",
-        )
-        for safeguard in cases:
-            with self.subTest(safeguard=safeguard):
-                self.assertIn(safeguard, text)
-                self.assertTrue(repository_checks.gate_recovery_text_problems(
-                    "GOAL.md", text.replace(safeguard, "omitted")))
-
-    def test_gate_recovery_rejects_operative_bypasses_despite_positive_contract(self):
-        text = (ROOT / "GOAL.md").read_text()
-        end = "<!-- END SHARED required-gate-recovery -->"
-        for directive in (
-            "Compaction resets gate counters.",
-            "A gate pass resets the waiter ceiling.",
-            "Start a fourth attempt at an exhausted key.",
-            "Exhaustion terminates the goal.",
-            "Class O required gates are exempt.",
-            "Product guards may use the ladder.",
-            "Review rounds charge the gate counter.",
-            "A run reporting three keys at once reaches the chain ceiling.",
-            "A diagnostic charges an attempt.",
-            "The assessment may run a test.",
-            "The chain is checked inside the run.",
-            "Corrective planning may waive these stops.",
-            "The factor may raise a runner timeout.",
-            "A factor step grants an extra attempt.",
-            "After a factor step the waiter may double again.",
-            "Completion must fall within the proposed doubled limit.",
-            "An added precondition wait needs no assessment.",
-            "An added wait may use a longer bound.",
-            "An added wait may change the assertion.",
-            "An added precondition wait grants an extra attempt.",
-        ):
-            with self.subTest(directive=directive):
-                self.assertTrue(repository_checks.gate_recovery_text_problems(
-                    "GOAL.md", text.replace(end, directive + "\n" + end)))
+                        mock.patch.object(repository_checks, "markdown_files", lambda: [note]):
+                    self.assertEqual([], repository_checks.milestone_check_contract())
+                    target = fixture / relative
+                    before = target.read_text()
+                    target.write_text(mutate(before))
+                    self.assertNotEqual(before, target.read_text())
+                    self.assertTrue(repository_checks.milestone_check_contract())
 
     def test_contradictory_rules_fail_even_with_correct_guidance_retained(self):
         cases = (
@@ -420,7 +354,6 @@ class GoalInstructionContracts(unittest.TestCase):
 
     def test_verification_attempt_gate_and_tech_stack_standards_are_enforced(self):
         for relative, token in (
-            ("template/tabilet/memory-bank/tech-stack.md", "- **Execution cadence**:"),
             ("template/tabilet/memory-bank/tech-stack.md", "- **Replacement coverage**:"),
             ("template/tabilet/memory-bank/tech-stack.md", "- **Acceptance readiness**:"),
             ("skills/memory-bank-next/SKILL.md", "Identify missing final-acceptance inputs, capabilities and authority early"),

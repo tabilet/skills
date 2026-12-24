@@ -48,48 +48,44 @@ matching `AGENTS.md` Hard Rules pointer to that section.
 
 The section replaces every square-bracketed template line with final text and no
 brackets: use the project's real commands and limits, and keep the stock
-`Execution cadence`, `Replacement coverage` and `Acceptance readiness` rules as
-plain, unbracketed text. A bracketed line left in a generated section is an
+`Replacement coverage` and `Acceptance readiness` rules as plain, unbracketed
+text. A bracketed line left in a generated section is an
 unfilled placeholder.
 
-Keep `Risk-scaled verification contract`, `Milestone time estimates`, `Gate
-maintenance threshold` and `Instrumented budget factor` in the generated
-standards, using approved project values or `none`. A light profile does not
-itself approve reduced gates, set a milestone time estimate or record an
-instrumented budget factor.
+Keep `Milestone time estimates` in the generated standards, using approved project
+values or `none`. A light profile does not itself approve reduced checks or set a
+milestone time estimate.
 
 Include this execution guidance in the generated section: keep implementation
 and focused verification together for each coherent behavior change. When
 handoffs, repeated inspections, or fixture setup delay progress, consolidate
 related work and reuse still-valid verification. Additional delegation or
 repeated checks should resolve a concrete uncertainty or satisfy a required
-gate. Preserve mandatory reviews, acceptance coverage, grant budgets and class R
+check. Preserve mandatory reviews, acceptance coverage, grant budgets and class R
 attempt records, authority, and limits. This adds no per-edit reporting step.
 When the project has adopted a test policy (`test-policy.md`), it applies to
 every profile; a project without one keeps its existing expensive-check and
 attempt-gate rules unchanged.
 
-| Check | Target | Hard limit | Cadence |
+| Check | Target | Limit | When |
 |---|---|---|---|
-| Focused uncached tests | 30 seconds of test execution | 2 minutes per focused test package/batch | After the owning behavior changes |
-| Full project regression command, such as the project's single check target | 15 minutes wall time | 20 minutes per invocation | Once per unchanged milestone closure candidate |
-| Applicable race/concurrency or offline UI checks | 2 minutes | 5 minutes per invocation | Changed concurrency/UI and required closure |
+| Focused tests | 30 seconds of test execution | 2 minutes per focused test package/batch | While editing |
+| Fast suite | 2 minutes wall time | At least 3 times the last measured time | In each row check, with the offline UI checks when the UI changed |
+| Full suite and slow suites | None; record the time | At least 3 times the last measured time | Once, after the whole review passes |
 
-The 30-second target is not a hard limit on the entire repository. Account for
-one-time compilation separately from uncached test execution. Declare a
-wall-clock bound for complete commands where the runner supports it; a native
-test timeout may cover only one test process, not compilation or a multi-package
-command. Use the language's own timeout controls for focused packages and affected
-races, plus an appropriate existing command bound when needed. See the language
-fixtures below for examples. Under an adopted test policy, tests check
-themselves; add no external controllers or receipt readers for that.
+The 30-second target is not a limit on the entire repository, and a fast suite
+that outgrows its budget is split, sped up or partly listed as slow. Account for
+one-time compilation separately from uncached test execution. Use the language's
+own timeout controls, plus an existing command bound when a native timeout covers
+only one test process. See the language fixtures below for examples. Under an
+adopted test policy, tests check themselves; add no external controllers or
+receipt readers for that.
 
-A target miss calls for diagnosis. A hard-limit miss is a FAIL: diagnose it and
-never repeat unchanged input. Under an adopted test policy, only a class R check
+A target miss calls for diagnosis. A limit miss is a FAIL: diagnose it and never
+repeat unchanged input. Under an adopted test policy, only a class R check
 uses the project's bounded verification-attempt gate; without one, apply that gate
-to every expensive or protected check as before. Reuse valid results across interruptions;
-repeat full regression only for changed code, failed checks or unresolved
-coverage. Required closure checks are not waived.
+to every expensive or protected check as before. Reuse valid results across
+interruptions. Required closure checks are not waived.
 
 ## Lightweight harness boundaries
 
@@ -112,23 +108,41 @@ coverage. Required closure checks are not waived.
   consolidated pass; failed passes remain failures and any corrected successor
   follows the existing attempt and authorization rules.
 
+## Finding what changed
+
+The test policy lets the toolchain decide what a change affects. Record in
+`tech-stack.md` which of these applies, and check it against the installed version:
+
+- **A test-result cache.** Go, Bazel, Gradle, Nx and Turborepo reuse a passing
+  result when the inputs they track are unchanged. Run the same command each time.
+- **No result cache.** Most test runners do not cache results: Cargo, pytest, Jest
+  and Vitest run every selected test again. Select what changed and its dependents,
+  such as `cargo test -p <crate>`, `jest --changedSince=<ref>`,
+  `vitest run --changed <ref>`, or the affected pytest paths.
+
+When the whole suite fits the fast budget, skip the selection and run all of it.
+Add no tool only for this.
+
 ## Language-specific fixtures
 
 - `browserlight`: use the project's existing language and test framework.
 - `golight`: Go-native `net/http/httptest.Server` / `NewTLSServer`, in-memory
   interfaces, `t.TempDir()` and standard contexts/`os/exec.CommandContext` when
-  an offline CLI child is necessary. Use `go test -timeout=2m` for focused
-  packages and `go test -race -timeout=5m` for affected races, adding `-count=1`
-  for required gates and for tests whose inputs the cache cannot see. A row check
-  is `go build ./...`, then `go vet` and `go test -timeout=2m` on the changed
-  packages, plus direct consumers when a public contract, persisted format or
-  relied-upon behavior changed, adding `go test -race -timeout=5m` when concurrent
-  code or a concurrency contract changed. A rule 8 fixture skip uses `t.Skip` with
-  its reason, run with `-v` so the log reports the skip.
+  an offline CLI child is necessary. The row check is `go build ./...`,
+  `go vet ./...`, then one `go test -timeout=<limit>` over the fast packages. The
+  full suite uses the same flags over `./...`, so packages that already passed come
+  from the cache; a different `-timeout` misses the cache. Do not use `-short` to
+  select the fast suite: it has its own cache entries, so every test runs twice.
+  Put slow and build-tagged tests in their own packages. Race is one
+  `go test -race -timeout=<limit>` over the packages that can reach concurrent code,
+  which `go list -deps -test` helps derive. Add `-count=1` only for the always-run tests, such as those that
+  start another program or read files outside the module, and for the milestone
+  that completes a stage. A test that skips the race build uses a build-tagged
+  constant and `t.Skip` with its reason.
   Prefer CGO off where the project permits;
   race tests may need CGO and the existing supported C toolchain. Do not disable
   required race coverage to keep CGO off.
-  Under the policy's instrumentation-scope advice,
+  When `INSTRUMENTATION_SCOPE` is used,
   `-gcflags='<dep pattern>=-d=checkptr=0 -race=false'` excludes third-party
   modules only and leaves the project's own code under race. Overriding `-race`
   per package is not a documented feature. It was measured on Go 1.26.6, so

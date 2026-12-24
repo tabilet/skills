@@ -258,13 +258,12 @@ explicit value. Apply the minimum of declared project/milestone caps; legacy fix
 prose remains binding until explicit human adoption resolves the conflict.
 
 Preserve explicit `REVIEW_MAX_GATE_ITERATIONS`; emit `3` only for a new launch
-when absent. This positive integer is independent of the review-round limit.
-Preserve gate keys, charged/started attempts, chain state and each waiter's
-original value and cumulative ceiling through launch refresh, resume and repairs.
-Never infer fresh allowances or recovery authority from a preset. Offer the
-required-gate recovery contract and its test-side doubling ladder as explicit
-adoption for existing projects; show conflicts with existing class O no-counter
-rules or stricter stops for human resolution. Preserve Python API limits.
+when absent. This positive integer limits failed milestone checks and is
+independent of the review-round limit. Preserve its count through launch refresh,
+resume and repairs, and never raise it through a preset. Offer the test policy
+and milestone check to an existing project as explicit adoption; a milestone in
+progress finishes under the rules and counts it started with. Show conflicts with
+stricter project rules for human resolution. Preserve Python API limits.
 <!-- END SHARED review-limit-planning -->
 
 Offer the stock test policy and convergent review gate as **explicit
@@ -274,21 +273,30 @@ project adopts them, its stricter text stays binding. The proposal:
 - Creates `tabilet/memory-bank/test-policy.md` from the bundled asset. If an
   equivalent project rule file exists, propose reducing it to `Project
   specifics`, or declaring its path in `AGENTS.md`.
-- For a project that already has the policy, compares `test-policy.md` with the
-  bundled one rule by rule and proposes merging every stock rule that is missing
-  or differs, including rule 3, rule 5 (apart from its elapsed-time record), rule 7 on
-  focused checks and required
-  gates, rule 8 on fixture skips, the capacity and unit size section, and the reviewer
-  list. Separately compares `milestone.md` with the
-  bundled one by content, not step number, for the closure step that reuses
-  class O gate results and the safe capacity refusal paragraph with its
-  `capacity limit` register note, and compares the status-file preamble for its
-  gate and focused-verification recording text. A project that lacks or differs
-  from any of these is not already compatible, so a repeat run is not a no-op
-  for it. `Project specifics`, project-made edits and the project's own
-  severity definitions stay; a missing `Row checks` or `Stage qualification` line
-  is offered without changing the others, in `Project specifics` and in
-  `tech-stack.md`'s verification standards.
+- For a project that already has an older stock policy, compares `test-policy.md`
+  with the bundled one, replaces it with the bundled text and keeps its `Project
+  specifics`. Lists each rule the project changed and asks which to keep.
+  Separately compares `milestone.md` with the bundled one by content, not step
+  number, for the `Milestone check` section, the review order around it, the
+  closure step that reuses its result, and the safe capacity refusal paragraph
+  with its `capacity limit` register note, and compares the status-file preamble
+  for its one-line check record. A project that lacks or differs from any of these
+  is not already compatible, so a repeat run is not a no-op for it. The project's
+  own severity definitions stay.
+- Retires the older gate machinery as part of that decision. Removes the retired
+  entries from `tech-stack.md` (`Row checks`, `Full regression`, `Race/UI checks`,
+  `Timing and repetition`, `Execution cadence`, `Risk-scaled verification
+  contract`, `Gate maintenance threshold`, `Test waiter ceiling references` and
+  `Instrumented budget factor`) and carries their commands into `Fast suite`,
+  `Full suite`, `Slow list`, `Result cache`, `Always-run tests` and `Time limits`.
+  Removes the `Required gate recovery` section from `milestone.md` and the gate
+  checkpoint from the status preamble. Update active links to the renamed
+  `Milestone check` section. Keep waiter originals, gate counters and other old
+  records as written, in active and frozen files. Never drop an approved project
+  contract, a deliberate override or an owner-set limit silently: show it and ask.
+- A milestone in progress finishes under the rules and counts it started with.
+  Propose applying this change after it closes. If the owner wants it sooner,
+  name the commit that holds the old text in that milestone's status notes.
 - Guarantee levels never count toward compatibility. Mention the `Guarantee levels`
   section, its specification line and the `Advisory records` paragraph only in a
   proposal that already has other changes, including first adoption, as their own
@@ -301,69 +309,35 @@ project adopts them, its stricter text stays binding. The proposal:
   under `Diagnosis before repair` in the project's `milestone.md`, or retain
   its approved equivalent. For an approved early check, name the consumer in
   the owning task's verification plan.
-- Compare the project's rules for direct class O dispatch and recording native
-  results, concurrent callers, measured-cost deferral and the verification and
-  re-review cost of a fix. Propose changes for missing behavior and recognize
-  equivalent local rules.
-- The `Example risk tiers (not in force)` section and rule 5's elapsed-time record,
-  with the status preamble's matching text, never count toward compatibility
-  either. Offer them only in a proposal that already has other changes, as their
-  own decision; the example tiers apply only if the project approves a risk-scaled
-  verification contract that adopts them.
+- Compare the project's rules for the verification and re-review cost of a fix.
+  Propose changes for missing behavior and recognize equivalent local rules.
 - Include the bundled `Tool limits`, `Verification discrepancies`, `Test programs`
   and `Diagnosis before repair` rules in the explicit adoption comparison, along
-  with instrumented timing diagnosis, the integration race watch list and heavy
-  fixture ownership. Preserve project overrides and stronger gates. Show any
-  acceptance or timing-policy conflict for individual approval; never downgrade
-  old failures, rewrite frozen evidence or infer acceptance from absent race
-  reports. Reviewer briefs quote changed rules with their scope and approval
+  with the integration race watch list. Preserve project overrides and stronger
+  gates. Show any acceptance or timing-policy conflict for individual approval;
+  never downgrade old failures, rewrite frozen evidence or infer acceptance from
+  absent race reports. Reviewer briefs quote changed rules with their scope and approval
   source. No additional ledger or automatic protocol-identity approval is created.
-- Compare required-gate recovery and its offline-counter exception, immediate
-  owner stops, diagnostic rungs, test-side doubling safeguards and status
-  checkpoint format explicitly. Preserve effective limits, started/charged
-  attempts, chain history, waiter originals and cumulative ceilings. Never
-  activate these changes merely by refreshing launch input. Include the
-  `tech-stack.md` Test waiter ceiling references entry and the lookup and
-  retirement handoff rules; preserve existing waiter evidence and aliases.
-  Offer the heavy-check cadence sentence, rule 7's matching heavy-check deferral
-  sentence in `test-policy.md` and the `Instrumented budget factor` line as their
-  own decisions, and never adopt the cadence without the rule 7 sentence; the
-  factor stays `none` unless the human supplies a measured value. Offer the
-  added precondition wait paragraph as its own decision.
-  Include the stop-list changes: one gate run is one attempt and the chain ceiling
-  counts distinct failure signatures across runs; a fresh read-only assessment
-  may start after any gate stop without asking; observation-only diagnostics
-  charge nothing; one runner-timeout correction per gate within the project's
-  hard limits; same-package files outside a declared write set that change no
-  public contract are in scope; and an existing assertion or fixture may be
-  updated during recovery only with a cited specification or repair line, listed
-  in status and the whole-review brief. Preserve stops for deleting, skipping or
-  weakening tests, guards, deadlines and other items.
 - Compare integrated lifecycle review, durable-state exits, repair sizing,
-  risk-scaled verification, cache invalidation, environment preflight and timing
-  reporting explicitly. Show changed gates, ownership, performance dispositions
-  and protocol identity in the proposal. Preserve project overrides, active
+  environment preflight and timing reporting explicitly. Show changed gates,
+  ownership, performance dispositions and protocol identity in the proposal. Preserve project overrides, active
   counters and frozen evidence; installation never activates adoption or resumes
   work. Include the last milestone's integrated-review ownership when no
   integration milestone is planned, the overridable repeated reader/consumer-gap
-  reconsideration trigger, and the `Risk-scaled verification contract` entry
-  (default `none`), plus optional advisory `Milestone time estimates` and a
-  `Gate maintenance threshold` (default `none`). Add no numeric repair-size
-  threshold or automatic reduced checks. Offer the author self-check only as a
+  reconsideration trigger, and optional advisory `Milestone time estimates`. Add
+  no numeric repair-size threshold. Offer the author self-check only as a
   human-requested optional trial.
   Include baseline capture before the first contributing task, resume reuse,
   the full-implementation fallback for an unrecoverable historical baseline,
   and the ordinary milestone procedure's integrated-review hook. Preserve
   explicitly required reviewer independence; do not impose delegation on hosts
-  without such a requirement. A reduced-check contract cannot implicitly remove
-  required gates, and a P2 timing disposition cannot pass a failed required gate.
+  without such a requirement. A P2 disposition cannot pass a failed check.
   Keep stock test-policy preflight separate from light-profile-only additions.
 - Merges into `milestone.md` the severity table, review procedure, attempt
   gate, `Open review findings` register and execution-path note, and the safe
   capacity refusal paragraph with its `capacity limit` register note. Adds the
-  `tech-stack.md` pointers and its `Row checks` and `Stage qualification` lines, the
-  status-file preamble and `AGENTS.md` pointers, and adds
-  `TEST_POLICY` to an existing launch reference.
+  `tech-stack.md` pointer and verification entries, the status-file preamble and
+  `AGENTS.md` pointers, and adds `TEST_POLICY` to an existing launch reference.
 - Includes a compatibility assessment: if the project runs milestones through
   the optional `tabilet` controller, state that those milestones keep P2
   blocking, because the controller's own full review reports P2 findings and

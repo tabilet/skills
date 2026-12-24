@@ -316,11 +316,11 @@ spelling so an inbound link survives translation.
   Planning skills also accept `--test standard` (default), `browserlight`, `golight`, `rustlight`,
   `tslight`, `jslight`, or `pythonlight` to establish verification and testing standards in
   `tabilet/memory-bank/tech-stack.md` from day one. Light profiles default to a 30-second
-  focused-test target / two-minute cap, a 20-minute full-regression cap and five-minute
-  race/UI caps; explicit project budgets win and `standard` adds no extra constraints.
+  focused-test target / two-minute cap and a two-minute fast-suite budget; slow suites have
+  no fixed cap. Explicit project budgets win and `standard` adds no extra constraints.
   Keep routine fixtures offline and small; physical browser proof belongs to a named
   final gate without dropping required coverage. A light profile's verification standards also
-  carry `Execution cadence`, `Replacement coverage`, and `Acceptance readiness` rules, defined
+  carry `Replacement coverage` and `Acceptance readiness` rules, defined
   once in the planning contracts and mirrored by the template; `standard` adds none.
   Upgrade proposes updates to existing goal protocols and launch references while preserving custom
   restrictions and explicit policies; approval of the complete proposal gates
@@ -470,20 +470,14 @@ spelling so an inbound link survives translation.
   consecutive failed attempts (or a human-approved milestone or goal limit) by
   marking `[!]`. Grant budgets bind independently of test class, and a grant never
   turns a class O run into one needing the gate.
-- Interactive Goal/Next `REVIEW_MAX_GATE_ITERATIONS` defaults to 3, independently
-  of review rounds. Required gates use persistent per-key failures and a separate
-  three-signature chain stop (one run is one attempt); clean passes reset gate counters, never waiter
-  ceilings. Exhaustion pauses affected verification for a concrete LLM recovery
-  proposal and renewed human approval, preserving the active resumable goal.
-  Persist started attempts before dispatch and report state beside
-  review counters on every resume. The shared required-gate recovery contract
-  owns permitted fixes, immediate owner stops and the test-side doubling ladder,
-  including its optional measured instrumented factor (a human-approved
-  `tech-stack.md` value of at most 8). There is no gate-renewal or budget-scale
-  launch field; more attempts come only from a human-approved higher
-  `REVIEW_MAX_GATE_ITERATIONS`.
-  Existing projects explicitly adopt conflicts with class O no-counter rules;
-  Python API paths retain their limits and gain no interactive recovery authority.
+- Interactive Goal/Next `REVIEW_MAX_GATE_ITERATIONS` defaults to 3: a plain count of
+  failed milestone checks per milestone, independent of review rounds. One run counts
+  once, resumes and repairs keep the count, and reaching the limit stops for the owner.
+  The `milestone-check` shared block, carried by `GOAL.md`, the milestone template and
+  Next's interactive controls, owns the order (review first, then one milestone check),
+  the failure steps and the owner stops. There is no per-failure ledger and no
+  gate-renewal or budget-scale launch field. `check.py` keeps the withdrawn vocabulary
+  out of the payload; Upgrade alone names it, to retire it. Python API paths keep their own limits.
 - Init, archive, and reconcile load their write contracts before proposing file
   actions; approval gates writes, not inspection. Goal invocation and optional
   runtime help remain available inside its complete skill bundle.
@@ -496,21 +490,18 @@ spelling so an inbound link survives translation.
   differing request value is surfaced as a conflict and a missing file pauses
   verification. The Python API paths consume no `TEST_POLICY` field; their shared
   prompt names the declared or default file. Existing projects adopt it, and the convergent
-  review gate, explicitly through `memory-bank-upgrade`. Its rule 7 separates focused
-  checks from required gates: rows build everything and use affected whole units as
-  evidence, gates run fresh before the whole review — except the required race
-  gate, which runs fresh after it, before the closure steps that follow — and
-  rerun only when something a gate reads has changed. Gate records carry elapsed time as a planning measurement, never a limit.
-  Class O dispatch uses the project's named test entry points directly. A
-  helper may copy the native invocation's reported status and elapsed time
-  after exit. Concurrent callers alone trigger no row race when concurrency
-  behavior and its consumer contracts are unchanged. Broader project triggers
-  still apply, and deferring a measured check requires an approved contract.
-  Rule 8 lets a named capacity fixture skip an instrumented
-  variant only under its stated conditions. Its capacity and unit size section is
-  advice, not a gate. The convergent review gate applies tool-limit,
-  verification-discrepancy, and test-program rules, causal diagnosis before repair,
-  and instrumented timing diagnosis from `test-policy.md`.
+  review gate, explicitly through `memory-bank-upgrade`. Its one rule is that a test
+  runs again only when something it reads has changed: rows run a fast suite, and
+  the full suite and everything slow, race included, run once after the whole review
+  passes. The toolchain decides what is affected, through its result cache or its
+  dependency information; never add a hash ledger or a hand-kept list beside it.
+  Write every rule for any language and project size, including a small project with
+  no result cache and no slow suite, and name tools only in `testing-profiles.md`.
+  One project's measurements can prompt a rule but never set its scope. The policy
+  stays under 8 KiB, so replace a rule instead of adding one. `check.py` enforces the
+  size, those cases and the tool-name ban. The
+  convergent review gate applies tool-limit, verification-discrepancy, and
+  test-program rules and causal diagnosis before repair.
 - `tabilet/memory-bank/suggested.txt` is project-specific, disposable launch input
   generated by `memory-bank-init` or refreshed by `memory-bank-propose`,
   `memory-bank-reconcile`, or an approved `memory-bank-upgrade`, not

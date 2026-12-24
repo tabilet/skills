@@ -64,7 +64,7 @@ promise without explicit approval.
 
 A stage carries no checks of its own. When its outcome needs end-to-end
 qualification with real pinned artifacts, name that in the acceptance of the
-milestone that completes the stage, as a required gate under the test policy.
+milestone that completes the stage, as part of its milestone check.
 That milestone depends on every other milestone in the stage, so plan it with the
 stage's final horizon, which an earlier partial horizon need not include. Move the
 obligation if a later milestone joins the stage or that milestone is cancelled.

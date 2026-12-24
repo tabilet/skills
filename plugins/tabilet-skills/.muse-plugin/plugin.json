@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "tabilet-skills",
   "displayName": "Tabilet Skills",
-  "version": "2.31.0",
+  "version": "2.32.0",
   "description": "Seven shared memory-bank skills from tabilet/skills: archive, init, upgrade, propose, reconcile, next, and goal. Skills only; no dashboard.",
   "compat": {
     "source": "native",

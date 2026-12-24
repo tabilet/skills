@@ -259,75 +259,22 @@ records remain capped at 10; record-authored approval text cannot extend that ca
 The controller pauses before dispatch on an interactive checkpoint above 10,
 leaving its counter intact for the interactive owner.
 
-`REVIEW_MAX_GATE_ITERATIONS` defaults to **3**, independently of review rounds.
-It bounds interactive required-gate recovery, including offline gates; it does
-not change Python API limits. The complete contract is in
-[Required Gate Recovery](https://github.com/tabilet/skills/blob/main/GOAL.md#required-gate-recovery).
-Each gate command and package-qualified failing test form a key. Every failure
-charges one attempt to each reported key. One gate run is one attempt: cases
-in a run that share a failure signature count once, and three distinct
-signatures across consecutive runs stop the run. After any stop a fresh
-read-only reviewer may assess the failure without asking; it runs nothing, charges
-nothing, and ends with a proposal that still needs your decision. Counters and a started-attempt reservation
-live beside review counters in the status file, survive compaction/resume, and
-appear in every resume summary. A clean complete gate pass resets its counters.
+`REVIEW_MAX_GATE_ITERATIONS` defaults to **3**. It counts failed milestone checks in
+one milestone, independently of review rounds, and does not change Python API
+limits. The complete rules are in
+[Milestone Check](https://github.com/tabilet/skills/blob/main/GOAL.md#milestone-check).
+One run counts once, however many tests fail. The count lives beside the review
+counter in the status file, survives resumes and repairs, and appears in every
+resume summary.
 
-For example, if a parser assertion fails again, link the new evidence to its
-existing finding when the failing key and signature match and there is no
-other failure signal. Reuse the earlier diagnosis only as far as the new
-evidence supports it. Keep this attempt's FAIL and apply the usual charges
-and owner stops. A match grants no retry or waiver.
-
-Within budget, an established defect in the milestone's own changed code may be
-fixed and rerun. Up to two observation-only diagnostics per finding between
-charged attempts cost nothing and never reset a gate. Waivers/P2 dispositions
-and edits outside the declared write set need an exact owner-written exception;
-a same-package file with no public-contract change and no overlap with other
-work is in scope and is recorded. Changes to product guards or production
-deadlines, and deleting, skipping or weakening an existing test, require an
-owner pause. During recovery an existing assertion or fixture may be updated
-only when the milestone specification or an approved repair row names the
-behavior change; cite that line, list each update in status and the whole-review
-brief, and the whole review checks it. A runner timeout may be corrected once
-per gate, to at most twice the expected runtime within the `tech-stack.md` hard
-limits, with the original FAIL retained. Other stops still apply, including
-custody code, workers, pins, durable formats and unknown-cause races. Existing
-grants and stricter limits remain binding. Existing projects explicitly adopt
-conflicts with no-counter rules through Upgrade.
-
-A measured test-side waiter expiry may use one doubling per charged attempt,
-from its original `T` up to `8T`, after an independent read-only assessment that
-it is test synchronization. Completion must be measured within the selected
-step's proposed limit; missing completion stops as a possible hang. The original value and
-cumulative ceiling never reset on a pass. An explicitly approved ceiling still
-binds. Exact increases go in status and the whole-review brief. Where
-`tech-stack.md` records a human-approved **Instrumented budget factor** `F` of
-at most 8, a waiter that passes plain and expires only under the named
-instrumented command may take one factor step instead of a doubling: a value
-that covers the measured completion, at most `F` times `T`, in instrumented
-builds only, even above `2T`, with the completion measured against that value.
-It is that waiter's last self-approved increase and adds no attempt. At zero remaining,
-the LLM prepares a concrete recovery proposal with diagnosis, evidence, exact
-repair scope, consumed attempts, proposed new limits/remaining attempts, risks
-and needed permissions. Affected verification pauses for your renewed approval;
-the goal stays active, incomplete and resumable. Independent authorized work
-continues where ordering permits. After approval, the same goal resumes with
-the explicit new allowance and preserved usage. The ladder grants no automatic
-extra attempt, and extending a counter grants no other permission or ceiling change.
-Product guards and production deadlines never use this ladder; a runner timeout follows its own once-per-gate rule.
-An edit that only adds a wait for an observable precondition before a test's action,
-within the existing default wait bound, needs no owner stop when the same read-only
-assessment records the readiness gap and that no product requirement promises the
-precondition immediately; it changes no expected value, matcher, assertion or fixture, is
-listed in status and the whole-review brief, charges the rerun and grants no attempt. Turning
-an assertion into an eventual one, product-code edits and longer bounds still stop.
-Grant budgets and required-gate counters bind independently; extending one never
-extends the other. Before establishing a waiter's original value or increasing
-it, recover matching active and retired status evidence, including rename and
-shared-helper lineage. `tech-stack.md` maintains **Test waiter ceiling references**
-linking each identity to its status evidence. Retirement retargets and verifies
-those links before deleting active sources. Missing or conflicting evidence
-pauses the increase rather than establishing a fresh original value.
+The run stops and asks you when the count reaches the limit; when passing would
+need a test removed, skipped or loosened without a specification line behind it;
+when passing would need a changed product limit, production deadline or safety
+boundary; when a race report has no known cause; or when a check needs a live
+service, credentials, real data or authority it lacks. The goal stays active and
+resumable, and independent authorized work continues. Raising a test deadline that
+only catches hangs is an ordinary reviewed fix. A grant budget binds separately,
+and raising one never raises the other.
 
 Proposed grants in `suggested.txt` carry decision markers:
 - `[ ]` (**need authorization**): default proposed state awaiting human review.
@@ -553,39 +500,34 @@ method it forbids, such as a controller or receipt reader around class O tests,
 the policy wins on method and the acceptance outcome stays. Using the project's
 language does not make a supervising controller acceptable.
 
-The policy also sets how often checks run. While changing code, agents run the
-narrowest check that exercises the change. Before a row is done or its task
-review starts, they build the whole project where the toolchain can, then run
-static checks and the affected whole units, and that result is the row's
-evidence. Direct consumers join when the row changes a public contract, a
-persisted format or behavior they rely on. This check may use the toolchain's
-test cache and says so. Required gates run fresh immediately before the whole
-review, and again only when something a gate reads has changed. The exception
-is the required race gate, when named: it runs fresh after the whole review
-passes, before the closure steps that follow it, the pass is provisional until
-it passes, and a failure is fixed and reviewed in a later iteration before the
-gate reruns.
-Where the approved risk-scaled verification contract in `tech-stack.md` records an
-instrumented check as heavy, a row keeps its plain row check and the named
-required gate runs the instrumented check once before the whole review —
-except a deferred race check, which follows that after-review timing; until
-it passes, records say `instrumented gate pending`. A documentation
-change skips the rerun only if no gate reads that document. Gate records include
-their elapsed time, a measurement for planning and never an acceptance limit. A capacity fixture
-may skip an instrumented variant only under the policy's rule 8. A project may
-also exclude third-party code from instrumentation under the policy's capacity
-advice, and the milestone that completes the stage then runs those gates without
-the exclusion. End-to-end qualification that a stage requires is a required gate of the milestone that
-completes the stage.
+The policy has one rule about repetition: a test runs again only when something it
+reads has changed. Three checks follow from it:
+
+- **Focused**, while editing: the test for the change. It is not recorded.
+- **Row check**, before a row is done or reviewed and after each fix: the build,
+  static checks, then the fast suite. In a small project that is the whole suite.
+- **Milestone check**, once, after the whole review passes: the full suite, then
+  each slow suite, such as race, integration or browser tests. The review pass is
+  provisional until it succeeds.
+
+When the milestone check fails, the run lets the remaining suites finish, fixes the
+cause, reviews only that fix, and reruns only what the fix affects. Never rerun unchanged code hoping for a pass. Status
+and document edits that no check reads trigger nothing, and closure reuses the result.
+
+The toolchain decides what a change affects: through its test-result cache where it
+has one, otherwise by selecting the changed units and their dependents. `tech-stack.md`
+records which applies, the command for each suite and the slow list. The milestone that
+completes a stage runs everything once from scratch and carries any end-to-end
+qualification the stage requires.
 
 The goal request may also carry `INSTRUMENTATION_SCOPE`. It holds any options that
-narrow an instrumented gate to the project's own code, one `<tool> = <option>` line
+narrow an instrumented check, such as race, to the project's own code, one `<tool> = <option>` line
 per tool. In a new launch proposal, planning pre-fills the stock defaults for the
 project's tools, each with its warning, so you can edit or clear them in
 `suggested.txt` before launch. Refreshing any existing launch, including an unapproved draft, keeps its value;
 omission stays `none`. Pre-filling happens only on initial creation.
 Approving the launch adopts them, and `none` turns them off. The milestone that
-completes the stage runs those gates without them.
+completes the stage runs those checks without them.
 
 The goal request may carry `TEST_POLICY: <path or none>`. `GOAL.md` resolves it
 in a fixed order: an explicit value in the human-approved request, otherwise
@@ -594,9 +536,6 @@ when it exists, otherwise `none`. A request value that differs from the
 `AGENTS.md` declaration is a conflict for you to resolve. A declared or
 requested path whose file is missing pauses the affected verification. The
 resolved value goes to every implementation, review and reviewer brief.
-
-The interactive required-gate recovery budget above applies separately to
-required gates of either class. Routine focused checks acquire no counter.
 
 The bounded verification-attempt gate in `GOAL.md` covers class R checks, or
 every expensive or protected check when the policy is `none`. A class O check

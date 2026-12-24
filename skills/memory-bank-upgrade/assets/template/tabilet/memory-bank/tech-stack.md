@@ -51,22 +51,20 @@
 
 ## Verification and testing standards
 
-- **Test policy**: every test follows [test-policy.md](test-policy.md); this section holds the commands and limits it refers to.
+- **Test policy**: every test follows [test-policy.md](test-policy.md); this section holds the commands and budgets it refers to. Run each command as written here.
 - **Testing profile**: `[standard | browserlight | golight | rustlight | tslight | jslight | pythonlight]`.
-- **Risk-scaled verification contract**: [project contract, default none; the example tiers in test-policy.md are not in force].
-- **Focused tests**: [Command, target and hard limit; light-profile default: 30-second target / 2-minute cap].
-- **Row checks**: [Whole-project build or type-check, static checks and affected whole-unit test commands, or the narrower step a slow build uses].
-- **Full regression**: [Project command and wall-clock limit; light-profile default: 20-minute cap].
-- **Race/UI checks**: [Applicable commands and limits; light-profile default: 5 minutes per invocation].
-- **Stage qualification**: [End-to-end qualification command with real pinned artifacts and its owning milestone, or "none"].
-- **Timing and repetition**: [Separate one-time compilation from uncached test execution; run full regression once per unchanged closure candidate, repeating only for changes, failures or unresolved coverage].
+- **Focused tests**: [Command form for one test or unit; light-profile default: 30-second target / 2-minute cap].
+- **Fast suite (row check)**: [Build, static checks, then the test command: the whole suite when it fits the budget, otherwise its fast part. Budget, default 2 minutes. UI check command when the UI changes, or "none"].
+- **Full suite**: [Test command for everything except the slow list].
+- **Slow list**: [Each slow suite, such as race, sanitizer, integration, browser or build-variant tests: command, the units it covers and how that set is derived, what only it proves, last measured time; or "none"].
+- **Result cache**: [The toolchain's test-result cache and the option that bypasses it; or "none", with the command that runs changed units and their dependents].
+- **Always-run tests**: [Tests that read inputs a result cache cannot see; or "none"].
+- **Stage qualification**: [End-to-end command with real pinned artifacts and the milestone that completes the stage; or "none"].
+- **Time limits**: [One limit per command, at least 3 times its last measured time; change it only when the measured time outgrows it].
+- **Shared deadline helper**: [The helper that sets hang deadlines in tests and raises them for slower builds; or "none"].
 - **Milestone time estimates**: [Optional advisory estimates, their measurement basis and timing scope; default none. These do not alter execution limits or acceptance].
-- **Test waiter ceiling references**: [Stable waiter identities and rename/shared-helper aliases, linked to active or retired status evidence; none until the first ladder record. Keep links current through retirement; details stay in status].
-- **Instrumented budget factor**: [none, or a human-approved F of at most 8 for a named instrumented command, with its measured plain and instrumented durations and revision; test waiters and test budgets only, under required gate recovery].
-- **Gate maintenance threshold**: [Project-specific timing threshold and measurement conditions, or none].
 - **Budget precedence**: [Explicit project limits and smaller tool/authorization caps win; standard adds no extra constraints].
 - **Harness boundaries**: [e.g., Use in-memory/loopback mocks; no external supervisor daemons or multi-GB disk snapshots; defer physical/browser e2e to final release smoke tests].
-- **Execution cadence**: [Run the row check before a row is done or a task review; run the full suite fresh once per unchanged closure candidate and race/UI checks when the change touches concurrency or UI and at required closure; rerun the affected checks after every review fix. When the approved risk-scaled verification contract records an instrumented check as heavy, with its command and measured cost, a row that would add that check keeps the plain row check and notes `instrumented check deferred to <gate>`. The named required gate then runs it once on a state that contains every such row: before the whole review, except a deferred race check, whose required gate runs after the whole review passes, before the closure steps that follow it. Until that gate passes, row and milestone notes say `instrumented gate pending`, claim no instrumented verification, and do not close the milestone on a provisional review pass].
 - **Replacement coverage**: [When retiring an implementation, preserve meaningful success and failure coverage for retained behavior through its successor; remove a test only once its behavior has moved or been removed].
 - **Acceptance readiness**: [Identify missing final-acceptance inputs, capabilities and authority early; run a fast preflight of fixtures, schemas and launchers before each counted attempt of a check that uses the verification-attempt gate].
 

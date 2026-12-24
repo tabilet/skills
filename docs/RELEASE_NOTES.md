@@ -1,3 +1,44 @@
+# memory-bank v2.32.0
+
+The stock test policy is rewritten around one rule: a test runs again only when
+something it reads has changed. It is about 120 lines instead of 362.
+
+- **Rows run a fast suite.** The row check is the build, static checks and the
+  fast suite, within a budget of 2 minutes by default. In a small project the fast
+  suite is the whole suite.
+- **Everything slow runs once, after the review.** The milestone check runs the
+  full suite, then each slow suite, such as race, integration or browser tests, on
+  the state the whole review passed. That pass is provisional until it succeeds.
+- **The toolchain decides what a change affects**, through its test-result cache
+  where it has one, otherwise by selecting changed units and their dependents.
+- **A failure repeats little.** The remaining suites finish, the fix gets a row
+  check and a review of the fix alone, and only what the fix affects runs again.
+- **Deadlines only catch hangs.** By default a test deadline allows at least 10
+  times the normal time in that build, and a command limit at least 3 times the
+  last measured time.
+- **`REVIEW_MAX_GATE_ITERATIONS` is a plain count.** It keeps its name and its
+  default of 3, and now counts failed milestone checks per milestone.
+
+This retires required-gate recovery with its failure keys, chain ceiling and
+waiter ladder, the risk-scaled verification contract and example tiers, heavy-check
+deferral, the instrumented budget factor, instrumented timing diagnosis and the
+gate maintenance threshold. Runs still stop for the owner before weakening a test,
+changing a product limit, production deadline or safety boundary, or accepting a
+race report or intermittent failure with no known cause. Real-effect (class R) checks and their attempt
+gate are unchanged, and so are the Python API runner and the `tabilet` controller.
+
+The policy names no language or tool and is meant for projects of any size. The
+testing profiles hold the tool-specific advice, including which common toolchains
+cache test results. The numbers are defaults a project can change.
+
+Existing projects adopt the policy through `memory-bank-upgrade`, which keeps
+their `Project specifics` and shows any project contract it would retire. A
+milestone in progress finishes under the rules it started with.
+
+The stock `GOAL.md` fingerprint is now
+`8d9458148ee5b948167141d1b5dfb8d6b20ae0e716aab089d557a8635b1ac949`.
+Recheck protocol identity before resuming an approved run.
+
 # memory-bank v2.31.0
 
 The required whole-unit race gate now runs after the whole-milestone review

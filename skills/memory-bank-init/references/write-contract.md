@@ -107,9 +107,12 @@ Do not create a parallel `context.md` or duplicate the domain model elsewhere.
 
 Create `tabilet/memory-bank/test-policy.md` from the template. Keep the stock
 rules and fill only its `Project specifics` section from discovery: the
-toolchain and test entry points, the row checks, the required whole-unit gates, any stage qualification, any named class
-R checks with their owning milestones (or "none"), and approved other-language
-tools (or "none"). Never invent a class R check. Declare its path in the
+toolchain and test entry points, any named class R checks with their owning
+milestones (or "none"), and approved other-language tools (or "none"). Never
+invent a class R check. The commands go in `tech-stack.md`: the fast suite, the
+full suite, the slow list, the result cache or its absence, and any stage
+qualification. When the whole suite fits the fast budget, the fast suite is the
+whole suite and the slow list may be "none". Declare the policy's path in the
 `AGENTS.md` Hard Rules bullet so standalone Next and the API runner find it, and
 emit `TEST_POLICY: <resolved path or none>` in launch references. Also emit
 `INSTRUMENTATION_SCOPE`, pre-filled as `testing-profiles.md` says, or `none`.
@@ -120,18 +123,16 @@ Under `## Verification and testing standards`, include an optional
 `### Retirement readers` table with columns `Reader | Pinned version |
 Read-only preview invocation | Required or optional`. Leave it empty unless
 the owner declares rows and classifies each one. Preserve project declarations.
-Keep a `Risk-scaled verification contract` entry, default `none` unless a
-project contract has been approved, plus optional advisory `Milestone time
-estimates` and a `Gate maintenance threshold`, default `none`. Preserve their
-measurement basis and scope; estimates never alter limits or acceptance.
+Keep an optional advisory `Milestone time estimates` entry, default `none`, with
+its measurement basis and scope; estimates never alter limits or acceptance.
 Accept `--test standard` (the default when omitted), `browserlight`, `golight`,
 `rustlight`, `tslight`, `jslight` or `pythonlight`. Follow the bundle-local
 [testing profiles](testing-profiles.md) for selection, budget defaults and
 language-specific fixtures. `standard` records existing commands without extra
 light-profile constraints. Light profiles generate `## Verification and testing standards`
-with separate focused, full-regression and race/UI budgets: 30-second focused
-target / two-minute cap, 20-minute full-suite cap and five-minute race/UI cap,
-subject to explicit project limits. Do not impose a 30-second full-suite ceiling.
+with a 30-second focused target / two-minute cap and a two-minute fast-suite
+budget, subject to explicit project limits. The full suite, race and other slow
+suites have no fixed cap; their time limits only catch hangs.
 Keep compilation and test execution timing distinct. Required physical evidence
 gets a named final gate and explicit handoff in the approved plan.
 
@@ -158,19 +159,6 @@ For a light profile, include these rules in the proposed verification
 standards and assign the required evidence to the relevant milestone owners.
 `standard` adds none of them and keeps the project's existing commands:
 
-- **Execution cadence.** Run the row check before a row is done or a task review;
-  run the full suite fresh once per unchanged closure candidate and race/UI checks
-  when the change touches concurrency or UI and at required closure; rerun the
-  affected checks after every review fix. When the approved risk-scaled
-  verification contract records an instrumented check as heavy, with its command
-  and measured cost, a row that would add that check keeps the plain row check
-  and notes `instrumented check deferred to <gate>`. The named required gate then
-  runs it once on a state that contains every such row: before the whole review,
-  except a deferred race check, whose required gate runs after the whole review
-  passes, before the closure steps that follow it. Until that gate passes, row
-  and milestone notes say
-  `instrumented gate pending`, claim no instrumented verification, and do not
-  close the milestone on a provisional review pass.
 - **Replacement coverage.** When retiring an implementation, preserve meaningful
   success and failure coverage for retained behavior through its successor.
   Distinguish executed behavior, mocks, compile-only checks and deferred
@@ -195,8 +183,8 @@ In `tabilet/memory-bank/milestone.md`:
   producer or consumer pairing to the adopting milestone; give needed host
   capabilities a cheap readiness probe as the first row; and name an uncounted
   local diagnostic loop (the class O loop);
-- when the project has a test policy, name each milestone's required
-  whole-unit gates and their check class without restating a test method, and
+- when the project has a test policy, name any suite a milestone's check must
+  add and its check class without restating a test method, and
   carry no controller, receipt or other-language method forward from earlier
   stages or milestones;
 - define optional boundaries and parallel safety (depends on, downstream
@@ -281,13 +269,12 @@ explicit value. Apply the minimum of declared project/milestone caps; legacy fix
 prose remains binding until explicit human adoption resolves the conflict.
 
 Preserve explicit `REVIEW_MAX_GATE_ITERATIONS`; emit `3` only for a new launch
-when absent. This positive integer is independent of the review-round limit.
-Preserve gate keys, charged/started attempts, chain state and each waiter's
-original value and cumulative ceiling through launch refresh, resume and repairs.
-Never infer fresh allowances or recovery authority from a preset. Offer the
-required-gate recovery contract and its test-side doubling ladder as explicit
-adoption for existing projects; show conflicts with existing class O no-counter
-rules or stricter stops for human resolution. Preserve Python API limits.
+when absent. This positive integer limits failed milestone checks and is
+independent of the review-round limit. Preserve its count through launch refresh,
+resume and repairs, and never raise it through a preset. Offer the test policy
+and milestone check to an existing project as explicit adoption; a milestone in
+progress finishes under the rules and counts it started with. Show conflicts with
+stricter project rules for human resolution. Preserve Python API limits.
 <!-- END SHARED review-limit-planning -->
 
 <!-- BEGIN SHARED scope-control-planning -->

@@ -455,8 +455,7 @@ Then edit the copied files in this order:
 2. `tabilet/memory-bank/architecture.md`: define layout, data flow, and boundaries.
 3. `tabilet/memory-bank/tech-stack.md`: define commands, dependencies, and harnesses.
 4. `tabilet/memory-bank/test-policy.md`: keep the stock text and fill its
-   *Project specifics* (toolchain, row checks, required gates, stage qualification, class R checks, approved
-   other-language tools).
+   *Project specifics* (toolchain, class R checks, approved other-language tools).
 5. `tabilet/memory-bank/milestone.md`: define the status ID lanes (see
    [Status ID lanes](#status-id-lanes)) and the first milestone.
 6. `tabilet/memory-bank/status-M01.md`: define the first milestone's actionable rows.
@@ -723,8 +722,8 @@ maintain the Markdown without Git. Record meaningful verification commands in
 the **Execution harnesses** table in `tabilet/memory-bank/tech-stack.md`; a row
 reaches `[+]` only after required checks pass.
 
-At milestone closure, run the milestone's whole-milestone review and required
-verification. After each blocking (P1 or higher) fix or other review change, the
+At milestone closure, run the whole-milestone review, then the milestone check:
+the full suite and every slow suite, once. After each blocking (P1 or higher) fix or other review change, the
 next iteration reviews only the prior blocking findings, the change since the
 reviewed state and its direct consumers; P2 and Lower findings are fixed now or
 carried in the `Open review findings` register. A
@@ -740,8 +739,9 @@ stores and loopback fixtures, with no credentials or external network) or class 
 (a real effect: a live service, real data, credentials, a physical browser or a
 privileged operation). Class O is the default. A class O check checks itself and
 ends PASS or FAIL, never UNKNOWN; a class R check runs only with separately named
-human authority. The policy grants no authority and never removes an
-authorization grant's limits. Commands and budgets stay in `tech-stack.md`;
+human authority. A test runs again only when something it reads has changed: rows
+run a fast suite, and slow suites wait for the milestone check.
+The policy grants no authority and never removes an authorization grant's limits. Commands and budgets stay in `tech-stack.md`;
 project-specific choices go in the policy's *Project specifics* section.
 
 `memory-bank-init` gives every new project the stock policy, whatever the testing

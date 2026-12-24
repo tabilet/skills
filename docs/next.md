@@ -40,7 +40,7 @@ than selecting a new one.
 1. Read `AGENTS.md`, then the memory bank in the order it specifies.
 2. Select exactly one actionable row, guided by `milestone.md` priority.
 3. Implement it.
-4. Run the verification named in `tech-stack.md`.
+4. Run the row check named in `tech-stack.md`.
 5. Update the status row and any memory-bank file whose facts changed.
 6. Commit that row's work under the governing commit policy.
 
@@ -140,23 +140,13 @@ follows the project's verification-attempt gate:
   failure outside the milestone's owned scope.
 
 Interactive Next also resolves `REVIEW_MAX_GATE_ITERATIONS` (positive integer,
-default 3) independently of review rounds. Required gates of either class use
-persistent per-key failures and a separate three-distinct-key stop. Started
-attempts are saved before dispatch; resumes preserve and report the state.
-Clean complete gate passes reset gate counters, never test waiter ceilings.
-Exhaustion prompts a concrete LLM recovery proposal for renewed human approval.
-Keep the goal active and resumable, preserve usage and continue independent
-authorized work where ordering permits; resume affected verification after
-approval of explicit new limits and repair scope.
-Same-scope repairs continue within budget; immediate owner stops and the bounded
-test-side doubling ladder follow [the goal guide](goal.md#test-policy-and-real-effect-checks)
-and Next's bundled interactive controls. Updating an existing assertion or
-fixture during recovery needs a cited specification or repair line and is listed
-for the whole review; deleting, skipping or weakening a test, and changes to
-guards or deadlines, still stop for the owner. Same-package files outside the
-write set that change no public contract are in scope.
-Existing projects explicitly adopt
-conflicting policy changes; the Python API paths keep their existing limits.
+default 3): the number of failed milestone checks allowed in one milestone,
+independent of review rounds. A row needs only its row check. When the last row
+closes, Next reviews the milestone and then runs the milestone check once. If that
+check fails, Next fixes the cause, reviews only the fix and reruns only what the fix
+affects. It stops for you at the limit, and before
+weakening a test or changing a product limit; see
+[the goal guide](goal.md#test-policy-and-real-effect-checks) for the full list.
 
 See [the goal guide](goal.md#test-policy-and-real-effect-checks).
 

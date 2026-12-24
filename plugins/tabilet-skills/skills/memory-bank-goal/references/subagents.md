@@ -29,7 +29,7 @@ Within an assigned milestone, delegate coherent behavior changes together
 with affected callers and focused verification. Reuse a suitable implementer
 while its context remains relevant, and consolidate optional inspections at
 completed behavior boundaries. Additional handoffs or repeated checks should
-resolve a concrete uncertainty or satisfy a required gate; this creates no
+resolve a concrete uncertainty or satisfy a required check; this creates no
 per-edit reporting step. Preserve assigned write sets, sole ledger ownership
 and mandatory task and whole-milestone reviews, including fresh reviewers
 where required.
@@ -71,12 +71,9 @@ defaults:
   preserves request identity for duplicate suppression.
 - The resolved `REVIEW_MAX_ITERATIONS`, effective milestone cap, approval source
   and persisted review counter. Children cannot raise the cap or reset the counter.
-- The resolved `REVIEW_MAX_GATE_ITERATIONS`, gate identities and keys, charged
-  and started attempts, remaining allowances and distinct-key chain state.
-  Children preserve these counters and return them with each checkpoint/resume
-  summary. Whole-review briefs include every self-approved waiter increase,
-  exact edits, original values, cumulative ceilings, measurements and independent
-  read-only assessments. The owner alone consolidates shared status state.
+- The resolved `REVIEW_MAX_GATE_ITERATIONS` and the milestone's failed milestone
+  checks so far. Children preserve that count and return it with each
+  checkpoint/resume summary. The owner alone consolidates shared status state.
 - The current verified launch hash and resolved request, with the original human
   approval source and any authorized refresh provenance. Children cannot refresh
   launch input or infer authority from hashes alone.
@@ -159,11 +156,12 @@ execution until the owner resolves it.
 
 The sub-agent performs the standard milestone loop:
 1. Implements task units row-by-row, keeping at most one `[~]` row in progress.
-2. Runs required verification commands.
+2. Runs the row check before each row is done or reviewed.
 3. Executes the bounded review-fix gate (iterations 1–10), recording each pass
    and its findings in the milestone status notes. With `MODEL_POLICY`, obtain
    the whole review from fresh read-only reviewers under its review pair;
-   the assigned execution owner consolidates results under `DEFAULT`.
+   the assigned execution owner consolidates results under `DEFAULT`. When the
+   gate passes, runs the milestone check once on the reviewed state.
 4. Obeys the resolved `COMMIT_POLICY`: `none` creates no commits, `task` commits
    verified rows, and a sequential `milestone` handoff leaves its implementation
    uncommitted for the owner to include with closure in one milestone commit.
@@ -365,14 +363,14 @@ All conditions must be satisfied, or execution automatically falls back to Tier 
    goal_review_base=$(git rev-parse --verify "${goal_integration_ref}^{commit}")
    git rebase "$goal_review_base"
    ```
-   The lease runs its isolated verification suite on the rebased tree and records
-   that full reviewed baseline in its status notes. The owner compares it with
+   The lease runs the row check on the rebased tree and records that full reviewed baseline in its status notes. The owner compares it with
    the current captured reference before accepting review evidence; movement
    during rebase cannot be mislabeled as the baseline actually reviewed.
 4. **Authoritative Review Gate**:
    The lease executes the full bounded review-fix gate (iterations 1–10) on the
    rebased diff, persisting the counter in its own status notes. Under
-   `milestone`, fixes and review evidence amend the aggregate checkpoint.
+   `milestone`, fixes and review evidence amend the aggregate checkpoint. When
+   the gate passes, the lease runs the milestone check once on the reviewed state.
 5. **Baseline Check & Closure**:
    Before making owner closure changes, inspect the actual child diff against
    its assignment. Reject child edits to `suggested.txt`, shared memory, or

@@ -1483,7 +1483,7 @@ SHARED_PLANNING_BLOCKS = {
     "routine-current-facts": JOURNAL_RULE_FILES,
     "knowledge-journal-storage": JOURNAL_RULE_FILES,
     "current-fact-growth": JOURNAL_RULE_FILES,
-    "required-gate-recovery": (
+    "milestone-check": (
         "GOAL.md",
         "template/tabilet/memory-bank/milestone.md",
         "skills/memory-bank-upgrade/assets/template/tabilet/memory-bank/milestone.md",
@@ -1678,150 +1678,95 @@ def configurable_review_limit():
             for token in missing_contract_tokens(contract_text(relative), tokens)]
 
 
-GATE_RECOVERY_CONTRACT = (
-    "positive integer, default `3`, independent of `REVIEW_MAX_ITERATIONS`",
-    "Reject zero, negative, fractional, boolean or unbounded values",
-    "Only explicit human approval can raise a limit",
-    "A gate failure never charges the review counter; a review round never charges the gate counter",
-    "Python API runner/controller limits are unchanged",
-    "including an offline required gate", "package-qualified failing test",
-    "Grant budgets and required-gate counters bind independently",
-    "an extension of one never extends the other",
-    "Before establishing `T` or increasing a waiter",
-    "inspect matching active status records and retired records through the history index",
-    "rename/shared-helper lineage across milestones",
-    "never treat the current code value as a fresh original",
-    "Missing, conflicting or uncertain prior evidence pauses the increase",
-    "retarget the reference to the frozen record, verify it resolves",
-    "then remove the active status file",
-    "Routine focused checks acquire no gate counter",
-    "Before dispatch, persist an attempt ID as `started`",
-    "after failure charge one to every reported failing key, once per attempt ID",
-    "Recover an interrupted `started` attempt before another dispatch",
-    "If its key or dispatch is uncertain, pause for the owner",
-    "Stop for the owner when a key has zero remaining",
-    "A **signature** is the failing assertion or refusal, its source location",
-    "is its own signature and is never merged",
-    "the gate's distinct signatures reach the effective chain ceiling (default three) across consecutive runs",
-    "One gate run is one attempt",
-    "checked only when a rerun produces a signature not seen in earlier runs",
-    "Cases in one run that share a signature count once",
-    "After any gate stop the run may start an independent read-only assessment without asking",
-    "A fresh read-only reviewer, not the author of the failing change",
-    "it runs no test or other command, edits no file, adds no instrumentation",
-    "each a separate owner decision, so the stop remains",
-    "It charges no gate attempt or review round and renews no capacity",
-    "No further attempt at an exhausted key starts without renewed human approval",
-    "keep the goal active, incomplete and resumable",
-    "Prepare a concrete LLM recovery proposal before asking",
-    "diagnosis and evidence, exact repair scope and edits, current usage",
-    "proposed new limits and remaining attempts, risks and any needed permissions",
-    "Continue independent authorized work where ordering and ownership permit",
-    "After actual human approval of the complete proposal",
-    "record the approval source and old/new limits, then resume the same goal and gate",
-    "Preserve consumed attempts, chain history, waiter ceilings and all other grants and restrictions",
-    "new bounded chain ceiling, retaining all previously seen keys",
-    "persist that effective ceiling and its approval source beside the keys",
-    "A clean pass of the complete required gate resets all its key and chain counters",
-    "cached results, diagnostics and waived/filtered failures cannot reset them",
-    "Every resume summary reports gate limits, keys, remaining attempts",
-    "An observation-only diagnostic is not an attempt: it charges nothing and cannot reset the gate",
-    "changes no behavior, assertion, guard, deadline, fixture or instrumentation",
-    "allow at most two per finding between charged gate attempts",
-    "A row's own tests may be updated at row time for behavior that row changes",
-    "a same-scope fix of a defect established in the milestone's own changed code",
-    "Never repeat an unchanged failed attempt hoping for a pass",
-    "stop for the owner at the first occurrence",
-    "a waiver or non-blocking P2 classification",
-    "an edit outside the milestone's declared write set",
-    "changes no public contract and overlaps no other active milestone's or running lease's write set is in scope",
-    "A milestone that declares no write set is bounded by its specification's scope",
-    "a change to a product guard or production-code deadline, the deletion or skipping of an existing test, or any change that weakens a test",
-    "removing or loosening an assertion, relaxing a matcher, shrinking a fixture",
-    "only when the milestone specification or an approved repair row names the behavior change",
-    "preserves coverage of retained behavior; cite that line in the status checkpoint",
-    "List each updated expectation in status and in the whole-review brief",
-    "An update made after the whole review has passed is a review change",
-    "Required new tests and fixtures need no stop",
-    "never waives these stops, required coverage or acceptance",
-    "A runner timeout may be corrected once per gate without an owner stop",
-    "A second raise, a value beyond the hard limits, or a rerun that does not complete stops for the owner",
-    "credential or ledger custody code, workers, pins or durable formats",
-    "a data race of unknown cause", "an exhausted independent grant budget",
-    "independent read-only assessment", "no measured completion means a possible hang",
-    "For every increase, retain completion evidence from the current failing occurrence",
-    "old measurements never justify a later doubling",
-    "Allow at most one doubling per charged gate attempt",
-    "Never exceed three cumulative doublings or `8T`",
-    "a fourth increase to `16T` always stops for the owner",
-    "Never exceed an explicitly approved value without fresh approval",
-    "At zero remaining, prepare the recovery proposal and request renewed human approval",
-    "The ladder grants no automatic extra attempt",
-    "pass resets gate counters but never the waiter's original value or cumulative ceiling",
-    "List every self-approved increase with its exact edit in the status file and the whole-review brief",
-    "**Added precondition wait.**",
-    "within the project's existing default wait bound, is not a weakening and needs no owner stop",
-    "adds no wait to an assertion itself and edits no production code",
-    "grants no attempt and is no ladder rung",
-    "Test waiters, budgets and added precondition waits follow the paragraphs below",
-    "so the stop remains, except the added precondition wait below",
-    "**Measured instrumented factor.**",
-    "within the proposed limit of the selected step, a doubling or a recorded factor step",
-    "reflection and corrective planning never record or raise it",
-    "at most `F` times its original value `T`",
-    "used only in instrumented builds while the plain value stays unchanged",
-    "it is that waiter's last self-approved increase",
-    "The factor never applies to a runner timeout, a product guard or a production deadline",
+MILESTONE_CHECK_CONTRACT = (
+    "A **row check** is the fast check for one row",
+    "The **milestone check** is everything required to close a milestone",
+    "Only green row checks are needed before a review",
+    "Run the milestone check once, after the whole-milestone review passes, on the reviewed state",
+    "The review pass is provisional until the milestone check passes",
+    "Let its remaining suites finish, so one run reports every failure",
+    "Review only the fix, as the next review iteration",
+    "Run again only the suites that failed and those that read something the fix changed",
+    "Never rerun unchanged code hoping for a pass",
+    "Status and document edits that no check reads never trigger a rerun",
+    "closure and retirement reuse the result",
+    "the number of failed milestone checks allowed in one milestone",
+    "a positive integer, default `3`, independent of `REVIEW_MAX_ITERATIONS`",
+    "One run counts once, however many tests fail",
+    "a run that times out or crashes has failed",
+    "Record each failure before fixing it",
+    "Resumes, child dispatch and repair work keep the count",
+    "Stop and ask the owner, with the evidence and a proposed next step, when",
+    "the count reaches the limit",
+    "passing would need a test removed, skipped or loosened, unless the specification or an "
+    "approved repair row names that behavior change",
+    "passing would need a changed product limit, production deadline or safety boundary",
+    "a race report or an intermittent failure has no known cause",
+    "a check needs a live service, credentials, real data or authority the run does not have",
+    "once the test is shown to finish",
+    "Only explicit human approval raises the limit",
+    "A grant budget binds separately, and raising one never raises the other",
+    "Keep the goal active and resumable while waiting",
+    "A milestone in progress when these rules arrive finishes under the rules and counts it started with",
+    "The Python API paths keep their own limits and do not use this count",
 )
 
-# One sentence, defined in the planning contracts and mirrored by the template.
-HEAVY_CADENCE_RULE = (
-    "When the approved risk-scaled verification contract records an instrumented check as heavy, "
-    "with its command and measured cost, a row that would add that check keeps the plain row check "
-    "and notes `instrumented check deferred to <gate>`. The named required gate then runs it once "
-    "on a state that contains every such row: before the whole review, except a deferred race "
-    "check, whose required gate runs after the whole review passes, before the closure steps "
-    "that follow it. Until that gate passes, row and milestone notes say `instrumented gate pending`, claim no instrumented "
-    "verification, and do not close the milestone on a provisional review pass"
+# Withdrawn in v2.32.0 with the per-key gate recovery machinery. Upgrade and the
+# release notes still name these so existing projects can retire them.
+RETIRED_GATE_TERMS = (
+    "Required Gate Recovery", "required-gate recovery", "required-gate-recovery", "waiter ceiling",
+    "Instrumented budget factor", "Risk-scaled verification contract", "Gate maintenance threshold",
+    "Example risk tiers", "instrumented gate pending", "instrumented check deferred to",
+    "doubling ladder", "factor step", "distinct-key chain", "chain ceiling", "Gate keys:",
+    "Execution cadence", "Required gates remain fresh", "required race gate",
+)
+RETIRED_GATE_TERM_OWNERS = (
+    "skills/memory-bank-upgrade/SKILL.md", "docs/upgrade.md", "docs/zh/upgrade.md", "docs/RELEASE_NOTES.md",
+)
+TEST_POLICY_MAX_BYTES = 8 * 1024
+GOAL_BLOCK_RE = re.compile(
+    r"<!-- BEGIN SHARED milestone-check -->.*?<!-- END SHARED milestone-check -->", re.S)
+# Stock rules serve any language and project size; tools belong in testing-profiles.md.
+PROJECT_SPECIFIC_TEST_TERMS = (
+    r"go test", r"\bgolang\b", r"-count=1", r"-timeout\b", r"\btagged\b", r"build tag",
+    r"\bpytest\b", r"\bjest\b", r"\bnpm\b", r"\bcargo\b", r"\bgradle\b", r"\bbazel\b",
+    r"make check", r"kinet",
 )
 
 
-def gate_recovery_text_problems(relative, text):
-    """Lint the operative shared recovery contract, not an executor implementation."""
-    start = "<!-- BEGIN SHARED required-gate-recovery -->"
-    end = "<!-- END SHARED required-gate-recovery -->"
+def milestone_check_text_problems(relative, text):
+    """Lint the shared milestone-check contract, not an executor implementation."""
+    start = "<!-- BEGIN SHARED milestone-check -->"
+    end = "<!-- END SHARED milestone-check -->"
     if text.count(start) != 1 or text.count(end) != 1:
-        return [f"{relative}: missing or duplicate required-gate-recovery boundaries"]
+        return [f"{relative}: missing or duplicate milestone-check boundaries"]
     block = text.split(start, 1)[1].split(end, 1)[0]
-    problems = [f"{relative}: missing gate-recovery obligation {token!r}"
-                for token in missing_contract_tokens(block, GATE_RECOVERY_CONTRACT)]
+    problems = [f"{relative}: missing milestone-check obligation {token!r}"
+                for token in missing_contract_tokens(block, MILESTONE_CHECK_CONTRACT)]
     flat = " ".join(block.split())
     for pattern in (
-        r"(?:resume|compaction|a new session) resets? (?:the )?gate counters",
-        r"a (?:clean )?gate pass resets? (?:the )?waiter (?:ceiling|original|doubling)",
-        r"(?:allow|start) a fourth attempt at (?:an )?exhausted key",
+        r"(?:resume|compaction|a new session|a pass|repair work) resets? (?:the )?(?:failure )?count",
+        r"run (?:the )?(?:milestone check|race|full suite)[^.]{0,40} before (?:the |each )?(?:whole[- ]milestone )?review",
+        r"(?:rerun|retry) unchanged code (?:once|until)",
+        r"with the result cache off after",
+        r"(?:tests?|assertions?|fixtures?)[^.]{0,40} may be (?:relaxed|loosened|skipped|removed) to pass",
+        r"corrective planning[^.]{0,40} (?:may|can) (?:waive these stops|raise the limit)",
+        r"raising one also raises",
+        r"each failing test counts",
         r"exhaustion (?:terminates|completes|cancels|ends) (?:the )?goal",
-        r"class O required gates (?:are exempt|never use)",
-        r"(?:product guards|runner timeouts) (?:may|can) (?:also )?(?:double|use the ladder)",
-        r"(?:a run reporting )?three keys at once reaches the (?:default )?chain",
-        r"(?:the )?(?:read-only )?assessment (?:may|can) (?:run|edit|charge)",
-        r"chain (?:is )?(?:checked|evaluated) inside (?:the|one) run",
-        r"a diagnostic (?:rung )?charges (?:its finding's key|an attempt)",
-        r"(?:assertions?|fixtures?)[^.]{0,40} may be (?:relaxed|loosened|removed) to pass",
-        r"corrective planning[^.]{0,40} (?:may|can) waive these stops",
-        r"(?:gate failures charge the review counter|review rounds charge the gate counter)",
-        r"factor (?:may|can) (?:also )?(?:raise|scale|extend|apply to) (?:a |the )?(?:runner timeout|product guard|production deadline)",
-        r"within the (?:proposed )?doubled limit",
-        r"added (?:precondition )?wait (?:needs no|skips|replaces) (?:the )?(?:independent )?(?:read-only )?assessment",
-        r"added (?:precondition )?wait (?:may|can) (?:use|take) a longer (?:bound|timeout)",
-        r"added (?:precondition )?wait (?:may|can) (?:be added to|change) (?:an|the) assertion",
-        r"added (?:precondition )?wait (?:grants|adds|allows) an? (?:extra|additional|further) attempt",
-        r"factor step (?:grants|adds|allows) an? (?:extra|additional|further) attempt",
-        r"after a factor step[^.]{0,40} (?:may|can) (?:double|increase) again",
     ):
         if re.search(pattern, flat, re.I):
-            problems.append(f"{relative}: contradictory gate-recovery directive {pattern!r}")
+            problems.append(f"{relative}: contradictory milestone-check directive {pattern!r}")
     return problems
+
+
+def retired_gate_term_problems(relative, text):
+    """Keep the withdrawn gate vocabulary from growing back into payload or guides."""
+    if relative.replace("plugins/tabilet-skills/", "", 1) in RETIRED_GATE_TERM_OWNERS:
+        return []
+    flat = " ".join(text.split()).lower()
+    return [f"{relative}: retired gate vocabulary {term!r}"
+            for term in RETIRED_GATE_TERMS if term.lower() in flat]
 
 
 def gate_budget_text_problems(text):
@@ -1829,51 +1774,46 @@ def gate_budget_text_problems(text):
     flat = " ".join(text.split())
     problems = []
     if re.search(r"for any other check the approved `budget` is the only count", flat, re.I):
-        problems.append("GOAL.md: stale grant-budget-only rule bypasses required-gate counters")
+        problems.append("GOAL.md: stale grant-budget-only rule bypasses the milestone-check count")
     for token in missing_contract_tokens(flat, (
-            "grant budgets and required-gate counters both bind",
-            "For checks outside both gates, only the applicable grant budget is counted")):
+            "The milestone check counts its own failures: that count and a grant budget both bind",
+            "For other checks only the applicable grant budget is counted")):
         problems.append(f"GOAL.md: missing independent budget rule {token!r}")
     return problems
 
 
-@check("interactive required-gate retries preserve budgets, authority and waiter ceilings")
-def required_gate_recovery():
+@check("the milestone check runs once after review, stops for the owner, and stays small")
+def milestone_check_contract():
     problems = []
-    for relative in SHARED_PLANNING_BLOCKS["required-gate-recovery"]:
-        problems.extend(gate_recovery_text_problems(relative, contract_text(relative)))
+    for relative in SHARED_PLANNING_BLOCKS["milestone-check"]:
+        problems.extend(milestone_check_text_problems(relative, contract_text(relative)))
+    policy = (ROOT / TEST_POLICY_FILE).read_bytes()
+    if len(policy) > TEST_POLICY_MAX_BYTES:
+        problems.append(f"{TEST_POLICY_FILE}: {len(policy)} bytes exceeds the {TEST_POLICY_MAX_BYTES}-byte limit; "
+                        "replace a rule instead of adding one")
     requirements = {
         "AGENTS.md": ("`REVIEW_MAX_GATE_ITERATIONS` defaults to 3",
-                      "Persist started attempts before dispatch", "Python API paths retain their limits",
-                      "optional measured instrumented factor",
-                      "no gate-renewal or budget-scale launch field",
-                      "Exhaustion pauses affected verification for a concrete LLM recovery proposal and renewed human approval"),
+                      "a plain count of failed milestone checks per milestone",
+                      "Python API paths keep their own limits"),
         "template/tabilet/memory-bank/status-M01.md": (
-            "Review iterations:", "REVIEW_MAX_GATE_ITERATIONS:", "Gate keys:",
-            "Gate runs:", "Gate chain:", "Gate chain approval:", "Gate assessment:", "Gate recovery proposal:", "Gate recovery approval:", "Gate attempt:", "Waiter doublings:", "Waiter exact edits:",
-            "Every resume summary shows this state beside review counters",
-            "Waiter prior evidence:", "Waiter maintained reference:"),
-        "template/tabilet/memory-bank/tech-stack.md": ("**Test waiter ceiling references**:",
-                                                       "**Instrumented budget factor**:", HEAVY_CADENCE_RULE),
+            "Review iterations:", "Milestone check failures:", "Row check:", "Milestone check:",
+            "No attempt history, manifest or ledger"),
+        "template/tabilet/memory-bank/tech-stack.md": (
+            "**Fast suite (row check)**:", "**Full suite**:", "**Slow list**:", "**Result cache**:",
+            "**Always-run tests**:", "**Time limits**:", "the whole suite when it fits the budget"),
         "template/tabilet/memory-bank/milestone.md": (
-            "retarget its **Test waiter ceiling references** entry",
-            "Verify the link and preserved original value, cumulative doublings and ceiling"),
-        TEST_POLICY_FILE: ("adopted [required gate recovery]", "including offline required gates",
-            "Routine focused checks have no such counters", "Python API paths keep their existing limits",
-            "class O attempt counters other than grant budgets or adopted interactive required-gate recovery"),
+            "Before the review, every row needs only a green row check",
+            "run the [milestone check](#milestone-check)",
+            "Its pass is provisional until the milestone check passes"),
         "skills/memory-bank-goal/SKILL.md": ("Resolve `REVIEW_MAX_GATE_ITERATIONS`",
-            "every resume summary beside review counters", "include increases in whole-review briefs"),
+            "every resume summary beside the review counter"),
         "skills/memory-bank-goal/references/subagents.md": ("resolved `REVIEW_MAX_GATE_ITERATIONS`",
-            "charged and started attempts", "original values, cumulative ceilings"),
+            "the milestone's failed milestone checks"),
     }
-    for relative in ("skills/memory-bank-init/references/write-contract.md",
-                     "skills/memory-bank-propose/references/plan-update.md",
-                     "skills/memory-bank-reconcile/references/plan-update.md"):
-        requirements[relative] = (HEAVY_CADENCE_RULE,)
     for relative in SHARED_PLANNING_BLOCKS["review-limit-planning"]:
-        requirements[relative] = requirements.get(relative, ()) + (
+        requirements[relative] = (
             "Preserve explicit `REVIEW_MAX_GATE_ITERATIONS`; emit `3` only for a new launch",
-            "explicit adoption for existing projects", "Preserve gate keys, charged/started attempts")
+            "Offer the test policy and milestone check to an existing project as explicit adoption")
     for relative in ("GOAL.md", "skills/memory-bank-goal/SKILL.md",
                      "skills/memory-bank-init/references/write-contract.md",
                      "skills/memory-bank-reconcile/references/write-contract.md"):
@@ -1882,7 +1822,7 @@ def required_gate_recovery():
             problems.append(f"{relative}: launch template lacks the resolved gate limit")
     for relative, tokens in requirements.items():
         for token in missing_contract_tokens(contract_text(relative), tokens):
-            problems.append(f"{relative}: missing gate-recovery contract {token!r}")
+            problems.append(f"{relative}: missing milestone-check contract {token!r}")
     problems.extend(gate_budget_text_problems((ROOT / "GOAL.md").read_text()))
     # This field belongs outside Next's API-identical execution block.
     next_text = (ROOT / "skills/memory-bank-next/SKILL.md").read_text()
@@ -1894,9 +1834,11 @@ def required_gate_recovery():
     # Drafted after v2.23.6 and withdrawn before any release; spelled only here.
     for path in markdown_files():
         text = path.read_text()
+        relative = str(path.relative_to(ROOT))
         for withdrawn in ("REVIEW_MAX_GATE_" + "RENEWALS", "INSTRUMENTED_BUDGET_" + "SCALE"):
             if withdrawn in text:
-                problems.append(f"{path.relative_to(ROOT)}: withdrawn launch field {withdrawn}")
+                problems.append(f"{relative}: withdrawn launch field {withdrawn}")
+        problems.extend(retired_gate_term_problems(relative, text))
     return problems
 
 
@@ -4191,7 +4133,7 @@ V213_CONTRACTS = {
     "AGENTS.md": ("inspect ignored artifacts", "`MODEL_POLICY` is opt-in",
                   "Launch refresh preserves explicit `GOAL_PROTOCOL`",
                   "no provider or model is required", "Effort is optional", "`host-default`",
-                  "bounded verification-attempt gate per stage", "Execution cadence",
+                  "bounded verification-attempt gate per stage",
                   "Replacement coverage", "Acceptance readiness",
                   "standing revision envelope", "is defined only in `GOAL.md`",
                   "never covers `sudo`, `ssh`, live browser, or push grants",
@@ -4237,14 +4179,13 @@ V213_CONTRACTS = {
         "enable the goal protocol's standing revision envelope",
         "schema in `GOAL.md`", "grant without a `standing` block"),
     "skills/memory-bank-init/references/testing-profiles.md": (
-        "`Instrumented budget factor`",
         "keep implementation and focused verification together",
         "consolidate related work and reuse still-valid verification",
         "Preserve mandatory reviews, acceptance coverage, grant budgets and class R attempt records",
-        "A row check is `go build ./...`", "A rule 8 fixture skip uses `t.Skip` with its reason",
-        "run with `-v` so the log reports the skip", "when concurrent code or a concurrency contract changed",
-        "plus direct consumers when a public contract",
-        "instrumentation-scope advice", "excludes third-party\n  modules only",
+        "## Finding what changed", "Most test runners do not cache results",
+        "The full suite uses the same flags over `./...`", "a different `-timeout` misses the cache",
+        "Do not use `-short` to select the fast suite", "Add `-count=1` only for the always-run tests",
+        "excludes third-party\n  modules only",
         "recheck the build and the saving after each toolchain update",
         "## Instrumentation scope defaults", "Only the Go row has been measured",
         "| C/C++ TSan | No exclusion |", "| C/C++ MSan | No exclusion |",
@@ -4289,7 +4230,7 @@ V213_CONTRACTS = {
         "goal protocol's standing revision envelope covers it",
         "never `sudo`, `ssh`, live browser,"),
     "template/tabilet/memory-bank/tech-stack.md": (
-        "- **Execution cadence**:", "- **Replacement coverage**:", "- **Acceptance readiness**:"),
+        "- **Replacement coverage**:", "- **Acceptance readiness**:"),
     "docs/goal.md": ("## Optional model policy", "For a legacy paused goal",
                      "Diagnose cheaply when safe", "missing required proof pauses acceptance",
                      "standing-revision-envelope",
@@ -4554,7 +4495,7 @@ def test_policy_and_convergent_review_gate():
         "A class O check never uses this gate", "reservations, budget and stop conditions bind",
         "local, cheap and in scope, or when later work builds on the defect",
         "fix now", "carry", "decline", "test-policy compliance",
-        "For a one-task milestone", "the other required gates have passed",
+        "For a one-task milestone", "its row check has passed",
         "all independence, model and reviewed-state requirements are met",
         "Record it once as the milestone's initial iteration",
         "unknown boundaries remain unknown", "Do not add overlapping intervals",
@@ -4574,8 +4515,6 @@ def test_policy_and_convergent_review_gate():
             "never grants an unapproved exception or waives required acceptance evidence",
             "review findings carried, fixed or deferred, by ID",
             "stays in force for a check that uses it",
-            "grant budgets and required-gate counters both bind",
-            "For checks outside both gates, only the applicable grant budget is counted",
             "A preset never writes a budget above the verification-attempt gate's default",
             "Findings blocking under the originating gate's criteria remain attached",
             "TEST_POLICY: tabilet/memory-bank/test-policy.md"),
@@ -4612,7 +4551,7 @@ def test_policy_and_convergent_review_gate():
             "only the goal owner writes them",
             "register is approved planning state, not a review copy or ledger",
             "[test policy](test-policy.md)", "**Real-effect checks.**",
-            "a class O gate may reuse its result when nothing it", "never in the frozen record",
+            "Reuse the milestone check result unless something it reads has changed", "never in the frozen record",
             "**Safe capacity refusals.**", "needs explicit\nhuman approval, and the finding stays P1",
             "public contract or previously", "Otherwise classify it normally",
             "A `capacity limit` row is Lower", "is Lower, not P1 or\nP2, when all of these hold",
@@ -4628,90 +4567,57 @@ def test_policy_and_convergent_review_gate():
             "`identify-specification` correction in `tabilet/docs/history/corrections.json`",
             "may head its specification without padding there (`M1` for `M01`)"),
         TEST_POLICY_FILE: (
-            "Classify verification needs by the change's behavioral effect",
-            "approved risk-scaled verification contract in `tech-stack.md`",
-            "Classification alone never removes a required gate",
-            "Demonstrate native cache invalidation", "Required gates remain fresh",
-            "If diagnosis does not reproduce the failure, record the original failure",
-            "Near-limit timing alone establishes neither cause nor eligibility",
-            "Use native per-test timing output when available", "up to ten measured slow tests",
-            "Propose scoped maintenance without starting it automatically",
-            "immutable fixture preparation with isolated per-case mutable state",
-            "immutable shared data does not itself require serialization",
-            "cannot repair a plain-run contention failure",
-            "exposed product concurrency defects as ordinary findings",
-            "lists each fixture by name, its required gate and owner",
-            "names and blanket filters alone do not establish eligibility",
-            "verification-environment preflight; it adds no separate readiness review or approval gate",
-            "It never converts a FAIL into a PASS",
-            "concurrency is not their universal trigger",
-            "## Instrumented timing diagnosis", "they do not turn a failed run into a pass",
-            "Missing or unproven acceptance remains P1",
-            "record residual coverage risks", "measurement does not authorize raising them",
-            "Measure the instrumented guard margin on an idle host",
-            "Verify that concurrency and timeout knobs affect the selected tests",
-            "**Heavy fixtures.**", "name the required gate that enables it",
-            "Reviewer briefs quote changed verification rules",
-            "PASS or FAIL, never UNKNOWN", "It grants no authority",
-            "**Focused checks and required gates.**", "is the row's focused verification and its evidence",
-            "not after each edit", "something a gate reads has changed",
-            "the elapsed wall-clock time", "Elapsed time is a measurement for planning, not an acceptance limit",
-            "## Example risk tiers (not in force)", "Nothing here applies until `tech-stack.md` records an approved contract",
-            "classification alone never reduces a check", "Every required gate stays required",
-            "is classed by what a toolchain does with it",
-            "build or type-check the whole project", "behavior its consumers rely on",
-            "consumers of a changed concurrency contract", "This limits the row check, never a required gate",
-            "where the toolchain has such a step", "the project's static checks and the affected whole units",
-            "names a narrower step in `tech-stack.md`", "Every gate run, rerun included, is fresh",
-            "still runs in a required gate without the variant", "memory safety at a size boundary",
-            "not added to get past a failure", "a required gate served from a test-result cache", "Compiler and dependency caches stay",
-            "keeps the variant: no skip", "- **Stage qualification**:",
-            "a required gate of the milestone that completes the stage", "- **Row checks**:",
-            "## Capacity and unit size", "These are recommendations, not gates",
-            "isolated stores and ports do not isolate CPU", "do not start it in the middle of a task",
-            "Keep test helpers near the domain they serve",
-            "**Instrumentation scope.**", "Its own code stays fully instrumented",
-            "gates without the exclusion", "Never change an exclusion to get past a failure",
-            "the `INSTRUMENTATION_SCOPE` launch field", "pre-filled with the stock defaults",
-            "record a result served from the\n   cache as cached", "fresh and not served",
-            "**Match the fixture to the variant.**", "has its\n     own smaller test under the variant",
-            "The gate still runs whole units; only the named fixture is skipped.",
-            "an instrumented-variant skip that breaks a condition of rule 8",
-            "If it is unclear what a gate reads, rerun it.", "run any gate that was skipped before the review",
-            "**Authorization is separate:**", "An exhausted budget pauses the run for human direction",
-            "no external network access", "isolated loopback fixtures",
-            "Approvals, reservations and conditions required by effective authorization are not findings",
-            "that acceptance line is unproven, which is P1",
-            "a run needs authority it lacks, or a change falls outside an approved grant",
-            "an authorization budget or limit is exhausted", "never download it",
-            "Another language in those roles needs explicit human approval",
-            "this policy wins on method", "It never overrides acceptance requirements",
-            "the controller ban in class O rule 1 applies in every language",
-            "remove a leftover only when its label or temp root shows", "use the real built artifact or binary, not a mock",
-            "UNKNOWN is allowed only when a real external effect may remain",
-            "## Project specifics", "[verification-attempt gate](milestone.md#verification-attempt-gate)"),
+            "One rule: a test runs again only when something it reads has changed",
+            "It grants no authority", "never removes an acceptance requirement, a review or a grant's limits",
+            "this file wins on method and the acceptance outcome stays",
+            "The numbers here are defaults", "Build, static checks, then the fast suite",
+            "Once, after the whole review passes, on the reviewed state",
+            "Skip what already passed on this same state", "2 minutes by default",
+            # The policy has to work for a small project, and without a result cache.
+            "When the whole suite fits the budget, it is the fast suite",
+            "Without one, run the units that changed and their dependents",
+            "A project with none skips this section",
+            "count a cached pass as a pass", "A cache cannot see every input",
+            "When a slow suite keeps finding product defects, move the part that finds them into the fast suite",
+            "the milestone that completes a stage runs everything once from scratch",
+            "[Milestone check](milestone.md#milestone-check)", "review only the fix, and rerun only what the fix affects",
+            "Run them only in the milestone check", "Read this from the dependency graph",
+            "Time limits only catch hangs",
+            "at least 3 times the last measured time", "record a finding, not a failure",
+            "Never change it to get past a failure",
+            "ends in PASS or FAIL", "A timeout, crash, leak or setup error is a FAIL",
+            "Prove each behavior once", "A deadline only catches a hang",
+            "at least 10 times the normal time in that build", "start it after setup",
+            "One shared helper raises it for slower builds", "only where speed is an acceptance line",
+            "A variant runs only the tests it can change", "never add one to get past a failure",
+            "Tests own their state", "Build an expensive read-only fixture once and share it",
+            "Use the project's own language and test tools", "needs recorded human approval",
+            "never decides PASS or FAIL", "no external network", "separately named human authority",
+            "UNKNOWN, while a real effect may remain", "Required sandboxes, pinned artifacts and product limits stay on",
+            "never download a missing tool or input", "Write one line per row check or milestone check",
+            "No attempt history, manifest or ledger", "Time is a measurement, not a limit",
+            "is unproven, which is P1", "## Project specifics",
+            "[verification-attempt gate](milestone.md#verification-attempt-gate)"),
         "template/AGENTS.md": (
             "Every test follows the test policy in `tabilet/memory-bank/test-policy.md`; it grants no authority.",),
-        "template/tabilet/memory-bank/tech-stack.md": ("**Test policy**", "- **Row checks**:", "- **Stage qualification**:",
-            "**Risk-scaled verification contract**: [project contract, default none; the example tiers in test-policy.md are not in force]",
-            "**Milestone time estimates**", "**Gate maintenance threshold**",
+        "template/tabilet/memory-bank/tech-stack.md": ("**Test policy**", "- **Stage qualification**:",
+            "**Milestone time estimates**",
             "Check inherited environment and configuration precedence",
             "Use invocation-local corrections or refuse an unsafe setup",
             "do not change global configuration, expose secrets, download missing inputs or broaden authority",
             "Reuse the check while relevant environment inputs remain unchanged",
             "before every counted protected attempt",
-            "Run the row check before a row is done or a task review", "before each counted attempt of a check that uses the verification-attempt gate"),
-        "template/tabilet/memory-bank/status-M01.md": ("fixes FND-nn", "class O gate", "says so when its result came from the toolchain's cache",
-            "the elapsed wall-clock time and one log link"),
+            "before each counted attempt of a check that uses the verification-attempt gate"),
+        "template/tabilet/memory-bank/status-M01.md": ("fixes FND-nn", "Write one line per row check or milestone check"),
         "AGENTS.md": (
             "Open review findings register", "`FND-`", "make no further review change",
-            "Gate records carry elapsed time as a planning measurement, never a limit",
+            "a test runs again only when something it reads has changed",
             "it does not read the register", "class R", "`TEST_POLICY`",
             "Grant budgets bind independently of test class",
             "refusals are Lower there", "`capacity limit` row ends through human deferral or a planned fix",
             "defining levels needs its own human-approved proposal"),
         "skills/memory-bank-init/references/write-contract.md": (
-            "Risk-scaled verification contract", "Milestone time estimates", "Gate maintenance threshold",
+            "Milestone time estimates", "the fast suite, the full suite, the slow list",
             "include this common preflight in the proposed `tech-stack.md` verification standards",
             "stock integrated-closure, durable-state-exit, repair-sizing and performance-disposition rules",
             "If no integration milestone is planned",
@@ -4722,8 +4628,7 @@ def test_policy_and_convergent_review_gate():
             "tabilet/memory-bank/test-policy.md", "TEST_POLICY: <resolved path or none>",
             "Open review findings", "keeps P2 blocking",
             "`Safe capacity refusals` and `Advisory records` paragraphs, which a project's own severity",
-            "the row checks, the required whole-unit gates, any stage qualification", "`Project levels: none`",
-            "Run the row check before a row is done or a task review",
+            "`Project levels: none`",
             "`capacity limit` note, and its execution-path",
             "carry no controller, receipt or other-language method forward"),
         "skills/memory-bank-goal/references/subagents.md": (
@@ -4741,22 +4646,22 @@ def test_policy_and_convergent_review_gate():
             trigger_selection, "or retain its approved equivalent",
             "installation never activates adoption or resumes work",
             "overridable repeated reader/consumer-gap reconsideration trigger",
-            "`Risk-scaled verification contract`", "`Milestone time estimates`", "`Gate maintenance threshold`",
             "author self-check only as a human-requested optional trial",
             "`Tool limits`, `Verification discrepancies`, `Test programs`",
-            "instrumented timing diagnosis", "never downgrade old failures",
+            "never downgrade old failures",
             "No additional ledger or automatic protocol-identity approval is created",
             "explicit adoption", "keep P2 blocking", "Open review findings",
             "Earlier UNKNOWN, aborted and failed class O records stay literal",
             "prescribes a method the test policy forbids", "frozen records stay as they are",
             "except an individually approved method-only rewrite of a pending row or pending specification",
             "except individually approved method-only rewrites of pending rows and specifications",
-            "compares `test-policy.md` with the", "Separately compares `milestone.md`", "by content, not step number",
-            "is not\n  already compatible, so a repeat run is not a no-op", "rule 8 on fixture skips", "a missing `Row checks` or `Stage qualification` line is offered",
-            "in `tech-stack.md`'s verification standards", "`tech-stack.md` pointers and its `Row checks` and `Stage qualification` lines",
-            "the capacity and unit size section", "Guarantee levels never count toward compatibility", "A project with nothing else to change stays a no-op",
-            "The `Example risk tiers (not in force)` section and rule 5's elapsed-time record",
-            "never count toward compatibility either"),
+            "replaces it with the bundled text and keeps its `Project specifics`",
+            "Lists each rule the project changed and asks which to keep",
+            "is not already compatible, so a repeat run is not a no-op",
+            "Removes the retired entries", "Keep waiter originals, gate counters and other old records as written",
+            "Update active links to the renamed `Milestone check` section",
+            "A milestone in progress finishes under the rules and counts it started with",
+            "Guarantee levels never count toward compatibility", "A project with nothing else to change stays a no-op"),
         "skills/memory-bank-next/references/interactive-controls.md": (
             "same class of consumer or reader gap found again in a later review round",
             "projects may override it explicitly", "There is no stock numeric size threshold",
@@ -4774,32 +4679,25 @@ def test_policy_and_convergent_review_gate():
             "for a path the stage cannot reach", "unless acceptance requires them",
             "an agent never assigns one", "including under standing corrective approval",
             "never under standing corrective approval", "adopts it through Upgrade first",
-            "Run the row check before a row is done or a task review",
             "adds new ones only for real gaps"),
         "skills/memory-bank-reconcile/references/plan-update.md": (
             "carries no controller, receipt or other-language method forward",),
         "docs/upgrade.md": ("prescribes a method the policy forbids", "In `milestone.md`, the closure step",
                             trigger_selection, "where behavior differs and recognizes equivalent local rules",
-                            "every stock rule it lacks or that", "status-file preamble gets the matching recording text",
-                            "rules 7 and 8 are among them", "`Project specifics` and in `tech-stack.md`"),
+                            "keeps your `Project specifics`", "A milestone in progress finishes under the rules it started with"),
         "docs/goal.md": ("{#test-policy-and-real-effect-checks}", "### Review convergence",
-                         "the failing key and signature match and there is no other failure signal",
-                         "Keep this attempt's FAIL", "A match grants no retry or waiver",
-                         "Gate records include their elapsed time, a measurement for planning and never an acceptance limit",
+                         "a test runs again only when something it reads has changed",
+                         "once, after the whole review passes", "Never rerun unchanged code hoping for a pass",
                          "Narrowing an acceptance line that promises such a size",
-                         "Required gates run fresh immediately before the whole review",
-                         "advisory level you approved is also Lower", "the milestone that completes the stage",
-                         "exclude third-party code from instrumentation", "`INSTRUMENTATION_SCOPE`",
-                         "including an unapproved draft"),
+                         "advisory level you approved is also Lower",
+                         "`INSTRUMENTATION_SCOPE`", "including an unapproved draft"),
         "docs/propose.md": ("the proposal includes a scope pass", "An agent never assigns one"),
-        "docs/zh/goal.md": ("{#test-policy-and-real-effect-checks}", "是完成该阶段的里程碑的必需关卡",
-                            "这项检查可以使用工具链的测试缓存", "同样按 Lower 处理",
-                            "将第三方代码排除在插桩之外", "`INSTRUMENTATION_SCOPE`", "包括尚未批准的草稿"),
+        "docs/zh/goal.md": ("{#test-policy-and-real-effect-checks}", "只有当测试读取的内容发生变化时，才重新运行",
+                            "同样按 Lower 处理", "`INSTRUMENTATION_SCOPE`", "包括尚未批准的草稿"),
         "docs/zh/propose.md": ("范围审视", "agent 绝不自行指定"),
-        "docs/zh/upgrade.md": ("`test-policy.md` 中的第 7、8 条就在其中", "`Stage qualification`",
-                               trigger_selection, "等效的本地规则可以保留",
-                               "只随其他改动一起提出", "`Project specifics` 或 `tech-stack.md` 缺少"),
-        "README.md": ("(toolchain, row checks, required gates, stage qualification, class R checks",),
+        "docs/zh/upgrade.md": (trigger_selection, "等效的本地规则可以保留",
+                               "只随其他改动一起提出", "保留你的 `Project specifics`"),
+        "README.md": ("*Project specifics* (toolchain, class R checks, approved",),
         "docs/tabilet-controller.md": (
             "does not read the project's open review findings register", "keep P2 blocking"),
         "docs/RELEASE_NOTES.md": ("# memory-bank v2.17.0",),
@@ -4808,8 +4706,7 @@ def test_policy_and_convergent_review_gate():
                      "skills/memory-bank-next/references/model-policy.md"):
         required[relative] = ("iteration scope the governing gate defines", "resolved `TEST_POLICY`")
     required["skills/memory-bank-init/references/testing-profiles.md"] = (
-        "Risk-scaled verification contract", "Milestone time estimates", "maintenance threshold",
-        "A light profile does not itself approve reduced gates",
+        "`Milestone time estimates`", "A light profile does not itself approve reduced checks",
         "Check inherited environment and configuration precedence",
         "Preserve the existing preflight before every counted protected attempt",
     )
@@ -4875,38 +4772,11 @@ def test_policy_and_convergent_review_gate():
             "Its own milestone base alone is insufficient",
             "within this same iteration and limit",
             "preserve explicitly required reviewer independence"),
-        (TEST_POLICY_FILE, "## Instrumented timing diagnosis", "## Capacity and unit size"): (
-            "A P2 disposition applies to the diagnosed defect, never to the failed gate result",
-            "Every still-required gate must pass before closure",
-            "must explicitly identify replacement evidence and any approved gate or policy change",
-            "retain the original FAIL", "Missing or unproven acceptance remains P1"),
-        (TEST_POLICY_FILE, "7. **Focused checks and required gates.**", "8. **Match the fixture to the variant.**"): (
-            "no concurrency contract its consumers rely on", "a concurrent caller alone does not trigger a row race",
-            "A broader project trigger still applies",
-            "Measured cost alone cannot authorize deferral", "with its command and measured cost",
-            "whose required gate runs after the whole review",
-            "If it is unclear what a gate reads, rerun it",
-            "Unrelated changes need no separate non-trigger note",
-            "This never excuses a required race check",
-            "may tailor routine row checks only within the governing test policy and acceptance",
-            "Removing or replacing a required gate needs explicit human approval of that specific contract change",
-            "including any necessary policy or acceptance amendment",
-            "a Stack entry alone grants no exception",
-            "may record an instrumented check, including the race check, as heavy",
-            "the deferral never excuses the required gate"),
-        (TEST_POLICY_FILE, "## Class O rules", "3. **Run whole units.**"): (
-            "The runner's exit status is the result", "existing test entry points, named in `tech-stack.md`",
-            "are the runners. Invoke them directly on every dispatch", "resumed runs and authorized retries",
-            "Never rerun unchanged code hoping for a pass"),
-        (TEST_POLICY_FILE, "4. **Review code, not test runs.**", "5. **Light bookkeeping.**"): (
-            "No readiness review before a run", "no separate review of a runner or harness fix"),
-        (TEST_POLICY_FILE, "## Use the project's own toolchain", "## Class R runs"): (
-            "Another language in those roles needs explicit human approval",
-            "They never decide PASS or FAIL, never wrap or supervise a run",
-            "After a class O command exits, a helper may copy the exit status and elapsed time",
-            "reported directly by the shell or execution host for that invocation",
-            "native command's output and exit status remain the evidence",
-            "For class R, record the outcome under the run's named authority"),
+        (TEST_POLICY_FILE, "## Slow suites", "## Writing tests"): (
+            "can reach concurrent code through its own code, its tests or its dependencies",),
+        (TEST_POLICY_FILE, "## Reviewing against this policy", "## Project specifics"): (
+            "a behavior proved twice", "loosened without a cited specification line",
+            "a result reused after its inputs changed"),
     }
     for (relative, start, end), tokens in scoped.items():
         section = contract_text(relative).partition(start)[2].partition(end)[0]
@@ -4946,14 +4816,16 @@ def test_policy_and_convergent_review_gate():
             "`INSTRUMENTATION_SCOPE` is optional: `none` (default when omitted)", "Planning pre-fills",
             "in a new launch proposal", "including an implicit `none`", "an unapproved draft",
             "carries a warning in the proposal",
-            "still runs those gates without it", "it never changes to get past a failure")):
+            "still runs those checks without it", "it never changes to get past a failure")):
         problems.append(f"GOAL.md: missing instrumentation-scope contract {token!r}")
 
     # Stock policy stays project- and language-neutral.
     policy = (ROOT / TEST_POLICY_FILE).read_text() if (ROOT / TEST_POLICY_FILE).is_file() else ""
-    for pattern in (r"go test", r"\bpytest\b", r"\bnpm\b", r"\bcargo\b", r"make check", r"kinet"):
-        if re.search(pattern, policy, re.I):
-            problems.append(f"{TEST_POLICY_FILE}: language- or project-specific token {pattern!r}")
+    rules = (GOAL_BLOCK_RE.search(contract_text("GOAL.md")) or [""])[0]
+    for relative, text in ((TEST_POLICY_FILE, policy), ("GOAL.md milestone-check block", rules)):
+        for pattern in PROJECT_SPECIFIC_TEST_TERMS:
+            if re.search(pattern, text, re.I):
+                problems.append(f"{relative}: language- or project-specific token {pattern!r}")
 
     # The resolution contract is one shared block, carried by Next itself.
     controls = "skills/memory-bank-next/references/interactive-controls.md"
