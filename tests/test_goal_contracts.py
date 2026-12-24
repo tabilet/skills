@@ -99,6 +99,23 @@ class GoalInstructionContracts(unittest.TestCase):
                                        (*repository_checks.MILESTONE_CHECK_CONTRACT, directive)):
                     self.assertEqual([], repository_checks.milestone_check_text_problems("GOAL.md", added))
 
+    def test_reviewed_test_rules_cannot_change_unnoticed(self):
+        policy, status, profile = (key[0] for key in repository_checks.PINNED_RULE_SECTIONS)
+        cases = (
+            (profile, "`go test -race -timeout=<limit>`", "`go test -timeout=<limit>`"),
+            (profile, "Give both the same `-tags=<tags>`", "Give `go list` the `-tags=<tags>`"),
+            (status, ", except a class R suite that may have started: record `UNKNOWN`", ""),
+            (policy, "covering all the units and build options of those runs, ", ""),
+            (policy, "never the project's own", "or the project's own"),
+        )
+        for relative, old, new in cases:
+            with self.subTest(relative=relative, old=old):
+                # Wrapping is free; wording is not.
+                text = " ".join(repository_checks.contract_text(relative).split())
+                self.assertEqual([], repository_checks.pinned_rule_problems(relative, text))
+                self.assertIn(old, text)
+                self.assertTrue(repository_checks.pinned_rule_problems(relative, text.replace(old, new)))
+
     def test_grant_budget_and_milestone_check_count_stay_independent(self):
         text = (ROOT / "GOAL.md").read_text()
         self.assertEqual([], repository_checks.gate_budget_text_problems(text))

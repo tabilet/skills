@@ -503,7 +503,9 @@ spelling so an inbound link survives translation.
   no result cache and no slow suite, and name tools only in `testing-profiles.md`.
   One project's measurements can prompt a rule but never set its scope. The policy
   stays under 8 KiB, so replace a rule instead of adding one. `check.py` enforces the
-  size, those cases and the tool-name ban. The
+  size, those cases and the tool-name ban, and pins the reviewed text of the policy,
+  the status-file check record and the `golight` profile by fingerprint
+  (`PINNED_RULE_SECTIONS`): review a change, then record the new one. The
   convergent review gate applies tool-limit, verification-discrepancy, and
   test-program rules and causal diagnosis before repair.
 - `tabilet/memory-bank/suggested.txt` is project-specific, disposable launch input

@@ -34,8 +34,9 @@ as written.
   defects, move the part that finds them into the fast suite.
 - **One exception:** the milestone that completes a stage runs its whole milestone
   check once from scratch, without cached results or `INSTRUMENTATION_SCOPE`
-  exclusions. It also runs that way every suite that used those exclusions earlier
-  in the stage, whatever milestones the list assigns it to.
+  exclusions. It also repeats that way every suite that used those exclusions
+  earlier in the stage, covering all the units and build options of those runs,
+  whatever milestones the list assigns it to.
 
 When the milestone check fails, follow
 [Milestone check](milestone.md#milestone-check): let the rest finish, fix,
@@ -54,9 +55,10 @@ build variants or platforms. A project with none skips this section.
 - The full suite leaves these out, so no test runs twice in the same build.
 - Run each on the units it can tell something about. For a race detector, that is
   every unit that can reach concurrent code through its own code, its tests or
-  its dependencies, including units that only the build options of a suite due in
-  this milestone select. Read this from the dependency graph of that same build,
-  not from whether the unit itself starts concurrent work.
+  its dependencies. The project's own build options always apply. Include a unit
+  that only another option selects when that option belongs to a suite due in this
+  milestone or to the stage exception above. Read this from the dependency graph
+  of that same build, not from whether the unit itself starts concurrent work.
 - Run a suite's units together. Lower the parallelism only when measured memory
   or timing requires it.
 - Time limits only catch hangs. Allow at least 3 times the last measured time,

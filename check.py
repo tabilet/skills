@@ -1784,6 +1784,37 @@ def milestone_check_text_problems(relative, text):
     return problems or [f"{relative}: milestone-check sentences are out of order"]
 
 
+# Rules a small edit can reverse. Phrase checks missed such edits in several reviews, so each
+# section is also pinned whole: after reviewing a change, record the fingerprint the failure prints.
+PINNED_RULE_SECTIONS = {
+    ("template/tabilet/memory-bank/test-policy.md", "# ", "## Project specifics"): "46286407a4b73165",
+    ("template/tabilet/memory-bank/status-M01.md", "Write one line per row check", "Resumes, compaction"): "1c31d26e4a14be3d",
+    ("skills/memory-bank-init/references/testing-profiles.md", "- `golight`:", "- `rustlight`:"): "81f668f7548ca5a1",
+}
+
+
+def pinned_rule_problems(relative, text):
+    problems = []
+    for (owner, start, end), expected in PINNED_RULE_SECTIONS.items():
+        if owner != relative:
+            continue
+        head, found, rest = text.partition(start)
+        section, closed, _ = rest.partition(end)
+        if not found or not closed:
+            problems.append(f"{relative}: pinned section from {start!r} to {end!r} is missing")
+            continue
+        actual = hashlib.sha256(" ".join(section.split()).encode()).hexdigest()[:16]
+        if actual != expected:
+            problems.append(f"{relative}: rules from {start!r} changed; review them, then pin {actual!r}")
+    return problems
+
+
+@check("reviewed test rules change only on purpose")
+def pinned_rule_sections():
+    return [problem for relative in sorted({key[0] for key in PINNED_RULE_SECTIONS})
+            for problem in pinned_rule_problems(relative, contract_text(relative))]
+
+
 def retired_gate_term_problems(relative, text):
     """Keep the withdrawn gate vocabulary from growing back into payload or guides."""
     if relative.replace("plugins/tabilet-skills/", "", 1) in RETIRED_GATE_TERM_OWNERS:
@@ -4230,7 +4261,9 @@ V213_CONTRACTS = {
         "## Finding what changed", "Most test runners do not cache results",
         "The full suite uses the same flags over `./...`", "a different `-timeout` misses the cache",
         "behind a build tag, so `./...` leaves them out", "add `-v` from the first run",
-        "`go list -race -deps -test`", "only the tags of slow suites due and authorized in this milestone",
+        "`go list -race -deps -test`", "An explicit `-tags` replaces any tags set in `GOFLAGS`",
+        "the project's own, plus those of the slow suites due and authorized in this milestone",
+        "add the tags of the race runs it repeats",
         "tests only the crate it names", "the last state that passed",
         "Do not use `-short` to select the fast suite", "Add `-count=1` only for the always-run tests",
         "excludes third-party\n  modules only",
@@ -4628,8 +4661,9 @@ def test_policy_and_convergent_review_gate():
             "The full suite, then each slow suite", "Skip what still has a valid pass",
             "The full suite leaves these out, so no test runs twice in the same build",
             "one the list assigns to named milestones runs only there, apart from the stage exception above",
-            "every suite that used those exclusions earlier in the stage, whatever milestones the list assigns it to",
-            "including units that only the build options of a suite due in this milestone select",
+            "every suite that used those exclusions earlier in the stage, covering all the units and build options of those runs",
+            "The project's own build options always apply",
+            "when that option belongs to a suite due in this milestone or to the stage exception above",
             "Read this from the dependency graph of that same build",
             "Under the Python API runner, a line from before the run stays and the new one goes below it",
             "Never skip a test in the only variant that can prove it",
