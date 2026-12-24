@@ -57,8 +57,11 @@ if (process.argv.includes('--tarball')) {
     await mkdir(dist, { recursive: true });
     const name = `tabilet-skills-${version}.tgz`;
     await writeFile(join(dist, name), data);
+    // Unversioned copy so releases/latest/download/tabilet-skills.tgz always
+    // resolves to the newest release; the versioned name stays the pin.
+    await writeFile(join(dist, 'tabilet-skills.tgz'), data);
     const sum = createHash('sha256').update(data).digest('hex');
-    await writeFile(join(dist, 'SHA256SUMS'), `${sum}  ${name}\n`);
+    await writeFile(join(dist, 'SHA256SUMS'), `${sum}  ${name}\n${sum}  tabilet-skills.tgz\n`);
     console.log(`tarball dist/${name} sha256:${sum}`);
   } finally {
     await rm(stage, { recursive: true, force: true });

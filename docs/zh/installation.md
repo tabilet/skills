@@ -78,7 +78,7 @@ agy plugin install https://github.com/tabilet/skills
 在终端运行下面这条命令，从发布包 tarball 安装仅含技能的 bundle：它先下载到临时目录，装进 Muse 的插件缓存，再删除临时文件：
 
 ```bash
-tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/download/v2.32.0/tabilet-skills-2.32.0.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
+tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/latest/download/tabilet-skills.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
 ```
 
 用 `muse plugins list` 验证。安装前若要核对校验和，可拿 tarball 与同一发布里的 `SHA256SUMS` 资产比对。

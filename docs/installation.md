@@ -86,12 +86,16 @@ tarball. It downloads into a temporary directory, installs into Muse's
 plugin cache, and removes the temporary files:
 
 ```bash
-tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/download/v2.32.0/tabilet-skills-2.32.0.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
+tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/latest/download/tabilet-skills.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
 ```
 
-Verify with `muse plugins list`. Compare the tarball against the
-`SHA256SUMS` asset from the same release if you want checksum verification
-before installing.
+Verify with `muse plugins list`. The `latest` URL always serves the newest
+release's unversioned asset, byte-identical to its versioned
+`tabilet-skills-<version>.tgz`. To pin a version, replace
+`latest/download/tabilet-skills.tgz` with
+`download/v<version>/tabilet-skills-<version>.tgz`. Compare the tarball
+against the `SHA256SUMS` asset from the same release if you want checksum
+verification before installing.
 
 ## DeepSeek Harness
 

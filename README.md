@@ -161,11 +161,15 @@ and install it from there; Muse copies it into its plugin cache, so the
 temporary directory can be removed afterwards:
 
 ```bash
-tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/download/v2.32.0/tabilet-skills-2.32.0.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
+tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/releases/latest/download/tabilet-skills.tgz -o "$tmp/pkg.tgz" && tar -xzf "$tmp/pkg.tgz" -C "$tmp" && muse plugins install "$tmp/tabilet-skills" && rm -rf "$tmp"
 ```
 
-Verify with `muse plugins list`. The same release carries `SHA256SUMS` for
-the tarball.
+Verify with `muse plugins list`. The `latest` URL always serves the newest
+release's unversioned asset, byte-identical to its versioned
+`tabilet-skills-<version>.tgz`; the same release carries `SHA256SUMS` for
+both names. To pin a version instead, replace
+`latest/download/tabilet-skills.tgz` with
+`download/v<version>/tabilet-skills-<version>.tgz`.
 
 Plugin installation stores skills and bundled Python sources in the agent's
 plugin cache. The optional Python tools in `~/.local/bin` are installed
