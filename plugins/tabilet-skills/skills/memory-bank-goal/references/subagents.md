@@ -56,6 +56,10 @@ defaults:
   Use `DEFAULT` for implementers and coordination, and fresh read-only
   `WHOLE_MILESTONE_REVIEW` reviewers for each authoritative review iteration.
   Children cannot change the policy; unavailable settings pause affected work.
+- Only for explicit [reviewer dispatch](reviewer-dispatch.md) or its authorized
+  continuation, pass the selections and approval source to sequential and lease
+  executors. They follow that reference and return any dispatch blocker to the
+  coordinator without changing routes or write ownership.
 - The resolved `CORRECTIVE_PLANNING` policy, original delivery outcome, owning
   repositories and all operational limits. Report required repairs to the
   coordinator; children cannot use `auto` to expand their assignment or write

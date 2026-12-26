@@ -185,6 +185,43 @@ Use your host's model catalog and supported effort controls. Models and
 providers may differ between the two roles when the host supports that choice;
 model selection does not require OpenAI or provider-specific configuration.
 
+## Optional reviewer dispatch
+
+In an interactive Goal or Next request, choose either review independently
+or include both. Omit a dispatch field to keep that review's existing behavior.
+For example, add just the first line for independent task review.
+
+```text
+TASK_REVIEW_DISPATCH: same-host-subagent
+WHOLE_MILESTONE_REVIEW_DISPATCH: same-host-subagent
+```
+
+Each selected review uses a fresh read-only child on the same host. The task
+review covers the row's own changes after its check passes and before completion
+or commit. If the row is interrupted, the reviewer still sees its earlier work.
+The owner separates out other edits, including prerequisites and amendments,
+and pauses if they cannot be separated. A blocked row keeps its pending review.
+Cancellation, supersession or a consumed failure ends that task review without
+a pass. The milestone review still follows its own gate and iteration limit.
+
+Only milestone review supports `external`. Name the reviewer in your request,
+supply the destination and approve what the agent may share. For example,
+if Mira is your reviewer in pane `%7`, replace the second line above with
+
+```text
+WHOLE_MILESTONE_REVIEW_DISPATCH: external
+WHOLE_MILESTONE_REVIEW_LOCATION: "%7"
+```
+
+The owner verifies the reviewer, destination and permission before sending
+the brief, then matches the report to the assignment, iteration and reviewed
+state. Mira may recheck fixes unless a fresh reviewer is required. With
+`MODEL_POLICY`, task reviews use `DEFAULT` and each milestone iteration still
+requires fresh `WHOLE_MILESTONE_REVIEW` reviewers. Missing or conflicting
+details or an unavailable reviewer pause that review without fallback.
+On resume, the owner checks the approved selection and resolves each pending
+review at its own gate. Generated launches and API runs select no reviewers this way.
+
 ## COMMIT_POLICY is the one that matters
 
 !!! note "Choose the commit policy explicitly"

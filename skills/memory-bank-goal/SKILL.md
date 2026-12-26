@@ -79,6 +79,14 @@ and check host settings before work. Omission preserves host model settings.
 Preserve explicit policy in resolved requests and child briefs; unavailable or
 unverifiable settings pause affected work instead of silently falling back.
 
+Only for an explicit `TASK_REVIEW_DISPATCH`, `WHOLE_MILESTONE_REVIEW_DISPATCH`
+or `WHOLE_MILESTONE_REVIEW_LOCATION` in the interactive request or its authorized
+continuation, follow [reviewer dispatch](references/reviewer-dispatch.md) before work.
+If notes show a pending dispatched review without recoverable approval, pause
+that review for clarification. Hold the affected task's completion and commit
+or the affected milestone gate and their dependents. Independent authorized
+work may continue.
+
 Resolve `CORRECTIVE_PLANNING: confirm | auto` (default `confirm`) from the
 approved request. Follow the protocol's standing corrective-planning contract:
 approved `auto` permits necessary repair plans and launch/hash refreshes within

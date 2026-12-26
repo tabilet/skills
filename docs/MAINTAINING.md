@@ -417,6 +417,23 @@ spelling so an inbound link survives translation.
   fall back or claim an in-place model/effort change. Goal/Next carry identical
   `references/model-policy.md`; planning preserves explicit policy and adds it
   only when requested. The Python API paths do not consume model policy.
+- Interactive Goal and Next bundle identical `references/reviewer-dispatch.md`.
+  Load it only for an explicit selection or its authorized continuation,
+  including delegated execution. `TASK_REVIEW_DISPATCH` accepts only
+  `same-host-subagent`. `WHOLE_MILESTONE_REVIEW_DISPATCH` also accepts
+  `external` with a human-named reviewer and `WHOLE_MILESTONE_REVIEW_LOCATION`.
+  Each omission preserves that review's behavior. Record each selected route
+  with the first status change, verify approval on resume and pin the reviewed
+  state only when due. Review the row's own contribution across interruptions.
+  Separate all other work, including uncommitted changes, or pause. Keep blocked
+  reviews pending. Delivery needs a pass. Cancellation, supersession and
+  consumed failure close the task review without a pass. Preserve the milestone
+  gate for every terminal outcome. Standalone Next drops a conditional selection
+  when its row ends without triggering that review.
+  Dispatch preserves model roles, freshness, corrective planning, ownership
+  and gates. Keep it out of presets, generated launches, upgrades, stock
+  protocol and API paths. Change the complete normalized instructions in
+  `REVIEWER_DISPATCH_CONTRACT` and `DISPATCH_HOOKS` only after reviewing them.
 - `GOAL.md` and the template milestone review use the same bounded review-fix
   gate. Both specify that the execution owner decides the disposition
   in the finding's iteration and includes additional verification and re-review

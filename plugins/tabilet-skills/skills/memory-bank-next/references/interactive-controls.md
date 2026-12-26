@@ -230,6 +230,16 @@ read-only `WHOLE_MILESTONE_REVIEW` agents. Missing or unverifiable settings
 pause affected work without silent fallback. Omission preserves host settings;
 direct Next does not require adoption of a goal protocol to use this option.
 
+## Reviewer dispatch
+
+Only for an explicit `TASK_REVIEW_DISPATCH`, `WHOLE_MILESTONE_REVIEW_DISPATCH`
+or `WHOLE_MILESTONE_REVIEW_LOCATION` in the interactive request or its authorized
+continuation, follow [reviewer dispatch](reviewer-dispatch.md) before work.
+If notes show a pending dispatched review without recoverable approval, pause
+that review for clarification. Hold the affected task's completion and commit
+or the affected milestone gate and their dependents. Independent authorized
+work may continue.
+
 ## Approval email
 
 Accept optional `--email ADDRESS` from the current human request. Read the

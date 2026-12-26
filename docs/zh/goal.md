@@ -134,6 +134,35 @@ MODEL_POLICY:
 使用宿主的模型目录和支持的强度控制。宿主支持时，两种角色可选择不同模型或提供商；
 该策略不要求 OpenAI 或特定提供商的配置。
 
+## 可选的评审派发 {#optional-reviewer-dispatch}
+
+在交互式 Goal 或 Next 请求中，任务评审和里程碑评审可以单独指定，也可以同时指定。
+省略哪一项，该项就沿用原有做法。例如，只需独立任务评审时，只添加第一行。
+
+```text
+TASK_REVIEW_DISPATCH: same-host-subagent
+WHOLE_MILESTONE_REVIEW_DISPATCH: same-host-subagent
+```
+
+每次选中的评审都由同一宿主上新建的只读子智能体执行。行检查通过后，在标记完成或提交之前，
+任务评审检查该行自身的改动，包括中断前所做的工作。负责人要剔除前置任务、修订项等其他改动，
+无法区分时暂停。行受阻时保留待评审状态。任务取消、被取代或失败尝试已消耗时，结束该任务评审，
+不记为通过。里程碑评审仍沿用自身的门槛和轮次上限。
+
+只有里程碑评审支持 `external`。在请求中指名评审人，提供准确的发送目标，并批准可分享的内容。
+例如，指定窗格 `%7` 中的 Mira 负责评审时，把上例第二行替换为以下两行。
+
+```text
+WHOLE_MILESTONE_REVIEW_DISPATCH: external
+WHOLE_MILESTONE_REVIEW_LOCATION: "%7"
+```
+
+负责人在发送简报前核实评审人身份、发送目标与权限，收到报告后核对指派任务、轮次及受评状态。
+除非另有要求必须换人，Mira 可以复查修复。启用 `MODEL_POLICY` 时，任务评审使用 `DEFAULT`，
+每轮里程碑评审仍须使用新的 `WHOLE_MILESTONE_REVIEW` 评审智能体。必要信息缺失、冲突或评审人不可用时，
+暂停该项评审，不擅自改派。恢复时，负责人先核对已批准的选择，在各自的关口处理待评审事项。
+生成的启动文件与 API 运行均不会通过此方式指定评审人。
+
 ## 授权要求与授予 {#authorization-requirements-and-grants}
 
 可选的 `AUTHORIZATION_REQUIREMENTS` 放在所属里程碑规格中，只声明操作的条件，

@@ -413,6 +413,11 @@ the ledger. Missing model, effort or fresh-agent capability pauses affected
 work; omission preserves host settings. Parts A/B/C describe planning
 boundaries and execution choices, independently of this optional model policy.
 
+If you select [reviewer dispatch](goal.md#optional-reviewer-dispatch), the
+coordinator passes each approved selection to sequential and lease executors.
+They report any unavailable reviewer to the coordinator and keep the affected
+review pending. Delegation grants no permission to share an external brief.
+
 Before either closure cleanup or a resume cleanup sweep, inspect ignored
 artifacts as well as tracked and untracked changes. Git can remove a clean
 worktree containing ignored cited evidence without `--force`. Retain required

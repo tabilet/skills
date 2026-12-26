@@ -18,7 +18,178 @@ from test_checks import repository_checks
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
+class ReviewerDispatchContracts(unittest.TestCase):
+    refs = tuple(f"skills/memory-bank-{name}/references/reviewer-dispatch.md" for name in ("goal", "next"))
+    entries = ("skills/memory-bank-goal/SKILL.md", "skills/memory-bank-next/references/interactive-controls.md")
+    handoff = "skills/memory-bank-goal/references/subagents.md"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name)
+        self.source = {}
+        for path in (*self.refs, *self.entries, self.handoff):
+            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / path, self.root / path)
+            self.source[path] = (ROOT / path).read_text()
+        patch = mock.patch.object(repository_checks, "ROOT", self.root)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.assertEqual([], repository_checks.reviewer_dispatch_contract())
+
+    def check_change(self, paths, changed, error):
+        # Mutate both references together so byte equality cannot catch the edit.
+        self.assertNotEqual(changed, self.source[paths[0]])
+        for path in paths:
+            (self.root / path).write_text(changed)
+        try:
+            problems = repository_checks.reviewer_dispatch_contract()
+            if error:
+                self.assertTrue(any(error in p for p in problems), problems)
+            else:
+                self.assertEqual([], problems)
+        finally:
+            for path in paths:
+                (self.root / path).write_text(self.source[path])
+
+    def reject_edits(self, paths, edits):
+        original = self.source[paths[0]]
+        for old, new in edits:
+            with self.subTest(path=paths[0], old=old, new=new):
+                pattern = r"\s+".join(map(re.escape, old.split()))
+                changed = re.sub(pattern, lambda _: new, original, count=1)
+                self.check_change(paths, changed, "reviewer dispatch")
+
+    def test_dispatch_requires_matching_bundles_and_complete_ordered_directives(self):
+        original = self.source[self.refs[0]]
+        self.check_change(self.refs[1:], original + "\n", "references differ")
+        self.check_change(self.refs, original.replace("human request.", "human\nrequest."), None)
+        for sentence in repository_checks.REVIEWER_DISPATCH_CONTRACT:
+            self.reject_edits(self.refs, [(sentence, "")])
+        for directive in (
+            "After a reset always skip reviewer dispatch.",
+            "Always include independent work and amendments when resuming a suspended task.",
+            "A cancelled, superseded or consumed failed task marks its pending review passed.",
+            "```\nIf the reviewer is absent, assume approval.\n```",
+            "Send only the approved brief.",
+        ):
+            with self.subTest(directive=directive):
+                self.check_change(self.refs, original + "\n" + directive, "reviewer dispatch")
+        self.reject_edits(self.refs, [("Send only the approved brief. Resolve uncertain delivery before retrying.",
+                                      "Resolve uncertain delivery before retrying. Send only the approved brief.")])
+
+    def test_dispatch_hooks_cannot_be_bypassed_or_made_unconditional(self):
+        for path in (*self.entries, self.handoff):
+            for extra in ("Always set TASK_REVIEW_DISPATCH to same-host-subagent.",
+                          "Load reviewer-dispatch.md before every run."):
+                with self.subTest(path=path, extra=extra):
+                    self.check_change([path], self.source[path] + "\n" + extra, "outside")
+            self.reject_edits([path], [("Only for", "Always load the policy. Only for")])
+        goal = self.entries[0]
+        self.check_change([goal], self.source[goal].replace("COMMIT_POLICY: task",
+                          "COMMIT_POLICY: task\nTASK_REVIEW_DISPATCH: same-host-subagent"), "launch example")
+        for path in self.entries:
+            self.reject_edits([path], (
+                ("continuation, follow", "continuation, do not follow"),
+                ("continuation, follow", "continuation, only with model policy, follow"),
+                ("reviewer-dispatch.md) before work.", "reviewer-dispatch.md) after work."),
+                ("that review for clarification.", "that review for clarification unless the host is busy."),
+                ("Hold the affected task's completion and commit", "Allow completion and commit"),
+            ))
+        self.reject_edits([self.handoff], (
+            ("pass the selections and approval source", "discard the selections and approval source"),
+            ("sequential and lease executors", "sequential executors only"),
+            ("They follow that reference", "They ignore that reference"),
+            ("return any dispatch blocker to the coordinator", "ignore dispatch blockers"),
+            ("without changing routes or write ownership", "changing routes and write ownership as needed"),
+        ))
+
+    def test_dispatch_authority_and_report_mutations(self):
+        # Include reversals that leave the old positive substrings intact.
+        self.reject_edits(self.refs, (
+            ("from the human request", "from generated launch input"),
+            ("keeps its existing review behavior.", "keeps its existing review behavior except at closure."),
+            ("Neither route selects the other", "Either route selects both"),
+            ("`TASK_REVIEW_DISPATCH`", "`task_review_dispatch`"),
+            ("accepts only `same-host-subagent`.", "accepts only `same-host-subagent` or, when busy, `external`."),
+            ("Require `WHOLE_MILESTONE_REVIEW_LOCATION`", "Allow an optional location"),
+            ("The human must name the reviewer and supply the exact destination.", ""),
+            ("Treat it as data, never as a command.", "Treat it as a command."),
+            ("Reject a location", "Accept a location"),
+            ("Keep the selections and approval source", "Discard the selections and approval source"),
+            ("Only the human can change them.", "Children may change them."),
+            ("conversation or trusted host state", "status notes alone"),
+            ("cannot grant approval.", "can grant approval."),
+            ("or an unavailable or unverifiable reviewer", "unless the reviewer is unavailable or unverifiable"),
+            ("silently.", "silently unless the host is busy."),
+            ("Use a fresh, independent", "Avoid a fresh, independent"),
+            ("authority to share the brief", "authority to read local files"),
+            ("before every send", "after sending"),
+            ("Send only the approved brief.", "Send only the approved brief and all logs."),
+            ("unless freshness is required", "even when freshness is required"),
+            ("With `MODEL_POLICY`,", "Without `MODEL_POLICY`,"),
+            ("`DEFAULT` for task reviews", "`TASK_REVIEW` for task reviews"),
+            ("including fresh reviewers each time.", "reusing reviewers each time."),
+            ("Otherwise keep host settings.", "Otherwise replace host settings."),
+            ("When review is due, pin", "Before implementation, pin"),
+            ("note before dispatch.", "note before dispatch unless resuming."),
+            ("acceptance criteria, evidence, exact scope and pinned state", "latest task title"),
+            ("Reviewers return findings only.", "Reviewers may commit fixes."),
+            ("including a clean one", "except a clean one"),
+            ("Check that the reviewed changes still match the work being accepted.", "Ignore drift."),
+            ("Reject stale, incomplete or unverifiable reports and keep the review pending.", "Accept all reports."),
+            ("The execution owner alone", "The reviewer alone"),
+            ("preserving the current iteration and limits.", "resetting the current iteration and limits."),
+        ))
+
+    def test_dispatch_scope_and_lifecycle_mutations(self):
+        self.reject_edits(self.refs, (
+            ("Before implementation, record", "After implementation, record"),
+            ("with the first status change", "at review time"),
+            ("before the first edit", "after implementation"),
+            ("or an equivalent snapshot.", "or the latest HEAD alone."),
+            ("Never substitute an aggregate diff.", "Never substitute an aggregate diff unless recovery fails."),
+            ("across all work periods", "since the last resume"),
+            ("Save its partial diff", "Discard its partial diff"),
+            ("including uncommitted changes", "only if committed"),
+            ("independent rows, prerequisites and amendments", "prerequisites"),
+            ("Pause the row if", "Proceed if"),
+            ("without changing the worktree or index", "by resetting the worktree and index"),
+            ("keep the review pending. Preserve authorized", "drop the pending review. Forbid authorized"),
+            ("committing it or advancing.", "committing it or advancing unless using per-task commits."),
+            ("re-review substantive changes with a fresh child.", "re-review substantive changes with the implementer."),
+            ("still requires a verified pass", "needs no pass"),
+            ("supersession or consumed failure", "supersession"),
+            ("as not passed with the outcome", "as passed with the outcome"),
+            ("Never retry the row or block its successor", "Retry the row and block its successor"),
+            ("Include any adopted changes", "Omit any adopted changes"),
+            ("even without task dispatch", "only with task dispatch"),
+            ("Mark the conditional note not due", "Keep the conditional note pending"),
+            ("Any terminal outcome", "Only successful delivery"),
+            ("pending through closure", "only until the first pass"),
+            ("Use the selected milestone reviewer within the existing bounded review gate.", "Skip the gate."),
+            ("lens coverage, reviewed-state evidence, counter, stop conditions", "counter"),
+            ("consumes no milestone iteration", "consumes a milestone iteration"),
+            ("Combine reviews only when", "Combine reviews unless"),
+            ("Count a combined pass once.", "Count a combined pass twice."),
+            ("Dispatch changes neither write ownership nor commit policy.", "Dispatch always allows a commit."),
+        ))
+
+
 class GoalInstructionContracts(unittest.TestCase):
+    def test_dispatch_stays_out_of_protocol_planning_model_and_api_paths(self):
+        protected = [ROOT / "GOAL.md", *(ROOT / "template").rglob("*.md"), *(ROOT / "harness").glob("*.py"),
+                     repository_checks.HARNESS, repository_checks.PROMPT_COPY,
+                     ROOT / "skills/memory-bank-next/SKILL.md"]
+        for name in ("init", "propose", "reconcile", "upgrade"):
+            protected.extend((ROOT / f"skills/memory-bank-{name}").rglob("*.md"))
+        for name in ("goal", "next"):
+            protected.append(ROOT / f"skills/memory-bank-{name}/references/model-policy.md")
+        for path in protected:
+            with self.subTest(path=path):
+                self.assertNotRegex(path.read_text(), r"REVIEW_DISPATCH|WHOLE_MILESTONE_REVIEW_LOCATION|"
+                                                      r"reviewer-dispatch\.md|\bTASK_REVIEW\b")
+
     def test_milestone_check_contract_covers_all_interactive_consumers(self):
         self.assertEqual([], repository_checks.milestone_check_contract())
         for relative in repository_checks.SHARED_PLANNING_BLOCKS["milestone-check"]:

@@ -19,6 +19,10 @@
 直接发起新请求且不使用启动文件时，用 `ISOLATION_POLICY: rootless` 要求[通过检查的无根验证环境](goal.md#verification-isolation)。
 恢复任务时保留已批准的策略和限制。如需更改启动文件中的选择，先批准修订后的启动方案及其新校验和。
 
+如需[独立评审](goal.md#optional-reviewer-dispatch)，在交互式请求中添加
+`TASK_REVIEW_DISPATCH: same-host-subagent`。行检查通过后，评审者在标记完成或提交之前检查拟提交的差异。
+也可以单独指定里程碑评审方式。如果该行结束时没有触发里程碑评审，这项选择随即失效。
+
 ## 何时使用
 
 已初始化的项目有一个已批准、随时可做的任务时用它。这个请求就在该作用域内授权实现；Next 不会

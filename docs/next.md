@@ -25,6 +25,12 @@ require [qualified rootless verification](goal.md#verification-isolation).
 A resumed assignment keeps its approved policy and limits. To change a
 launch selection, approve the revised launch and its new checksum first.
 
+For [independent review](goal.md#optional-reviewer-dispatch), add
+`TASK_REVIEW_DISPATCH: same-host-subagent` to the interactive request.
+The reviewer checks the proposed diff after the row check passes and before
+completion or commit. You can also select milestone review independently.
+If this row ends without triggering a milestone review, the selection expires.
+
 ## When to use it
 
 Use it when an initialized project has an approved task ready for execution.
