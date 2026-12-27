@@ -1,3 +1,26 @@
+# memory-bank v2.34.0
+
+Reflection budgets now measure the time audit runs actually covered, so
+concurrent work or missing measurements can no longer inflate the model
+allowance.
+
+- **Overlapping runs count once.** Reflection takes the union of matching run
+  intervals, excludes gaps and measures open runs up to the query time. A run
+  spanning several milestones contributes its full interval to each matching
+  milestone; use the unfiltered report for a combined total.
+- **Missing timing is unknown, not zero.** `timed_runs` counts runs with
+  usable timestamps, including runs that start and finish at the same
+  instant, and skips unreadable or reversed intervals. With no usable
+  intervals the wall time is reported as unknown and the model budget is
+  zero.
+- **Verification timing stays separate.** `verification_timing` reports how
+  many verification observations have a duration and their sum, rounded to
+  microseconds, so concurrent checks never raise the budget. The sum is
+  `null` when no duration is usable or the total overflows, while the
+  observation counts remain available.
+
+The stock `GOAL.md` fingerprint is unchanged from v2.33.0.
+
 # memory-bank v2.33.0
 
 The stock policy now requires evidence before a cached test result can count
