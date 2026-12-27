@@ -153,8 +153,13 @@ export MEMORY_BANK_CHECKOUT=/absolute/path/to/skills
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/GOAL.md"
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/goal-protocol.json" ;;
     esac
+    case "$bundle" in
+      memory-bank-init|memory-bank-propose|memory-bank-reconcile)
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/testing-profiles.md" ;;
+    esac
     if test "$bundle" = memory-bank-init; then
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/discovery.md"
+      test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/assets/test-policy.md.in"
     fi
     case "$bundle" in
       memory-bank-goal|memory-bank-next|memory-bank-propose|memory-bank-upgrade)
@@ -189,7 +194,7 @@ export MEMORY_BANK_CHECKOUT=/absolute/path/to/skills
     fi
     if test "$bundle" = memory-bank-upgrade; then
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/migrate-v1.5-to-v2.py"
-      for resource in AGENTS.md tabilet/memory-bank/{product,architecture,tech-stack,lessons,milestone,status-M01}.md tabilet/evolution/{prompt-v1,result-v1}.md; do
+      for resource in AGENTS.md tabilet/memory-bank/{product,architecture,tech-stack,test-policy,lessons,milestone,status-M01}.md tabilet/evolution/{prompt-v1,result-v1}.md; do
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/assets/template/$resource"
       done
     fi
@@ -210,7 +215,9 @@ export MEMORY_BANK_CHECKOUT=/absolute/path/to/skills
 )
 ```
 
-Copying only `SKILL.md` is incomplete. Initialization, archive, and reconciliation
+Copying only `SKILL.md` is incomplete. Init carries the stock policy in
+`assets/test-policy.md.in`. Init, Propose and Reconcile each carry
+`references/testing-profiles.md`. Initialization, archive, and reconciliation
 have `references/write-contract.md`; the five bundles that run or plan goals (init,
 goal, propose, reconcile, upgrade) each carry the stock `GOAL.md` and its
 `goal-protocol.json` fingerprint registry. Upgrade carries `assets/template/`, a complete reference copy of the
@@ -293,8 +300,13 @@ bundles are backed up before any replacement is copied.
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/GOAL.md"
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/goal-protocol.json" ;;
     esac
+    case "$bundle" in
+      memory-bank-init|memory-bank-propose|memory-bank-reconcile)
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/testing-profiles.md" ;;
+    esac
     if test "$bundle" = memory-bank-init; then
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/discovery.md"
+      test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/assets/test-policy.md.in"
     fi
     case "$bundle" in
       memory-bank-goal|memory-bank-next|memory-bank-propose|memory-bank-upgrade)
@@ -329,7 +341,7 @@ bundles are backed up before any replacement is copied.
     fi
     if test "$bundle" = memory-bank-upgrade; then
       test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/migrate-v1.5-to-v2.py"
-      for resource in AGENTS.md tabilet/memory-bank/{product,architecture,tech-stack,lessons,milestone,status-M01}.md tabilet/evolution/{prompt-v1,result-v1}.md; do
+      for resource in AGENTS.md tabilet/memory-bank/{product,architecture,tech-stack,test-policy,lessons,milestone,status-M01}.md tabilet/evolution/{prompt-v1,result-v1}.md; do
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/assets/template/$resource"
       done
     fi

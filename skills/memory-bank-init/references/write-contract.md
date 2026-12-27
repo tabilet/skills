@@ -79,23 +79,18 @@ implicit stage; do not add stage pointers to a project without that file.
 Do not copy every preliminary stage into Candidate Directions or require it to
 have a promotion trigger.
 
-Keep `AGENTS.md` short: what to read and in what order, essential commands,
-boundaries, hard rules, and work cadence. Point at the memory bank rather than
-restating it. Keep it under 28 KiB with those sections first, because some agent
-hosts load only the first 32 KiB of project instructions (Codex
-`project_doc_max_bytes`, default 32,768). When merging into an existing
-`AGENTS.md`, place each rule in its matching section, never below accumulated
-history, and never append dated notes.
+Lead `AGENTS.md` with read order, essential commands, boundaries, hard rules
+and cadence. Link to the memory bank. Keep it under 28 KiB with those
+sections first. Some hosts load only 32 KiB (Codex `project_doc_max_bytes`
+defaults to 32,768). Merge rules by section, never below accumulated history.
+Never append dated notes.
 
-Where the project has adopted current chapters, follow the owning startup stub
-and propose factual corrections at the authoritative chapter path. The archive
-lane registry and index stay in `architecture.md`.
-
-When verified archives exist, keep their registry in `architecture.md` and add
-the archive lifecycle rule to `AGENTS.md`: archives are frozen evidence at their
-recorded baseline, while current product and system truth stays in `product.md`
-and `architecture.md`. Agents read a linked archive only when historical
-baseline evidence is relevant and never update it with later code changes.
+For adopted current chapters, follow the startup stub and propose factual
+corrections at the owning chapter path. Keep the archive lane registry and
+index in `architecture.md`. For verified archives, state in `AGENTS.md` that
+archives stay frozen at their recorded baseline, `product.md` and
+`architecture.md` hold current truth, and agents read linked archives only
+for relevant history and never update them with later code changes.
 
 In `tabilet/memory-bank/product.md`, write the canonical product and business
 terminology as a domain model. For each material concept, capture its meaning
@@ -105,15 +100,17 @@ matter. Keep technical storage and implementation details in `architecture.md`
 or the registered design chapter that owns them.
 Do not create a parallel `context.md` or duplicate the domain model elsewhere.
 
-Create `tabilet/memory-bank/test-policy.md` from the template. Keep the stock
-rules and fill only its `Project specifics` section from discovery: the
-toolchain and test entry points, any named class R checks with their owning
-milestones (or "none"), and approved other-language tools (or "none"). Never
-invent a class R check. The commands go in `tech-stack.md`: the fast suite, the
-full suite, the slow list, the result cache or its absence, and any stage
-qualification. When the whole suite fits the fast budget, the fast suite is the
-whole suite and the slow list may be "none". Declare the policy's path in the
-`AGENTS.md` Hard Rules bullet so standalone Next and the API runner find it, and
+Create `tabilet/memory-bank/test-policy.md` from the bundled
+[policy template](../assets/test-policy.md.in). Keep stock rules. Fill only
+`Project specifics` from discovery with the toolchain and test entry points,
+named class R checks and owning milestones, and approved other-language tools.
+Use "none" when absent. Never invent a class R check.
+In `tech-stack.md` specify the fast suite, the full suite, the slow list,
+native selection, approved reuse scope and evidence or none, fresh fallback,
+build cache limits and stage qualification. If the whole suite fits the fast
+budget it is the fast suite and the slow list may be "none".
+Declare the policy path in the `AGENTS.md` Hard Rules so standalone Next
+and the API runner find it, and
 emit `TEST_POLICY: <resolved path or none>` in launch references. Also emit
 `INSTRUMENTATION_SCOPE`, pre-filled as `testing-profiles.md` says, or `none`.
 
@@ -145,14 +142,17 @@ light-profile defaults and preserving approved project restrictions:
 test-policy requirements, including this environment preflight, apply under
 every profile.
 
-Before costly verification, inspect the applicable toolchain pin, required
-offline caches, private temporary-path suitability and permissions, umask, disk
-capacity and selected concurrency. Check inherited environment and configuration
-precedence that could override offline or isolation settings. Use invocation-local
-corrections or refuse an unsafe setup; do not change global configuration, expose
-secrets, download missing inputs or broaden authority. Reuse the check while
-relevant environment inputs remain unchanged. Preserve the existing preflight
-before every counted protected attempt.
+Before costly verification, check the toolchain pin, offline caches, private
+temp paths, permissions, umask, space and concurrency. Check inherited
+environment and configuration precedence for offline and isolation rules.
+Trace launchers through nested helpers. Compare effective flags, freshness,
+synthetic paths and cache lifetimes on equivalent runs. Keep approved tier
+differences. Investigate changing paths that affect reuse. Keep homes and
+scratch clean and private even at stable paths. Never share writable homes.
+Use invocation-local corrections or refuse an unsafe setup. Do not change
+global configuration, expose secrets, download missing inputs or broaden
+authority. Reuse the check while relevant environment inputs remain unchanged.
+Preserve the existing preflight before every counted protected attempt.
 <!-- END SHARED verification-environment-preflight -->
 
 For a light profile, include these rules in the proposed verification

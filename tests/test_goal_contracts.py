@@ -74,6 +74,8 @@ class GoalInstructionContracts(unittest.TestCase):
                 "The milestone closes only when every pending result has passed.", ""),
             "unstarted suite forgotten": ("those that failed, never finished, or read", "those that failed or read"),
             "source alone keeps a pass": (", including ignored files, tools, environment and configuration", ""),
+            "unqualified retry": ("Reuse cached results only where the policy permits.",
+                                  "Count every cached pass on retry."),
             "skip counts as proof": (", and a skipped test proves nothing", ""),
             "a limit becomes a suggestion": ("Only explicit human approval raises", "The run may raise"),
         }
@@ -133,6 +135,52 @@ class GoalInstructionContracts(unittest.TestCase):
                 self.assertEqual([], repository_checks.retired_gate_term_problems(
                     "plugins/tabilet-skills/skills/memory-bank-upgrade/SKILL.md", text))
 
+    def test_init_has_its_own_exact_policy_template(self):
+        checks = repository_checks
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = pathlib.Path(tmp) / "init"
+            shutil.copytree(checks.INIT_SKILL.parent, bundle)
+            policy = bundle / "assets/test-policy.md.in"
+            contract = bundle / "references/write-contract.md"
+            with mock.patch.object(checks, "INIT_SKILL", bundle / "SKILL.md"), \
+                    mock.patch.object(checks, "INIT_WRITE_CONTRACT", contract):
+                self.assertEqual([], checks.init_covers_template())
+                original = policy.read_bytes()
+                policy.write_bytes(original + b"\n")
+                self.assertTrue(checks.init_covers_template())
+                policy.unlink()
+                self.assertTrue(checks.init_covers_template())
+                policy.write_bytes(original)
+                contract.write_text(contract.read_text().replace("../assets/test-policy.md.in", "elsewhere"))
+                self.assertTrue(checks.init_covers_template())
+
+    def test_verification_rules_are_required_in_the_consumed_section(self):
+        checks = repository_checks
+        self.assertEqual([], checks.verification_rules())
+        for (path, start, end), rules in checks.VERIFICATION_SECTIONS.items():
+            text = checks.contract_text(path)
+            before, section = text.split(start, 1)
+            section, after = section.split(end, 1)
+            for rule in rules:
+                with self.subTest(path=path, rule=rule):
+                    pattern = r"\s+".join(map(re.escape, rule.split()))
+                    changed, count = re.subn(pattern, "removed", section, flags=re.I)
+                    self.assertGreater(count, 0)
+                    # Leaving the rule elsewhere must not satisfy a standalone reader.
+                    mutated = before + start + changed + end + after + "\n" + rule
+                    errors = checks.verification_section_problems(mutated, start, end, rules)
+                    self.assertIn(f"{start} lacks {rule!r}", errors)
+
+    def test_upgrade_rejects_old_blanket_removal_even_beside_new_rules(self):
+        checks = repository_checks
+        path = "skills/memory-bank-upgrade/SKILL.md"
+        original = checks.contract_text(path)
+        stale = original.replace("Moves `Row checks`", "Drops any instruction to run them fresh every time. Moves `Row checks`")
+        with mock.patch.object(checks, "contract_text", side_effect=lambda name:
+                               stale if name == path else (ROOT / name).read_text()):
+            self.assertEqual([f"{path}: Upgrade would drop an approved freshness requirement"],
+                             checks.verification_rules())
+
     def test_stock_test_rules_stay_general_across_languages_and_project_sizes(self):
         self.assertEqual([], repository_checks.test_policy_and_convergent_review_gate())
         policy = ROOT / repository_checks.TEST_POLICY_FILE
@@ -141,7 +189,7 @@ class GoalInstructionContracts(unittest.TestCase):
             "tool name": original + "\nRun `go test ./...` for the fast suite.\n",
             "one toolchain's feature": original + "\nKeep tagged tests apart.\n",
             "small project": original.replace("fits the budget, it is the fast suite", "is short, ignore it"),
-            "no result cache": original.replace("Without one, run the units", "Add one and run the units"),
+            "no result cache": original.replace("Without a result cache, run the units", "Add one and run the units"),
             "dependents forgotten": re.sub(r"\s+and\s+everything\s+that\s+depends\s+on\s+them", "", original),
             "slow suites dropped": original.replace("The full suite, then each slow suite", "The full suite"),
         }
@@ -166,7 +214,7 @@ class GoalInstructionContracts(unittest.TestCase):
         }
         withdrawn = "REVIEW_MAX_GATE_" + "RENEWALS"
         mutations = (
-            (repository_checks.TEST_POLICY_FILE, lambda text: text + "x" * 8192),
+            (repository_checks.TEST_POLICY_FILE, lambda text: text + "x" * (8192 - len(text.encode()))),
             ("template/tabilet/memory-bank/tech-stack.md",
              lambda text: text.replace("- **Slow list**:", "- **Other**:")),
             ("template/tabilet/memory-bank/status-M01.md",

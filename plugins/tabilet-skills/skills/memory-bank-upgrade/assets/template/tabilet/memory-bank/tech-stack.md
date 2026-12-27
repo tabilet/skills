@@ -57,8 +57,9 @@
 - **Fast suite (row check)**: [Build, static checks, then the test command: the whole suite when it fits the budget, otherwise its fast part. Budget, default 2 minutes. UI check command when the UI changes, or "none"].
 - **Full suite**: [Test command for everything except the slow list].
 - **Slow list**: [Each slow suite, such as race, sanitizer, integration, browser or build-variant tests: command, the units it covers and how that set is derived, what only it proves, the milestones that run it, default every milestone, and last measured time; or "none"].
-- **Result cache**: [The toolchain's test-result cache and the option that bypasses it; or "none", with the command that runs changed units and their dependents].
-- **Always-run tests**: [Tests that read inputs a result cache cannot see; or "none"].
+- **Result cache**: [Native discovery by build, options and tier. For a result cache name the bypass option and qualified scope, approval and evidence under the test policy. With no result cache give the command for changed units and dependents. Recheck affected assumptions only. No qualification experiment is needed to run fresh.]
+- **Always-run tests**: [Where results can be cached, show how each due check runs the unqualified remainder fresh, including new tests and hidden inputs. Cover each selected unit once and preserve approved exceptions and failure stops.]
+- **Build cache**: [Permitted artifact reuse, isolation and lifetime, and required cold builds. Build reuse grants no test credit.]
 - **Stage qualification**: [End-to-end command with real pinned artifacts and the milestone that completes the stage; or "none"].
 - **Time limits**: [One limit per command, at least 3 times its last measured time without cached results; raise it when it falls below that, within any approved cap].
 - **Shared deadline helper**: [The helper that sets hang deadlines in tests and raises them for slower builds; or "none"].
@@ -73,14 +74,17 @@
 test-policy requirements, including this environment preflight, apply under
 every profile.
 
-Before costly verification, inspect the applicable toolchain pin, required
-offline caches, private temporary-path suitability and permissions, umask, disk
-capacity and selected concurrency. Check inherited environment and configuration
-precedence that could override offline or isolation settings. Use invocation-local
-corrections or refuse an unsafe setup; do not change global configuration, expose
-secrets, download missing inputs or broaden authority. Reuse the check while
-relevant environment inputs remain unchanged. Preserve the existing preflight
-before every counted protected attempt.
+Before costly verification, check the toolchain pin, offline caches, private
+temp paths, permissions, umask, space and concurrency. Check inherited
+environment and configuration precedence for offline and isolation rules.
+Trace launchers through nested helpers. Compare effective flags, freshness,
+synthetic paths and cache lifetimes on equivalent runs. Keep approved tier
+differences. Investigate changing paths that affect reuse. Keep homes and
+scratch clean and private even at stable paths. Never share writable homes.
+Use invocation-local corrections or refuse an unsafe setup. Do not change
+global configuration, expose secrets, download missing inputs or broaden
+authority. Reuse the check while relevant environment inputs remain unchanged.
+Preserve the existing preflight before every counted protected attempt.
 <!-- END SHARED verification-environment-preflight -->
 
 **Verification isolation** — [For each affected gate name the approved

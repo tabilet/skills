@@ -224,11 +224,22 @@ Each rewrite is method-only, limited to pending rows and specifications, and
 written only after your individual approval; frozen records stay literal. An in-flight gate keeps its counter and narrows its
 next iteration only when the prior reviewed state is recorded.
 
+Upgrade compares active instructions, linked guides, launch input and actual
+build commands down to nested helpers. It checks equivalent runs for differences
+in flags, synthetic paths and cache lifetime. You see each conflict once with its
+sources, effective behavior, approval evidence, proposed action and your decision.
+Unresolved rules stay binding. Obsolete defaults and accidental drift are distinct
+from approved safeguards such as stopping at the first failure or verifying a digest.
+Changing an approved safeguard requires your explicit decision. Superseded text
+follows your adopted journal rules. Upgrade reports launcher fixes to the project
+owner and leaves scripts untouched. An unqualified test runs fresh even when its
+build can be reused.
+
 A project that already has an older policy is offered the current one as a single
 decision. Upgrade replaces `test-policy.md` with the bundled text and keeps your
 `Project specifics`, then lists each rule the project changed and asks which to
 keep. It moves the commands in `tech-stack.md` into the new entries (fast suite,
-full suite, slow list, result cache, always-run tests and time limits), and removes
+full suite, slow list, build and result caches, always-run tests and time limits), and removes
 what version 2.32.0 retired: required-gate recovery with its failure keys and waiter
 ceilings, the risk-scaled verification contract, the instrumented budget factor, the
 gate maintenance threshold and the execution cadence rule. Commands kept in an older

@@ -30,14 +30,17 @@ its verification standards independently of the selected testing profile:
 test-policy requirements, including this environment preflight, apply under
 every profile.
 
-Before costly verification, inspect the applicable toolchain pin, required
-offline caches, private temporary-path suitability and permissions, umask, disk
-capacity and selected concurrency. Check inherited environment and configuration
-precedence that could override offline or isolation settings. Use invocation-local
-corrections or refuse an unsafe setup; do not change global configuration, expose
-secrets, download missing inputs or broaden authority. Reuse the check while
-relevant environment inputs remain unchanged. Preserve the existing preflight
-before every counted protected attempt.
+Before costly verification, check the toolchain pin, offline caches, private
+temp paths, permissions, umask, space and concurrency. Check inherited
+environment and configuration precedence for offline and isolation rules.
+Trace launchers through nested helpers. Compare effective flags, freshness,
+synthetic paths and cache lifetimes on equivalent runs. Keep approved tier
+differences. Investigate changing paths that affect reuse. Keep homes and
+scratch clean and private even at stable paths. Never share writable homes.
+Use invocation-local corrections or refuse an unsafe setup. Do not change
+global configuration, expose secrets, download missing inputs or broaden
+authority. Reuse the check while relevant environment inputs remain unchanged.
+Preserve the existing preflight before every counted protected attempt.
 <!-- END SHARED verification-environment-preflight -->
 
 ## Shared light-profile defaults
@@ -95,8 +98,9 @@ interruptions. Required closure checks are not waived.
 - No X11/Xvfb, external controllers or receipt readers around tests, kernel
   process debugging or multi-GB disk snapshots in routine verification. This concerns
   test harnesses, not required production isolation. Small automatically cleaned
-  temporary files are allowed for real persistence/custody tests. Reuse existing
-  compiler/module caches instead of copying repositories, images or caches per row.
+  temporary files are allowed for real persistence/custody tests. Reuse permitted
+  compiler/module caches within isolation limits. Keep required cold builds and
+  avoid copying repositories, images or caches per row.
 - Preserve existing offline UI/component checks and exact dependencies. Do not
   add a mocking library or tool dependency just because an example names one.
   Missing cached inputs pause the affected offline check; no automatic download.
@@ -115,7 +119,18 @@ The test policy lets the toolchain decide what a change affects. Record in
 `tech-stack.md` which of these applies, and check it against the installed version:
 
 - **A test-result cache.** Go, Bazel, Gradle, Nx and Turborepo reuse a passing
-  result when the inputs they track are unchanged. Run the same command each time.
+  result when tracked inputs are unchanged. Under the stock policy, derive the
+  selected units from native discovery for each build, options and check tier.
+  Default to fresh execution. To propose reuse, audit transitive inputs first.
+  A hit can hide reads of parent fixtures, environment, tools or permissions.
+  Keep units with hidden inputs fresh even if a source change invalidates them.
+  In an authorized isolated view, compare repeated runs with the same build
+  cache state. Confirm an unchanged hit, then change a relevant source or
+  tracked fixture harmlessly so the test observes a new value. The affected
+  unit must run immediately while an unrelated control stays cached. Require a
+  worthwhile net wall-time saving and owner approval. Record scope and
+  evidence in the verification standards.
+  Recheck affected units when inputs, options, tools or launchers change.
 - **No result cache.** Most test runners do not cache results: Cargo, pytest, Jest
   and Vitest run every selected test again. Select what changed since the last
   state that passed, and everything that depends on it. `jest --changedSince=<ref>`
@@ -132,25 +147,34 @@ no tool only for this.
 - `browserlight`: use the project's existing language and test framework.
 - `golight`: Go-native `net/http/httptest.Server` / `NewTLSServer`, in-memory
   interfaces, `t.TempDir()` and standard contexts/`os/exec.CommandContext` when
-  an offline CLI child is necessary. The row check is `go build ./...`,
-  `go vet ./...`, then one `go test -timeout=<limit>` over the fast packages. The
-  full suite uses the same flags over `./...`, so packages that already passed come
-  from the cache; a different `-timeout` misses the cache. Do not use `-short` to
-  select the fast suite: it has its own cache entries, so every test runs twice.
+  an offline CLI child is necessary. For rows run `go build ./...`,
+  `go vet ./...`, then `go test -timeout=<limit>` over the fast packages.
+  For the full suite select all ordinary packages under `./...`. Use `go list`
+  with the actual build options for each tier. Partition each selection,
+  including race, by compatible flags, deadlines and freshness. Check that the
+  groups cover exactly the selected packages once, including newly discovered
+  ones. Preserve ordered failure stops even when that requires separate runs.
+  Build and vet packages without tests and give them no test credit.
+  Use `-count=1` for fresh groups, including unqualified tests and all stage
+  completion runs. It bypasses result reuse while permitting compiled artifacts.
+  A disposable `GOCACHE` loses builds between runs even at a stable path.
+  Measure permitted persistent build reuse separately with tests kept fresh.
+  Compare inherited `GOFLAGS`, output mode and synthetic home and temporary
+  paths across helpers. Keep flags identical for equivalent row and full runs.
+  A different `-timeout` misses the cache. Do not use `-short` to select the fast
+  suite because it uses separate entries.
   Put each slow-list suite that adds its own tests in its own package behind a
   build tag, so `./...` leaves them out, and vet it with that tag in the row check.
   An explicit `-tags` replaces any tags set in `GOFLAGS`, so always list the
   project's own tags with it.
-  Race is one `go test -race -timeout=<limit>` over the packages that can reach
-  concurrent code, which `go list -race -deps -test` helps derive. Both commands
-  skip packages behind a build tag without saying so. Give both the same
+  Run `go test -race -timeout=<limit>` per compatible group of packages that
+  can reach concurrent code. Derive these with `go list -race -deps -test`.
+  Both commands silently skip packages behind a build tag. Give both the same
   `-tags=<tags>`: the project's own, plus those of the slow suites due and
   authorized in this milestone. The milestone that completes a stage must also add
   the tags of the race runs it repeats. When the milestone has a race watch list,
   add `-v` from the first run: the plain summary hides skips, and adding it later
-  misses the cache. Add `-count=1` only for the always-run tests, such as those that
-  start another program or read files outside the module, and for the milestone that
-  completes a stage. A test that skips the race build uses a build-tagged constant
+  misses the cache. A test that skips the race build uses a build-tagged constant
   and `t.Skip` with its reason. Prefer CGO off where the project permits; race tests
   may need CGO and the existing supported C toolchain. Do not disable
   required race coverage to keep CGO off.

@@ -270,6 +270,23 @@ Offer the stock test policy and convergent review gate as **explicit
 adoption** in the complete proposal, never as an automatic migration. Until a
 project adopts them, its stricter text stays binding. The proposal:
 
+- Compare the active instructions (`AGENTS.md` and linked guides), declared
+  policy, `tech-stack.md`, milestones, status guidance and launch references
+  with build entry points and nested scripts. Read the bundled
+  [verification standards](assets/template/tabilet/memory-bank/tech-stack.md)
+  and apply their environment preflight to equivalent checks. Compare actual
+  flags, private paths and cache lifetimes. Treat unqualified tests as fresh
+  under the proposed policy. Build reuse alone proves no test result. Compare
+  the `Build cache` and `Result cache` entries separately, including cold
+  requirements, native discovery, qualified scope, evidence and fresh fallback.
+- Show each conflict once in a table with sources, effective behavior,
+  authority evidence, proposed disposition and owner decision. Distinguish
+  obsolete stock, drift and approved safeguards. Keep unresolved rules binding.
+  Preserve approved safeguards verbatim unless the owner explicitly changes
+  them, including tier differences, first-failure stops, temporary caps,
+  digest checks, cold builds and independent review. Preserve superseded text
+  under the adopted journal rules. Report implementation gaps to project owners.
+  Never edit launchers or run qualification experiments during Upgrade.
 - Creates `tabilet/memory-bank/test-policy.md` from the bundled asset. If an
   equivalent project rule file exists, propose reducing it to `Project
   specifics`, or declaring its path in `AGENTS.md`.
@@ -290,9 +307,10 @@ project adopts them, its stricter text stays binding. The proposal:
   `Instrumented budget factor`) and carries their commands into `Fast suite`,
   `Full suite`, `Slow list`, `Result cache`, `Always-run tests` and `Time limits`.
   Moves `Row checks`, `Required gates` and `Stage qualification` out of an older
-  `Project specifics` into the matching `tech-stack.md` entries, and drops any
-  instruction to run them fresh every time. When the two files disagree, show both and ask which to
-  keep. After the upgrade, each command lives only in `tech-stack.md`.
+  `Project specifics` into the matching `tech-stack.md` entries.
+  Retire obsolete freshness rules only with explicit owner approval. When the
+  two files disagree, show both and ask which to keep. After the upgrade, each
+  command lives only in `tech-stack.md` unless an approved exception applies.
   Removes the `Required gate recovery` section from `milestone.md` and the gate
   checkpoint from the status preamble. Update active links to the renamed
   `Milestone check` section. Keep waiter originals, gate counters and other old

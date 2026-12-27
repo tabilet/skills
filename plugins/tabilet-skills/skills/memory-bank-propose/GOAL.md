@@ -1414,8 +1414,7 @@ When the milestone check fails or is interrupted:
 2. Fix the cause and run the row check. Review only the fix, as the next review
    iteration.
 3. Run every required suite that has no valid pass: those that failed, never
-   finished, or read something the fix changed. A test-result cache does this when
-   the same commands run again. Never repeat a real-effect suite that may have
+   finished, or read something the fix changed. Reuse cached results only where the policy permits. Never repeat a real-effect suite that may have
    started until what it did is established.
 
 Never rerun unchanged code hoping for a pass. Status and document edits that no

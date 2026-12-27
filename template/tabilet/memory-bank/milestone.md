@@ -471,26 +471,26 @@ block the task or require a workaround there. If any condition fails, classify
 it normally; external tool ownership never excuses missing acceptance evidence.
 Use the existing Lower dispositions and project overrides, not a new severity.
 
-**Verification discrepancies.** A record or setting difference is Lower when
-evidence proves it could not change the result: the required tests ran with
-equivalent coverage and passed within the prescribed limits. Record the actual
-command and result and the equivalence evidence, and use the prescribed settings
-from the next run on. The discrepancy alone does not fail a review or require a
-rerun. A missing required check or a difference that could hide a failure remains
-P1. A timeout is still FAIL under the test policy; this rule never waives a
-required check, weakens acceptance, or excuses an authorization breach.
+**Verification discrepancies.** In task and milestone reviews, apply
+[policy review](test-policy.md#reviewing-against-this-policy) to affected
+changes, including launcher drift and unsupported reuse. Respect approved
+exceptions. Flag duplicated methods, unapproved serial or freshness rules and
+unreported doubling of suite time. A slowdown alone does not fail the check.
 
-**Test programs.** Keep tests simple enough to check by reading. If a test
-seems to need a test of its own, simplify it and prove it against broken product
-behavior with red/green or a deliberate broken-product control. Shared test
-helpers with meaningful logic need small focused tests. Classify helper defects
-by their effect on this task's evidence and supported behavior, not merely by
-their existence elsewhere. Where a third-party adapter is needed, keep it thin
-and give it sufficient contract coverage; do not introduce a wrapper just to
-test it or impose a one-test ceiling. When an earlier fix caused a new finding,
+A discrepancy is Lower only with proof of equivalent coverage and a pass
+within limits. Record the actual command, result and proof. Resume prescribed
+settings next run. The discrepancy alone requires no failure or rerun.
+Missing checks or changes that could hide failure are P1. A timeout is still
+FAIL. Never waive coverage, acceptance or authority limits.
+
+**Test programs.** Keep tests readable. Simplify complex tests and prove
+them against broken behavior by red/green or a deliberate negative control.
+Shared test helpers with meaningful logic need small focused tests. Judge
+helper defects by impact on task evidence and supported behavior. Keep needed
+third-party adapters thin with contract coverage. Add no wrapper just to test
+one and impose no one-test ceiling. If a prior fix caused a finding,
 consider removing that fix before adding another. Weakened tests and removed
-assertions receive ordinary severity and review, including their effect on
-acceptance; being test code never lowers severity by itself.
+assertions receive ordinary severity and review, including acceptance impact.
 
 **Safe capacity refusals.** A case at extreme size or capacity is Lower, not P1 or
 P2, when all of these hold: no acceptance line, public contract or previously
@@ -640,8 +640,7 @@ When the milestone check fails or is interrupted:
 2. Fix the cause and run the row check. Review only the fix, as the next review
    iteration.
 3. Run every required suite that has no valid pass: those that failed, never
-   finished, or read something the fix changed. A test-result cache does this when
-   the same commands run again. Never repeat a real-effect suite that may have
+   finished, or read something the fix changed. Reuse cached results only where the policy permits. Never repeat a real-effect suite that may have
    started until what it did is established.
 
 Never rerun unchanged code hoping for a pass. Status and document edits that no

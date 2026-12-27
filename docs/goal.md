@@ -502,8 +502,8 @@ the policy wins on method and the acceptance outcome stays. A supervising contro
 needs your recorded approval in any language, and the test itself still decides PASS
 or FAIL.
 
-The policy has one rule about repetition: a test runs again only when something it
-reads has changed. Three checks follow from it:
+Reuse test results only for qualified units with unchanged inputs. A check can
+run tests fresh while reusing permitted build artifacts. There are three checks.
 
 - **Focused**, while editing: the test for the change. It is not recorded.
 - **Row check**, before a row is done or reviewed and after each fix: the build,
@@ -517,7 +517,7 @@ confirms that the suite covers the line and leaves the result `pending`; the
 milestone closes only when that result passes.
 
 When the milestone check fails, the run lets the remaining suites finish, fixes the
-cause, reviews only that fix, and reruns only what the fix affects. After an
+cause, reviews only that fix, and runs suites without a valid pass. After an
 interruption it also runs the suites that never finished, except a real-effect check
 that may have started: what that one did must be established first. Never rerun
 unchanged code hoping for a pass. Status and document edits that no check reads
@@ -525,11 +525,19 @@ trigger nothing, and closure reuses every pass that is still valid. A pass stops
 being valid when anything the suite reads changes, including ignored files, tools
 and configuration.
 
-The toolchain decides what a change affects: through its test-result cache where it
-has one, otherwise by selecting the changed units and their dependents. `tech-stack.md`
-records which applies, the command for each suite and the slow list. The milestone that
-completes a stage runs everything once from scratch and carries any end-to-end
-qualification the stage requires.
+Use native discovery for each build and tier. Without a result cache select
+changed units and their dependents, or run everything when uncertain. With a
+cache, new or unqualified tests run fresh whenever their check runs. Even a
+hit can hide changes to external files or tools. Audit transitive inputs.
+Before approving reuse, compare isolated runs. Require an unchanged hit,
+an immediate rerun after a harmless change the test observes, a control that
+stays cached and enough wall time saved to justify the split. Otherwise keep
+running fresh. Record the approved scope, evidence, commands and slow list
+in `tech-stack.md`. Recheck affected assumptions when a launcher changes.
+
+The milestone completing a stage runs all required tests fresh with full
+instrumentation, including previously excluded variants. Preserve required
+cold builds and end-to-end qualification.
 
 The goal request may also carry `INSTRUMENTATION_SCOPE`. It holds any options that
 narrow an instrumented check, such as race, to the project's own code, one `<tool> = <option>` line

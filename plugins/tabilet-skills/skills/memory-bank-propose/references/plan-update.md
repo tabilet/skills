@@ -293,25 +293,36 @@ An interrupted or underway row needs its own recovery decision, not this
 pending-only rescope. An entire withdrawn milestone keeps its original active
 record until ordinary review, disposition, and retirement close it.
 
-For a milestone whose acceptance depends on a class R (real-effect) check, or on an expensive or protected check when no test policy applies, apply the milestone file's real-effect check rule: acceptance covers only behavior the milestone owns, proved with the smallest workload; real producer or consumer pairing belongs to the adopting milestone; needed host capabilities get a cheap readiness probe as the first row; and an uncounted local diagnostic loop is named. Review intake must not move downstream pairing evidence into such a milestone. When the project has a test policy, a new or amended milestone names the suite in each acceptance line that only a slow suite can prove, names any suite its milestone check must add with its check class, restates no test method, and carries no controller, receipt or other-language method forward from earlier stages or milestones. Pre-fill `INSTRUMENTATION_SCOPE` as `testing-profiles.md` says only in a new launch proposal. When refreshing any existing launch, including an unapproved draft, preserve its resolved value, including an implicit `none`, unless the owner explicitly approves a change. Preserve an explicit `TEST_POLICY` on launch refresh and emit `TEST_POLICY: <resolved path or none>` in a new launch reference. Ordinary review intake is unchanged. When an intake is an adopted active gate's next pass, apply that gate's blocking criteria and iteration scope; approved file actions may add, update or deduplicate rows in the milestone file's Open review findings register, which is approved planning state and not a review copy.
+For acceptance requiring class R, or expensive or protected checks without
+a test policy, follow the milestone's real-effect rule. Prove owned behavior
+with the smallest workload. Keep real producer or consumer pairing with the adopting milestone
+even at review intake. Probe required host capabilities cheaply in row one
+and name an uncounted local diagnostic loop.
 
-For projects adopting the stock test policy, include this common preflight in
-the proposed `tech-stack.md` verification standards, separately from the
-light-profile defaults and preserving approved project restrictions:
+When the project has a test policy, a new or amended milestone names the suite in each acceptance line that only a slow suite can prove, names any suite its milestone check must add with its check class, restates no test method, and carries no controller, receipt or other-language method forward from earlier stages or milestones. Pre-fill `INSTRUMENTATION_SCOPE` as `testing-profiles.md` says only in a new launch proposal. When refreshing any existing launch, including an unapproved draft, preserve its resolved value, including an implicit `none`, unless the owner explicitly approves a change. Preserve an explicit `TEST_POLICY` on launch refresh and emit `TEST_POLICY: <resolved path or none>` in a new launch reference. Ordinary review intake is unchanged. When an intake is an adopted active gate's next pass, apply that gate's blocking criteria and iteration scope; approved file actions may add, update or deduplicate rows in the milestone file's Open review findings register, which is approved planning state and not a review copy.
+
+Under stock policy, check affected plans, rows and launchers for duplicated
+methods, unapproved serial or freshness rules, unsupported reuse, launcher
+drift and unreported suite time doubling. Preserve approved exceptions.
+For stock adoption, include this common preflight in the proposed
+`tech-stack.md` verification standards outside light defaults. Keep project limits.
 
 <!-- BEGIN SHARED verification-environment-preflight -->
 `standard` adds no light-profile constraints. Independently adopted stock
 test-policy requirements, including this environment preflight, apply under
 every profile.
 
-Before costly verification, inspect the applicable toolchain pin, required
-offline caches, private temporary-path suitability and permissions, umask, disk
-capacity and selected concurrency. Check inherited environment and configuration
-precedence that could override offline or isolation settings. Use invocation-local
-corrections or refuse an unsafe setup; do not change global configuration, expose
-secrets, download missing inputs or broaden authority. Reuse the check while
-relevant environment inputs remain unchanged. Preserve the existing preflight
-before every counted protected attempt.
+Before costly verification, check the toolchain pin, offline caches, private
+temp paths, permissions, umask, space and concurrency. Check inherited
+environment and configuration precedence for offline and isolation rules.
+Trace launchers through nested helpers. Compare effective flags, freshness,
+synthetic paths and cache lifetimes on equivalent runs. Keep approved tier
+differences. Investigate changing paths that affect reuse. Keep homes and
+scratch clean and private even at stable paths. Never share writable homes.
+Use invocation-local corrections or refuse an unsafe setup. Do not change
+global configuration, expose secrets, download missing inputs or broaden
+authority. Reuse the check while relevant environment inputs remain unchanged.
+Preserve the existing preflight before every counted protected attempt.
 <!-- END SHARED verification-environment-preflight -->
 
 For a light profile, include these rules in the proposed verification
@@ -398,9 +409,13 @@ needs:
   Upgrade first.
 <!-- END SHARED scope-control-planning -->
 
-When a refactor cannot safely fit into one bounded green change or needs a compatibility transition, plan expand–contract: first add the new form beside the old, migrate callers in green batches with one row each, then remove the old form once no caller remains. A broad mechanical rename that is safely atomic may stay one bounded row; do not add compatibility scaffolding solely because many call sites change.
+When a refactor needs a transition or cannot land safely in one green row,
+use expand–contract. Add the new form, migrate callers in green rows, then
+remove the unused form. A broad mechanical rename that is safely atomic
+may stay one row. Breadth alone needs no transition.
 
-Record work the user rules out of the project in the milestone file's Out of scope register with its reason. It gets no ID, never promotes, and returns only through a new approved direction; do not re-propose it as a candidate.
+Record exclusions and reasons in the Out of scope register. Give them no ID
+or promotion. Only a new approved direction can restore them.
 
 Keep the active dependency graph closed and update affected pending downstream scope and acceptance; never prune downstream impacts to force parallel safety. When proposing new milestones, identify write sets and contract boundaries; parallel-safe defaults to no. Candidate Directions remain unnumbered and absent from launch input. When `tabilet/stages.md` exists, keep it aligned with current milestone stage references; stage ideas do not enter launch input. Put intended behavior and durable rationale in milestone/status records; current product, architecture, and stack documents describe only evidenced present facts. Add an evolution pair only when the project's existing material direction-change trigger is met. Refresh `tabilet/memory-bank/suggested.txt` for approved goal use with an available compatible governing protocol and the whole active horizon, following the selection and identity rules above. A package-local `tabilet/GOAL.md` is optional. Preserve unresolved existing launch input; propose removal of a stale copy only as an explicit file action. Never create or modify `tabilet/GOAL.md` as a planning side effect.
 

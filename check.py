@@ -1529,6 +1529,30 @@ SHARED_PLANNING_BLOCKS = {
 }
 
 
+# Raw bytes at 51070f5. Keep the limits independent of the current checkout.
+PROMPT_MAX_BYTES = {
+    "skills/memory-bank-init/references/discovery.md": 1783,
+    "skills/memory-bank-propose/references/discovery.md": 1783,
+    "skills/memory-bank-init/references/write-contract.md": 63315,
+    "skills/memory-bank-propose/references/plan-update.md": 27992,
+    "skills/memory-bank-reconcile/references/plan-update.md": 27992,
+    "skills/memory-bank-next/references/interactive-controls.md": 21218,
+    "GOAL.md": 111491,
+    "template/tabilet/memory-bank/milestone.md": 82598,
+}
+SCOPE_PLANNING_MAX_BYTES = 4015
+
+
+@check("planning and execution prompts stay within their byte budgets")
+def prompt_byte_budgets():
+    problems = []
+    for relative, limit in PROMPT_MAX_BYTES.items():
+        size = len((ROOT / relative).read_bytes())
+        if size > limit:
+            problems.append(f"{relative}: {size} bytes exceeds {limit}")
+    return problems
+
+
 @check("shared planning policy blocks are byte-identical")
 def shared_planning_blocks():
     problems = []
@@ -1542,6 +1566,8 @@ def shared_planning_blocks():
                 problems.append(f"{relative}: missing/duplicate/reversed shared block {name}")
                 continue
             block = data.split(start, 1)[1].split(end, 1)[0]
+            if name == "scope-control-planning" and len(block) > SCOPE_PLANNING_MAX_BYTES:
+                problems.append(f"{relative}: {name} has {len(block)} bytes, limit {SCOPE_PLANNING_MAX_BYTES}")
             if baseline is None:
                 baseline = block
             elif baseline != block:
@@ -1708,7 +1734,7 @@ MILESTONE_CHECK_CONTRACT = (
     "Review only the fix, as the next review iteration.",
     "3. Run every required suite that has no valid pass: those that failed, never finished, or read "
     "something the fix changed.",
-    "A test-result cache does this when the same commands run again.",
+    "Reuse cached results only where the policy permits.",
     "Never repeat a real-effect suite that may have started until what it did is established.",
     "Never rerun unchanged code hoping for a pass.",
     "Status and document edits that no check reads never trigger a rerun, and closure and retirement "
@@ -1787,9 +1813,9 @@ def milestone_check_text_problems(relative, text):
 # Rules a small edit can reverse. Phrase checks missed such edits in several reviews, so each
 # section is also pinned whole: after reviewing a change, record the fingerprint the failure prints.
 PINNED_RULE_SECTIONS = {
-    ("template/tabilet/memory-bank/test-policy.md", "# ", "## Project specifics"): "46286407a4b73165",
+    ("template/tabilet/memory-bank/test-policy.md", "# ", "## Project specifics"): "e8ce84eaf87956b9",
     ("template/tabilet/memory-bank/status-M01.md", "Write one line per row check", "Resumes, compaction"): "1c31d26e4a14be3d",
-    ("skills/memory-bank-init/references/testing-profiles.md", "- `golight`:", "- `rustlight`:"): "81f668f7548ca5a1",
+    ("skills/memory-bank-init/references/testing-profiles.md", "- `golight`:", "- `rustlight`:"): "a8de374b0a631716",
 }
 
 
@@ -1843,8 +1869,8 @@ def milestone_check_contract():
     for relative in SHARED_PLANNING_BLOCKS["milestone-check"]:
         problems.extend(milestone_check_text_problems(relative, contract_text(relative)))
     policy = (ROOT / TEST_POLICY_FILE).read_bytes()
-    if len(policy) > TEST_POLICY_MAX_BYTES:
-        problems.append(f"{TEST_POLICY_FILE}: {len(policy)} bytes exceeds the {TEST_POLICY_MAX_BYTES}-byte limit; "
+    if len(policy) >= TEST_POLICY_MAX_BYTES:
+        problems.append(f"{TEST_POLICY_FILE}: {len(policy)} bytes exceeds the maximum of {TEST_POLICY_MAX_BYTES - 1} bytes; "
                         "replace a rule instead of adding one")
     requirements = {
         "AGENTS.md": ("`REVIEW_MAX_GATE_ITERATIONS` defaults to 3",
@@ -2205,6 +2231,11 @@ def init_covers_template():
         if p.is_file()
     }
     problems = []
+    policy = INIT_SKILL.parent / "assets/test-policy.md.in"
+    if not policy.is_file() or policy.read_bytes() != (ROOT / TEST_POLICY_FILE).read_bytes():
+        problems.append("Init assets/test-policy.md.in must match the stock test policy byte for byte")
+    if "[policy template](../assets/test-policy.md.in)" not in INIT_WRITE_CONTRACT.read_text():
+        problems.append("Init must use its bundled policy template")
     for f in sorted(shipped):
         # One status file ships as an example; the skill names the pattern.
         if f.startswith("tabilet/memory-bank/status-"):
@@ -4168,8 +4199,8 @@ def agents_size_contract():
     problems = []
     for relative in ("AGENTS.md", "template/AGENTS.md"):
         path = ROOT / relative
-        if path.is_file() and (size := len(path.read_bytes())) > AGENTS_MAX_BYTES:
-            problems.append(f"{relative}: {size} bytes exceeds {AGENTS_MAX_BYTES}; "
+        if path.is_file() and (size := len(path.read_bytes())) >= AGENTS_MAX_BYTES:
+            problems.append(f"{relative}: {size} bytes exceeds {AGENTS_MAX_BYTES - 1}; "
                             "move detail to docs/MAINTAINING.md or history")
     for relative, tokens in AGENTS_SIZE_CONTRACTS.items():
         path = ROOT / relative
@@ -4259,13 +4290,13 @@ V213_CONTRACTS = {
         "consolidate related work and reuse still-valid verification",
         "Preserve mandatory reviews, acceptance coverage, grant budgets and class R attempt records",
         "## Finding what changed", "Most test runners do not cache results",
-        "The full suite uses the same flags over `./...`", "a different `-timeout` misses the cache",
+        "Keep flags identical for equivalent row and full runs", "a different `-timeout` misses the cache",
         "behind a build tag, so `./...` leaves them out", "add `-v` from the first run",
         "`go list -race -deps -test`", "An explicit `-tags` replaces any tags set in `GOFLAGS`",
         "the project's own, plus those of the slow suites due and authorized in this milestone",
         "add the tags of the race runs it repeats",
         "tests only the crate it names", "the last state that passed",
-        "Do not use `-short` to select the fast suite", "Add `-count=1` only for the always-run tests",
+        "Do not use `-short` to select the fast suite", "Use `-count=1` for fresh groups",
         "excludes third-party\n  modules only",
         "recheck the build and the saving after each toolchain update",
         "## Instrumentation scope defaults", "Only the Go row has been measured",
@@ -4471,6 +4502,103 @@ STALE_REVIEW_PROSE = (
 TEST_POLICY_FILE = "template/tabilet/memory-bank/test-policy.md"
 
 
+# Verify each rule in the section a standalone caller reads. Existing byte
+# parity checks cover the other copies of the profiles, plans and template.
+PREFLIGHT_START = "<!-- BEGIN SHARED verification-environment-preflight -->"
+PREFLIGHT_END = "<!-- END SHARED verification-environment-preflight -->"
+TEST_PROFILES = "skills/memory-bank-init/references/testing-profiles.md"
+VERIFICATION_SECTIONS = {
+    (TEST_POLICY_FILE, "## Three checks", "## Slow suites"): (
+        "Use native discovery** for each build, option set and tier", "Cover each selected unit once",
+        "Build-only units keep build and static checks but earn no test credit",
+        "run new, unqualified or uncertain units fresh whenever their check runs",
+        "Reassess affected units when inputs or coverage change",
+        "Fresh tests may reuse permitted builds", "Preserve required cold builds",
+        "Keep tests with hidden inputs fresh even on a hit", "Check direct and transitive inputs",
+        "external files, processes, environment, identity, permissions and time",
+        "New reuse needs owner approval and an authorized isolated comparison",
+        "an unchanged hit", "immediate rerun after a benign tracked change the test observes",
+        "an unaffected cached control", "net wall-time saving worth the cost. Otherwise stay fresh",
+        "without cached results or `INSTRUMENTATION_SCOPE` exclusions"),
+    (TEST_POLICY_FILE, "## Slow suites", "## Writing tests"): (
+        "Group compatible units within approved failure stops",
+        "only for measured memory or timing needs or approved constraints",
+        "When a suite's time doubles, record a finding, not a failure"),
+    (TEST_POLICY_FILE, "## Reviewing against this policy", "## Project specifics"): (
+        "affected changes flag duplicated test methods", "unapproved serial or freshness rules",
+        "unqualified reuse, launcher drift and unreported doubling of suite time", "Respect approved exceptions"),
+    ("template/tabilet/memory-bank/tech-stack.md", "- **Result cache**", "- **Stage qualification**"): (
+        "Native discovery by build, options and tier", "With no result cache give the command for changed units and dependents",
+        "bypass option and qualified scope, approval and evidence", "No qualification experiment is needed to run fresh",
+        "unqualified remainder fresh, including new tests and hidden inputs", "preserve approved exceptions and failure stops",
+        "**Build cache**", "Build reuse grants no test credit"),
+    (TEST_PROFILES, "## Finding what changed", "## Language-specific fixtures"): (
+        "Under the stock policy", "Default to fresh execution", "Keep units with hidden inputs fresh",
+        "unrelated control stays cached", "worthwhile net wall-time saving and owner approval",
+        "Recheck affected units when inputs, options, tools or launchers change"),
+    (TEST_PROFILES, "- `golight`:", "- `rustlight`:"): (
+        "Partition each selection, including race, by compatible flags, deadlines and freshness",
+        "groups cover exactly the selected packages once", "Preserve ordered failure stops",
+        "Use `-count=1` for fresh groups, including unqualified tests and all stage completion runs",
+        "A disposable `GOCACHE` loses builds", "persistent build reuse separately with tests kept fresh",
+        "Compare inherited `GOFLAGS`", "Keep flags identical for equivalent row and full runs"),
+    ("skills/memory-bank-upgrade/SKILL.md", "Offer the stock test policy", "Guarantee levels never count"): (
+        "never as an automatic migration", "`AGENTS.md` and linked guides", "declared policy, `tech-stack.md`",
+        "milestones, status guidance and launch references", "build entry points and nested scripts",
+        "apply their environment preflight to equivalent checks", "Treat unqualified tests as fresh",
+        "Show each conflict once in a table with sources, effective behavior, "
+        "authority evidence, proposed disposition and owner decision",
+        "obsolete stock, drift and approved safeguards", "Keep unresolved rules binding",
+        "Preserve approved safeguards verbatim unless the owner explicitly changes them",
+        "tier differences, first-failure stops, temporary caps, digest checks, cold builds and independent review",
+        "Preserve superseded text under the adopted journal rules", "Report implementation gaps to project owners",
+        "Never edit launchers or run qualification experiments during Upgrade",
+        "Retire obsolete freshness rules only with explicit owner approval"),
+    ("skills/memory-bank-propose/references/plan-update.md", "## Approved plan edits", PREFLIGHT_START): (
+        "Under stock policy, check affected plans, rows and launchers for duplicated methods",
+        "unapproved serial or freshness rules, unsupported reuse, launcher drift",
+        "unreported suite time doubling", "Preserve approved exceptions", "For stock adoption"),
+    ("skills/memory-bank-init/references/write-contract.md", "## Write the project files", PREFLIGHT_START): (
+        "native selection, approved reuse scope and evidence or none, fresh fallback",
+        "build cache limits and stage qualification", "For projects adopting the stock test policy"),
+    ("template/tabilet/memory-bank/milestone.md", "**Verification discrepancies.**", "**Test programs.**"): (
+        "In task and milestone reviews", "launcher drift and unsupported reuse", "Respect approved exceptions",
+        "Flag duplicated methods, unapproved serial or freshness rules", "unreported doubling of suite time",
+        "A slowdown alone does not fail the check", "Missing checks or changes that could hide failure are P1"),
+}
+for _path in SHARED_PLANNING_BLOCKS["verification-environment-preflight"]:
+    VERIFICATION_SECTIONS[_path, PREFLIGHT_START, PREFLIGHT_END] = (
+        "`standard` adds no light-profile constraints", "Independently adopted stock test-policy requirements",
+        "apply under every profile", "Check inherited environment and configuration precedence for offline and isolation rules",
+        "Trace launchers through nested helpers",
+        "Compare effective flags, freshness, synthetic paths and cache lifetimes on equivalent runs",
+        "Keep approved tier differences", "Investigate changing paths that affect reuse",
+        "Keep homes and scratch clean and private even at stable paths", "Never share writable homes",
+        "Do not change global configuration, expose secrets, download missing inputs or broaden authority",
+        "Reuse the check while relevant environment inputs remain unchanged",
+        "Preserve the existing preflight before every counted protected attempt")
+
+
+def verification_section_problems(text, start, end, obligations):
+    _, opened, rest = text.partition(start)
+    section, closed, _ = rest.partition(end)
+    if not opened or not closed:
+        return [f"missing verification boundaries {start!r} to {end!r}"]
+    problems = [f"{start} lacks {token!r}" for token in missing_contract_tokens(section, obligations)]
+    if start == "Offer the stock test policy" and "drops any instruction to run them fresh every time" in normalized_contract_text(section):
+        problems.append("Upgrade would drop an approved freshness requirement")
+    return problems
+
+
+@check("verification rules preserve fresh coverage and explicit adoption")
+def verification_rules():
+    problems = []
+    for (relative, start, end), obligations in VERIFICATION_SECTIONS.items():
+        for problem in verification_section_problems(contract_text(relative), start, end, obligations):
+            problems.append(f"{relative}: {problem}")
+    return problems
+
+
 def stale_review_prose_problems(relative: str, text: str) -> list[str]:
     """Reject stale full-sweep review prose outside the two exempt paragraphs.
 
@@ -4648,7 +4776,7 @@ def test_policy_and_convergent_review_gate():
             "`identify-specification` correction in `tabilet/docs/history/corrections.json`",
             "may head its specification without padding there (`M1` for `M01`)"),
         TEST_POLICY_FILE: (
-            "One rule: a test runs again only when something it reads has changed",
+            "Reuse cached test results only for qualified units with unchanged inputs",
             "It grants no authority", "never removes an acceptance requirement, a review or a grant's limits",
             "this file wins on method and the acceptance outcome stays",
             "The numbers here are defaults", "Build, static checks, then the fast suite",
@@ -4656,7 +4784,7 @@ def test_policy_and_convergent_review_gate():
             "2 minutes by default",
             # The policy has to work for a small project, and without a result cache.
             "When the whole suite fits the budget, it is the fast suite",
-            "Without one, run the units that changed since the last pass and everything that depends on them",
+            "Without a result cache, run the units that changed since the last pass and everything that depends on them",
             "or the whole suite when you cannot tell",
             "The full suite, then each slow suite", "Skip what still has a valid pass",
             "The full suite leaves these out, so no test runs twice in the same build",
@@ -4669,10 +4797,10 @@ def test_policy_and_convergent_review_gate():
             "Never skip a test in the only variant that can prove it",
             "never a wrapper, controller or helper",
             "A project with none skips this section",
-            "count a cached pass as a pass", "A cache cannot see every input",
+            "Keep no manual inventory or result ledger", "Keep tests with hidden inputs fresh even on a hit",
             "When a slow suite keeps finding product defects, move the part that finds them into the fast suite",
             "the milestone that completes a stage runs its whole milestone check once from scratch",
-            "[Milestone check](milestone.md#milestone-check)", "review only the fix, and rerun only what the fix affects",
+            "[Milestone check](milestone.md#milestone-check)", "review only the fix, and run suites without a valid pass",
             "Run them only in the milestone check",
             "Time limits only catch hangs",
             "at least 3 times the last measured time", "record a finding, not a failure",
@@ -4704,7 +4832,7 @@ def test_policy_and_convergent_review_gate():
         "template/tabilet/memory-bank/status-M01.md": ("fixes FND-nn", "Write one line per row check, and one per suite in the milestone check"),
         "AGENTS.md": (
             "Open review findings register", "`FND-`", "make no further review change",
-            "a test runs again only when something it reads has changed",
+            "Reuse test results only for qualified units with unchanged inputs",
             "it does not read the register", "class R", "`TEST_POLICY`",
             "Grant budgets bind independently of test class",
             "refusals are Lower there", "`capacity limit` row ends through human deferral or a planned fix",
@@ -4785,7 +4913,7 @@ def test_policy_and_convergent_review_gate():
                             trigger_selection, "where behavior differs and recognizes equivalent local rules",
                             "keeps your `Project specifics`", "A milestone in progress finishes under the rules it started with"),
         "docs/goal.md": ("{#test-policy-and-real-effect-checks}", "### Review convergence",
-                         "a test runs again only when something it reads has changed",
+                         "Reuse test results only for qualified units with unchanged inputs",
                          "once, after the whole review passes", "the full suite, then each slow suite",
                          "or an intermittent failure has no known cause", "once the test is shown to finish",
                          "A supervising controller needs your recorded approval", "Never rerun unchanged code hoping for a pass",
@@ -4793,7 +4921,7 @@ def test_policy_and_convergent_review_gate():
                          "advisory level you approved is also Lower",
                          "`INSTRUMENTATION_SCOPE`", "including an unapproved draft"),
         "docs/propose.md": ("the proposal includes a scope pass", "An agent never assigns one"),
-        "docs/zh/goal.md": ("{#test-policy-and-real-effect-checks}", "只有当测试读取的内容发生变化时，才重新运行",
+        "docs/zh/goal.md": ("{#test-policy-and-real-effect-checks}", "只有经过鉴定且输入未变的单元才能复用测试结果",
                             "先运行完整测试集，再运行每个慢速测试集", "间歇性失败原因不明", "确认该测试能够结束",
                             "同样按 Lower 处理", "`INSTRUMENTATION_SCOPE`", "包括尚未批准的草稿"),
         "docs/zh/propose.md": ("范围审视", "agent 绝不自行指定"),
@@ -4886,13 +5014,8 @@ def test_policy_and_convergent_review_gate():
             problems.append(f"{relative}: {start} lacks scoped obligation {token!r}")
     for relative in SHARED_PLANNING_BLOCKS["verification-environment-preflight"]:
         text = contract_text(relative)
-        for token in missing_contract_tokens(text, (
-                "`standard` adds no light-profile constraints",
-                "Independently adopted stock test-policy requirements",
-                "apply under every profile")):
-            problems.append(f"{relative}: common preflight lacks {token!r}")
         # Missing shared boundaries are reported by shared_planning_blocks.
-        end = text.find("<!-- END SHARED verification-environment-preflight -->")
+        end = text.find(PREFLIGHT_END)
         light = text.find("## Shared light-profile defaults" if relative.endswith("testing-profiles.md")
                           else "For a light profile, include these rules")
         if end >= 0 and light >= 0 and end > light:

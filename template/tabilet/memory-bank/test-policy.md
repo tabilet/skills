@@ -1,12 +1,10 @@
 # Test policy
 
-Every test and check in this project follows this file. It governs how tests
-are written, run and recorded. It grants no authority, and it never removes an
-acceptance requirement, a review or a grant's limits. Commands and budgets live
-in [tech-stack.md](tech-stack.md). The numbers here are defaults, and
-`tech-stack.md` may set others.
+This policy governs all tests and checks. It grants no authority and never
+removes an acceptance requirement, a review or a grant's limits. Commands and
+budgets live in [tech-stack.md](tech-stack.md). The numbers here are defaults.
 
-**One rule: a test runs again only when something it reads has changed.**
+**Reuse cached test results only for qualified units with unchanged inputs.**
 
 Where pending project text or a brief prescribes a method this file forbids,
 this file wins on method and the acceptance outcome stays. Frozen records stay
@@ -23,16 +21,24 @@ as written.
 - **The fast suite has a budget**, 2 minutes by default. When the whole suite
   fits the budget, it is the fast suite. Otherwise speed up or split a test that
   does not fit, or leave it to the full suite.
-- **Let the toolchain find what changed.** With a test-result cache, run the same
-  command each time and count a cached pass as a pass; a changed flag can miss
-  the cache. Without one, run the units that changed since the last pass and
-  everything that depends on them, or the whole suite when you cannot tell. Keep
-  no list or ledger by hand.
-- **A cache cannot see every input**, such as programs a test starts or files
-  outside the project. List those tests, and run them every time their check runs.
+- **Use native discovery** for each build, option set and tier. Cover each
+  selected unit once. Build-only units keep build and static checks but earn
+  no test credit. Keep no manual inventory or result ledger.
+- **With a result cache**, run new, unqualified or uncertain units fresh
+  whenever their check runs. Reassess affected units when inputs or coverage
+  change. Keep equivalent commands stable. Fresh tests may reuse permitted
+  builds. Preserve required cold builds.
+- **Audit inputs.** Keep tests with hidden inputs fresh even on a hit. Check direct
+  and transitive inputs, including external files, processes, environment,
+  identity, permissions and time. New reuse needs owner approval and an
+  authorized isolated comparison showing an unchanged hit, immediate rerun
+  after a benign tracked change the test observes, an unaffected cached control
+  and a net wall-time saving worth the cost. Otherwise stay fresh.
+- Without a result cache, run the units that changed since the last pass and
+  everything that depends on them, or the whole suite when you cannot tell.
 - **Place a check by what it finds.** When a slow suite keeps finding product
   defects, move the part that finds them into the fast suite.
-- **One exception:** the milestone that completes a stage runs its whole milestone
+- **Stage close:** the milestone that completes a stage runs its whole milestone
   check once from scratch, without cached results or `INSTRUMENTATION_SCOPE`
   exclusions. It also repeats that way every suite that used those exclusions
   earlier in the stage, covering all the units and build options of those runs,
@@ -40,7 +46,7 @@ as written.
 
 When the milestone check fails, follow
 [Milestone check](milestone.md#milestone-check): let the rest finish, fix,
-review only the fix, and rerun only what the fix affects. That section also says
+review only the fix, and run suites without a valid pass. That section also says
 when a pass is still valid and when to stop and ask the owner.
 
 ## Slow suites
@@ -59,8 +65,8 @@ build variants or platforms. A project with none skips this section.
   that only another option selects when that option belongs to a suite due in this
   milestone or to the stage exception above. Read this from the dependency graph
   of that same build, not from whether the unit itself starts concurrent work.
-- Run a suite's units together. Lower the parallelism only when measured memory
-  or timing requires it.
+- Group compatible units within approved failure stops. Reduce parallelism
+  only for measured memory or timing needs or approved constraints.
 - Time limits only catch hangs. Allow at least 3 times the last measured time,
   taken without cached results. When a suite's time doubles, record a finding,
   not a failure.
@@ -116,8 +122,10 @@ is a measurement, not a limit.
 
 ## Reviewing against this policy
 
-Review tests together with the code they prove; a run needs no review or
-approval of its own. Report as findings: a behavior proved twice, a deadline
+Review tests with their code. Runs need no separate review or approval. For affected
+changes flag duplicated test methods, unapproved serial or freshness rules,
+unqualified reuse, launcher drift and unreported doubling of suite time.
+Respect approved exceptions. Also report a behavior proved twice, a deadline
 that slow hardware could miss, a test removed, skipped or loosened without a
 cited specification line, a result reused after its inputs changed, a cached
 result for a test whose inputs the cache cannot see, an unapproved tool, and a

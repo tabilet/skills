@@ -746,8 +746,9 @@ stores and loopback fixtures, with no credentials or external network) or class 
 (a real effect: a live service, real data, credentials, a physical browser or a
 privileged operation). Class O is the default. A class O check checks itself and
 ends PASS or FAIL, never UNKNOWN; a class R check runs only with separately named
-human authority. A test runs again only when something it reads has changed: rows
-run a fast suite, and slow suites wait for the milestone check.
+human authority. Reuse test results only for qualified units with unchanged inputs.
+When a check runs, new or uncertain units run fresh. Permitted build artifacts
+can still be reused. Rows run a fast suite. Slow suites wait for the milestone check.
 The policy grants no authority and never removes an authorization grant's limits. Commands and budgets stay in `tech-stack.md`;
 project-specific choices go in the policy's *Project specifics* section.
 

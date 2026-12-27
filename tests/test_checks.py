@@ -17,6 +17,32 @@ SPEC.loader.exec_module(repository_checks)
 
 
 class CheckHelperTests(unittest.TestCase):
+    def test_prompt_budgets_count_bytes_including_shared_boundary_newlines(self):
+        checks = repository_checks
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(checks, "ROOT", pathlib.Path(tmp)):
+            for relative, limit in checks.PROMPT_MAX_BYTES.items():
+                path = checks.ROOT / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"x" * limit)
+            self.assertEqual([], checks.prompt_byte_budgets())
+            for relative in checks.PROMPT_MAX_BYTES:
+                with self.subTest(relative=relative):
+                    path = checks.ROOT / relative
+                    data = path.read_bytes()
+                    path.write_bytes(data[:-1] + "é".encode())
+                    self.assertIn(relative, checks.prompt_byte_budgets()[0])
+                    path.write_bytes(data)
+
+            blocks = {"scope-control-planning": checks.SCOPE_PLANNING_REFERENCES}
+            with mock.patch.object(checks, "SHARED_PLANNING_BLOCKS", blocks):
+                for size, failures in ((4015, 0), (4016, 3)):
+                    # Grow all copies together so parity alone cannot catch the change.
+                    for relative in checks.SCOPE_PLANNING_REFERENCES:
+                        (checks.ROOT / relative).write_bytes(
+                            b"<!-- BEGIN SHARED scope-control-planning -->\n" + b"x" * (size - 2)
+                            + b"\n<!-- END SHARED scope-control-planning -->")
+                    self.assertEqual(failures, len(checks.shared_planning_blocks()))
+
     def test_isolation_preset_examples(self):
         for path in repository_checks.ISOLATION_PLANNERS:
             source = repository_checks.contract_text(path)
@@ -198,7 +224,7 @@ class CheckHelperTests(unittest.TestCase):
                     path = fixture / relative
                     original = path.read_bytes()
                     with self.subTest(oversize=relative):
-                        path.write_bytes(original + b"x" * repository_checks.AGENTS_MAX_BYTES)
+                        path.write_bytes(original.ljust(repository_checks.AGENTS_MAX_BYTES, b"x"))
                         self.assertTrue(any(relative in p and "exceeds" in p
                                             for p in repository_checks.agents_size_contract()))
                     path.write_bytes(original)

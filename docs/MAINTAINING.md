@@ -492,11 +492,20 @@ spelling so an inbound link survives translation.
   differing request value is surfaced as a conflict and a missing file pauses
   verification. The Python API paths consume no `TEST_POLICY` field; their shared
   prompt names the declared or default file. Existing projects adopt it, and the convergent
-  review gate, explicitly through `memory-bank-upgrade`. Its one rule is that a test
-  runs again only when something it reads has changed: rows run a fast suite, and
-  the full suite and everything slow, race included, run once after the whole review
-  passes. The toolchain decides what is affected, through its result cache or its
-  dependency information; never add a hash ledger or a hand-kept list beside it.
+  review gate, explicitly through `memory-bank-upgrade`.
+  Reuse test results only for qualified units with unchanged inputs.
+  Rows run a fast suite. The full suite and everything slow, race included, run
+  once after the whole review passes. Keep build reuse, native result reuse and
+  retaining a valid suite pass after repairs distinct. Derive membership by
+  build and tier from native discovery. Never add a hash ledger or manual inventory.
+  Without a result cache select changed units and dependents or run the whole
+  suite when uncertain. With one, default to fresh execution. New reuse needs
+  owner approval, visible inputs, demonstrated invalidation with an unchanged
+  control and worthwhile savings. Keep stage completion fresh and preserve cold
+  build requirements. Check the actual launcher chain and keep approved exceptions.
+  Upgrade reconciles active instructions with launchers without editing scripts.
+  Keep Init's `assets/test-policy.md.in` byte-identical to the template policy.
+  Its relative links resolve in the generated project's memory bank.
   A pass counts only while everything the suite reads is unchanged, and acceptance
   that needs a slow suite stays `pending` through the review, never waived.
   Write every rule for any language and project size, including a small project with
@@ -506,6 +515,10 @@ spelling so an inbound link survives translation.
   size, those cases and the tool-name ban, and pins the reviewed text of the policy,
   the status-file check record and the `golight` profile by fingerprint
   (`PINNED_RULE_SECTIONS`): review a change, then record the new one. The
+  prompt byte limits in `check.py` cover both discovery files, Init's write
+  contract, both plan updates, Next's interactive controls, the protocol, the
+  milestone template and the raw interior of each scope-control planning block.
+  Preserve obligations when shortening a prompt to fit. The
   convergent review gate applies tool-limit, verification-discrepancy, and
   test-program rules and causal diagnosis before repair.
 - `tabilet/memory-bank/suggested.txt` is project-specific, disposable launch input
