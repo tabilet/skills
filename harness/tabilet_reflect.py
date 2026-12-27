@@ -7,6 +7,7 @@ import contextlib
 import datetime
 import http.client
 import json
+import math
 import os
 import pathlib
 import re
@@ -211,8 +212,8 @@ def model_budget_sec(wall_sec: float, percent: float) -> float:
     return min(float(MODEL_TIMEOUT_CAP_SEC), max(0.0, wall_sec) * percent / 100.0)
 
 
-def run_wall_time(conn: sqlite3.Connection, milestone: str | None) -> tuple[int, float]:
-    """Count each matching run once and only the time covered by at least one run."""
+def run_wall_time(conn: sqlite3.Connection, milestone: str | None) -> tuple[int, int, float]:
+    """Return matching runs, runs with usable bounds, and seconds covered by their union."""
     cutoff = audit.utc_now()
     rows = conn.execute(f"""
         SELECT started_at, COALESCE(completed_at, :cutoff)
@@ -220,7 +221,7 @@ def run_wall_time(conn: sqlite3.Connection, milestone: str | None) -> tuple[int,
             SELECT run_id FROM events WHERE :m IS NULL OR milestone_id = :m
         ) ORDER BY {audit.time_key("started_at")}
     """, {"m": milestone, "cutoff": cutoff})
-    count = 0
+    count = timed = 0
     covered = datetime.timedelta()
     latest = None
     for start, end in rows:
@@ -230,12 +231,16 @@ def run_wall_time(conn: sqlite3.Connection, milestone: str | None) -> tuple[int,
             end = datetime.datetime.fromisoformat(audit.time_bound(end))
         except audit.AuditValidationError:
             continue
+        if end < start:
+            continue
+        # Zero-length and fully overlapped runs still have usable timestamps.
+        timed += 1
         if latest is not None:
             start = max(start, latest)
         if end > start:
             covered += end - start
             latest = end
-    return count, covered.total_seconds()
+    return count, timed, covered.total_seconds()
 
 
 def verification_timing(conn: sqlite3.Connection, milestone: str | None) -> dict[str, Any]:
@@ -255,19 +260,26 @@ def verification_timing(conn: sqlite3.Connection, milestone: str | None) -> dict
         if not isinstance(details, dict):
             continue
         values = [details[k] for k in ("duration_sec", "duration_seconds") if k in details]
-        if not values or any(type(v) not in (int, float) or not 0 <= v <= sys.float_info.max - total
+        if not values or any(type(v) not in (int, float) or not 0 <= v <= sys.float_info.max
                              or v != values[0] for v in values):
             continue
         timed += 1
         total += values[0]
-    return {"events": count, "timed_events": timed, "reported_duration_sum_sec": total if timed else None}
+    # Overflow invalidates the aggregate, not the individual observations.
+    seconds = round(total, 6) if timed and math.isfinite(total) else None
+    return {"events": count, "timed_events": timed, "reported_duration_sum_sec": seconds}
 
 
 def timing_summary(telemetry: dict[str, Any]) -> str:
     verification = telemetry["verification_timing"]
-    wall = f"{telemetry['milestone_wall_sec']}s" if telemetry["total_runs_analyzed"] else "unknown"
+    timed, runs = telemetry["timed_runs"], telemetry["total_runs_analyzed"]
+    wall = f"{telemetry['milestone_wall_sec']}s" if timed else "unknown"
+    if timed < runs:
+        wall += f" ({timed} of {runs} runs timed)"
     seconds = verification["reported_duration_sum_sec"]
     duration = f"{seconds}s" if seconds is not None else "unknown"
+    if seconds is None and verification["timed_events"]:
+        duration += " (overflow)"
     return (f"Run wall time is {wall}. Verification durations total {duration} across "
             f"{verification['timed_events']} of {verification['events']} observations. "
             "They can overlap and add no time to the budget. Review time, per-package costs "
@@ -399,7 +411,7 @@ def extract_telemetry(project_path: str | pathlib.Path = ".", milestone_id: str 
                     for m in reversed(msgs)
                 ]
 
-        total_runs, milestone_wall_sec = run_wall_time(conn, milestone_id)
+        total_runs, timed_runs, milestone_wall_sec = run_wall_time(conn, milestone_id)
         verification = verification_timing(conn, milestone_id)
 
     capture_mode = "relevant" if turn_stats else "metadata-only"
@@ -420,6 +432,7 @@ def extract_telemetry(project_path: str | pathlib.Path = ".", milestone_id: str 
         "milestone": milestone_id or "ALL",
         "capture_mode": capture_mode,
         "total_runs_analyzed": total_runs,
+        "timed_runs": timed_runs,
         "milestone_wall_sec": milestone_wall_sec,
         "verification_timing": verification,
         "downstream": {

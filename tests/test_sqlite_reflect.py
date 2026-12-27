@@ -261,6 +261,7 @@ class ReflectTests(unittest.TestCase):
         self.timing_run('00:02:00', '00:03:00', {}, milestone='M02')
         telemetry = reflect.extract_telemetry(self.repo, 'M01')
         self.assertEqual(telemetry['total_runs_analyzed'], 4)
+        self.assertEqual(telemetry['timed_runs'], 4)
         self.assertEqual(telemetry['milestone_wall_sec'], 140.25)
         self.assertEqual(reflect.extract_telemetry(self.repo)['milestone_wall_sec'], 200.25)
         with mock.patch.object(reflect, 'invoke_improver_llm', side_effect=AssertionError('model called')):
@@ -273,7 +274,47 @@ class ReflectTests(unittest.TestCase):
         self.timing_run('00:00:08', None, {})
         self.timing_run('00:00:06', '00:00:04', {})
         with mock.patch.object(audit, 'utc_now', return_value='2026-01-01T00:00:10Z'):
-            self.assertEqual(reflect.extract_telemetry(self.repo)['milestone_wall_sec'], 9.5)
+            telemetry = reflect.extract_telemetry(self.repo)
+        self.assertEqual(telemetry['milestone_wall_sec'], 9.5)
+        self.assertEqual(telemetry['timed_runs'], 2)
+        self.assertIn('2 of 3 runs timed', reflect.timing_summary(telemetry))
+
+    def test_unusable_run_times_are_unknown_but_a_valid_instant_is_zero(self):
+        self.command('audit', 'enable', self.repo)
+        self.timing_run('00:00:00', None, {})
+        # Simulate an external writer bypassing the recorder's UTC Z validation.
+        db = audit.open_database(self.repo / 'tabilet/audit.sqlite3', project_roots=[self.repo])
+        try:
+            with db:
+                db.execute("UPDATE runs SET result='completed', completed_at='2026-01-01T01:00:00+00:00'")
+        finally:
+            db.close()
+        self.timing_run('00:00:10', '00:00:09', {})
+        unknown = reflect.extract_telemetry(self.repo)
+        self.assertEqual(unknown['total_runs_analyzed'], 2)
+        self.assertEqual(unknown['milestone_wall_sec'], 0)
+        self.assertEqual(unknown['timed_runs'], 0)
+        for report in (reflect.build_reflection_prompt(unknown, self.repo),
+                       reflect.generate_heuristic_proposal(unknown)):
+            self.assertIn('wall time is unknown', report)
+        self.timing_run('00:00:05', '00:00:05', {})
+        zero = reflect.extract_telemetry(self.repo)
+        self.assertEqual(zero['timed_runs'], 1)
+        self.assertIn('wall time is 0.0s', reflect.timing_summary(zero))
+
+    def test_verification_rounding_and_overflow_preserve_observation_counts(self):
+        self.command('audit', 'enable', self.repo)
+        self.timing_run('00:00:00', '00:00:01', {'duration_sec': 0.1}, {'duration_seconds': 0.2})
+        self.timing_run('00:00:02', '00:00:03', {'duration_sec': 1e308}, {'duration_sec': 1e308},
+                        {'duration_sec': 1}, milestone='M02')
+        small = reflect.extract_telemetry(self.repo, 'M01')
+        self.assertEqual(small['verification_timing']['reported_duration_sum_sec'], 0.3)
+        self.assertIn('0.3s across 2 of 2', reflect.timing_summary(small))
+        large = reflect.extract_telemetry(self.repo, 'M02')
+        self.assertEqual(large['verification_timing'],
+                         {'events': 3, 'timed_events': 3, 'reported_duration_sum_sec': None})
+        self.assertIn('unknown (overflow)', reflect.timing_summary(large))
+        self.assertEqual(large['milestone_wall_sec'], 1)
 
     def test_observed_verification_time_is_scoped_and_separate_from_wall_time(self):
         self.command('audit', 'enable', self.repo)

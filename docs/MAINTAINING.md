@@ -234,7 +234,13 @@ spelling so an inbound link survives translation.
   Reflection feeds later milestones to the model only after a significant finding
   (a multi-run task, or a failed, blocked or over-two-minute run), only the downstream
   milestones listed in `suggested.txt` that are still open in their live status files,
-  and within 10% of the milestone's recorded wall time; other planning triggers
+  and within 10% of the milestone's recorded wall time. Count overlapping run
+  intervals once, exclude gaps and use one cutoff for open runs. `timed_runs`
+  includes zero-length intervals and excludes unreadable or reversed bounds.
+  With no usable intervals, report unknown wall time and allow zero model time.
+  Keep `verification_timing` separate from the budget. Count each valid duration
+  once and round the sum to microseconds. Return a null sum when no duration
+  is usable or the sum overflows. Preserve observation counts. Other planning triggers
   (Reconcile, Propose, `CORRECTIVE_PLANNING`) are unchanged.
 - Interactive Goal/Next `--email ADDRESS` opts into approval alerts for that
   run only. A coordinator or standalone Next executor uses the shared optional

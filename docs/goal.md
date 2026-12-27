@@ -631,9 +631,15 @@ intervals once, excludes gaps and measures open runs up to the time of the query
 A run that spans several milestones contributes its full interval to each matching
 milestone. Use the unfiltered report for a combined total.
 
-In `reflect --dry-run`, `verification_timing` separately reports how many
-verification observations have a duration and the sum of those durations.
-With no recorded durations, the sum is `null`. Checks can run concurrently.
+In `reflect --dry-run`, `timed_runs` counts runs with usable timestamps, including
+runs that start and finish at the same instant. Reflection skips unreadable or
+reversed intervals. With no usable intervals it reports unknown wall time and
+sets the model budget to zero.
+
+The separate `verification_timing` summary reports how many
+verification observations have a duration and their sum rounded to microseconds.
+The sum is `null` when no durations are available or the total overflows.
+The observation counts remain available. Checks can run concurrently.
 Their durations never increase the model budget. Review time, per-package costs
 and cache hits need separate evidence.
 
