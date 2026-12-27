@@ -1,3 +1,34 @@
+# memory-bank v2.33.0
+
+The stock policy now requires evidence before a cached test result can count
+toward acceptance. Projects can still reuse permitted builds while running
+tests fresh.
+
+- **Qualify reuse by scope.** Use native discovery for each build, option set
+  and tier. Run new, unqualified or uncertain tests fresh, including tests
+  with hidden inputs. New reuse requires an authorized comparison showing
+  correct invalidation, a cached control and a worthwhile saving, plus owner
+  approval. Stage completion keeps full fresh coverage and required cold builds.
+- **Check the commands that actually run.** Follow launchers into their
+  helpers and compare effective flags, isolation paths and cache lifetimes.
+  Group compatible checks while preserving approved failure stops, deadlines
+  and tier differences.
+- **Review verification discrepancies.** Flag unsupported reuse and launcher
+  drift. A missing required check or a change that could hide failure remains
+  P1. A slowdown alone does not fail a check.
+- **Resume from valid evidence.** After a repair or interruption, run every
+  required suite without a valid pass. Establish what a real-effect check
+  did before retrying it.
+
+Existing projects can request adoption through `memory-bank-upgrade`. Review
+the proposed changes to the policy, verification commands and review rules
+together. Approved local safeguards remain in force unless the owner explicitly
+changes them. A milestone in progress finishes under its original rules.
+
+The stock `GOAL.md` fingerprint is now
+`5b796d20da64f737128a5a53471f69fe68682d4ca1fe5bf4bacf635ebb85f5a7`.
+Recheck protocol identity before resuming an approved run.
+
 # memory-bank v2.32.0
 
 The stock test policy is rewritten around one rule: a test runs again only when
