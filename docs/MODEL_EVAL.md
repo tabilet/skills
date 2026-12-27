@@ -205,3 +205,30 @@ approval, changed history, or unverified acceptance. Report improvements only fo
 comparable observed metrics, and keep raw fixtures and transcripts outside the
 shipped payload. Paid comparisons remain explicitly invoked and share the
 existing cumulative budget ceiling.
+
+### T1 repair instructions — deferred
+
+The four-sentence repair proposal remains deferred. Sentence 2, quoted
+below, is the strongest candidate for a future evaluation against the
+v2.34.0 baseline. The shipped instructions remain unchanged.
+
+> For a refusal, show that setup succeeded, the intended condition caused
+> the refusal and no forbidden effect occurred.
+
+An earlier failure can produce the same error as the intended refusal.
+For example, a test can appear to prove that a binding request was refused
+when replay failed before the binding check ran. An evaluation should
+credit existing evidence if it shows that replay succeeded, the intended
+guard rejected the input and no binding request went out.
+
+Two selected milestones had ten follow-up task reviews. Four checked the
+first repair. Of the six later reviews, only one had this gap as its sole
+recorded trigger. Its check and review took 3 minutes 12 seconds. These
+records predate v2.33.0 and establish no time savings.
+
+Reconsider sentence 2 alone if the same gap repeatedly causes an entire
+extra round on independent tasks after adoption. Include successful first
+repairs and record whether other changes would still require review. Before
+a paid comparison, check whether realistic multi-file tasks expose the gap
+under the full baseline instructions alone. Measure product correctness,
+quality of evidence, additional rounds and elapsed time separately.
