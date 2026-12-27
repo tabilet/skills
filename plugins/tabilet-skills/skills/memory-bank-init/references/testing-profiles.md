@@ -148,7 +148,8 @@ no tool only for this.
 - `golight`: Go-native `net/http/httptest.Server` / `NewTLSServer`, in-memory
   interfaces, `t.TempDir()` and standard contexts/`os/exec.CommandContext` when
   an offline CLI child is necessary. For rows run `go build ./...`,
-  `go vet ./...`, then `go test -timeout=<limit>` over the fast packages.
+  `go vet ./...`, then `go test -timeout=<limit>` per compatible group of
+  fast packages.
   For the full suite select all ordinary packages under `./...`. Use `go list`
   with the actual build options for each tier. Partition each selection,
   including race, by compatible flags, deadlines and freshness. Check that the
@@ -173,8 +174,9 @@ no tool only for this.
   `-tags=<tags>`: the project's own, plus those of the slow suites due and
   authorized in this milestone. The milestone that completes a stage must also add
   the tags of the race runs it repeats. When the milestone has a race watch list,
-  add `-v` from the first run: the plain summary hides skips, and adding it later
-  misses the cache. A test that skips the race build uses a build-tagged constant
+  add `-v` from the first run. The plain summary hides skips. Adding `-v` later
+  cannot recover earlier skip evidence and can prevent reuse of a cached pass.
+  A test that skips the race build uses a build-tagged constant
   and `t.Skip` with its reason. Prefer CGO off where the project permits; race tests
   may need CGO and the existing supported C toolchain. Do not disable
   required race coverage to keep CGO off.

@@ -414,9 +414,25 @@ use expand–contract. Add the new form, migrate callers in green rows, then
 remove the unused form. A broad mechanical rename that is safely atomic
 may stay one row. Breadth alone needs no transition.
 
-Record exclusions and reasons in the Out of scope register. Give them no ID
-or promotion. Only a new approved direction can restore them.
+Record work the user rules out of the project and why in the milestone file's
+Out of scope register. Give it no ID or promotion. Do not re-propose it as
+a candidate. Only a new approved direction can restore it.
 
-Keep the active dependency graph closed and update affected pending downstream scope and acceptance; never prune downstream impacts to force parallel safety. When proposing new milestones, identify write sets and contract boundaries; parallel-safe defaults to no. Candidate Directions remain unnumbered and absent from launch input. When `tabilet/stages.md` exists, keep it aligned with current milestone stage references; stage ideas do not enter launch input. Put intended behavior and durable rationale in milestone/status records; current product, architecture, and stack documents describe only evidenced present facts. Add an evolution pair only when the project's existing material direction-change trigger is met. Refresh `tabilet/memory-bank/suggested.txt` for approved goal use with an available compatible governing protocol and the whole active horizon, following the selection and identity rules above. A package-local `tabilet/GOAL.md` is optional. Preserve unresolved existing launch input; propose removal of a stale copy only as an explicit file action. Never create or modify `tabilet/GOAL.md` as a planning side effect.
+Keep the active dependency graph closed. Update affected pending downstream
+scope and acceptance. Never prune downstream impacts to force parallel safety.
+For new milestones name write sets and contract boundaries.
+Parallel-safe defaults to no. Keep Candidate Directions unnumbered and out of
+launch input. Align any `tabilet/stages.md` with milestone stage references.
+Keep stage ideas out of launch input.
+
+Put intended behavior and durable rationale in milestone/status records.
+Current product, architecture and stack documents describe only evidenced
+present facts. Add an evolution pair only on the project's existing material
+direction-change trigger. Refresh `tabilet/memory-bank/suggested.txt` for
+approved goal use with an available compatible governing protocol and the
+whole active horizon, following the selection and identity rules above.
+A package-local `tabilet/GOAL.md` is optional. Preserve unresolved existing
+launch input. Propose removal of a stale copy only as an explicit file action.
+Never create or modify `tabilet/GOAL.md` as a planning side effect.
 
 Immediately before writing, re-read affected files, relevant worktree changes, status IDs, and retired identities. Compare an interrupted diff with the exact approved proposal. Continue approved compatible edits while preserving unrelated changes. A material change, collision, or uncovered file action requires a revised proposal and approval. Run available structural checks after writing; report verification gaps plainly. Planning writes do not implement work, prove acceptance, commit, retire milestones, launch execution, or mutate external systems.

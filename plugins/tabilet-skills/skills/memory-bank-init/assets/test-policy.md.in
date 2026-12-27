@@ -2,7 +2,8 @@
 
 This policy governs all tests and checks. It grants no authority and never
 removes an acceptance requirement, a review or a grant's limits. Commands and
-budgets live in [tech-stack.md](tech-stack.md). The numbers here are defaults.
+budgets live in [tech-stack.md](tech-stack.md). The numbers here are defaults
+that `tech-stack.md` may override.
 
 **Reuse cached test results only for qualified units with unchanged inputs.**
 
@@ -19,15 +20,17 @@ as written.
 | **Milestone check** | Once, after the whole review passes, on the reviewed state | The full suite, then each slow suite. Skip what still has a valid pass. |
 
 - **The fast suite has a budget**, 2 minutes by default. When the whole suite
-  fits the budget, it is the fast suite. Otherwise speed up or split a test that
-  does not fit, or leave it to the full suite.
+  fits the budget, it is the fast suite. Speed up or split tests that exceed it,
+  or leave them to the full suite.
 - **Use native discovery** for each build, option set and tier. Cover each
   selected unit once. Build-only units keep build and static checks but earn
-  no test credit. Keep no manual inventory or result ledger.
+  no test credit. Record approved reuse scope in `tech-stack.md`. Never replace
+  discovery with a manual list or keep a result ledger.
+- Fresh tests may reuse permitted builds. Preserve required cold builds at
+  every tier, including stage close.
 - **With a result cache**, run new, unqualified or uncertain units fresh
   whenever their check runs. Reassess affected units when inputs or coverage
-  change. Keep equivalent commands stable. Fresh tests may reuse permitted
-  builds. Preserve required cold builds.
+  change. Keep equivalent commands stable.
 - **Audit inputs.** Keep tests with hidden inputs fresh even on a hit. Check direct
   and transitive inputs, including external files, processes, environment,
   identity, permissions and time. New reuse needs owner approval and an
@@ -36,24 +39,23 @@ as written.
   and a net wall-time saving worth the cost. Otherwise stay fresh.
 - Without a result cache, run the units that changed since the last pass and
   everything that depends on them, or the whole suite when you cannot tell.
-- **Place a check by what it finds.** When a slow suite keeps finding product
-  defects, move the part that finds them into the fast suite.
+- When a slow suite keeps finding product defects, move the part that finds
+  them into the fast suite.
 - **Stage close:** the milestone that completes a stage runs its whole milestone
   check once from scratch, without cached results or `INSTRUMENTATION_SCOPE`
   exclusions. It also repeats that way every suite that used those exclusions
   earlier in the stage, covering all the units and build options of those runs,
   whatever milestones the list assigns it to.
 
-When the milestone check fails, follow
-[Milestone check](milestone.md#milestone-check): let the rest finish, fix,
-review only the fix, and run suites without a valid pass. That section also says
-when a pass is still valid and when to stop and ask the owner.
+On milestone check failure, let the rest finish, fix, review only the fix,
+and run suites without a valid pass. Follow [Milestone check](milestone.md#milestone-check)
+for pass validity and when to stop and ask the owner.
 
 ## Slow suites
 
-`tech-stack.md` lists each slow suite and what only it proves. Common ones are
-race or sanitizer builds, integration, browser and end-to-end tests, and extra
-build variants or platforms. A project with none skips this section.
+`tech-stack.md` lists each slow suite and what only it proves. Examples include
+race, sanitizer, integration, browser, end-to-end and platform builds.
+A project with none skips this section.
 
 - Run them only in the milestone check, and one the list assigns to named
   milestones runs only there, apart from the stage exception above. The one early
@@ -105,7 +107,7 @@ build variants or platforms. A project with none skips this section.
   authority and follows the
   [verification-attempt gate](milestone.md#verification-attempt-gate). Only a
   class R run may end UNKNOWN, while a real effect may remain.
-- What matters is whether a run can have a real effect, not which tool it uses.
+- Classify by possible effects regardless of tool.
 - Required sandboxes, pinned artifacts and product limits stay on. Use the real
   built artifact where a specification asks for qualification. Remove only what
   the run owns, and never download a missing tool or input.

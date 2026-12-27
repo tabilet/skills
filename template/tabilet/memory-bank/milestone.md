@@ -473,24 +473,26 @@ Use the existing Lower dispositions and project overrides, not a new severity.
 
 **Verification discrepancies.** In task and milestone reviews, apply
 [policy review](test-policy.md#reviewing-against-this-policy) to affected
-changes, including launcher drift and unsupported reuse. Respect approved
-exceptions. Flag duplicated methods, unapproved serial or freshness rules and
-unreported doubling of suite time. A slowdown alone does not fail the check.
+changes. Flag launcher drift and unsupported reuse, duplicated methods,
+unapproved serial or freshness rules and unreported doubling of suite time.
+Respect approved exceptions. A slowdown alone does not fail the check.
 
-A discrepancy is Lower only with proof of equivalent coverage and a pass
-within limits. Record the actual command, result and proof. Resume prescribed
-settings next run. The discrepancy alone requires no failure or rerun.
-Missing checks or changes that could hide failure are P1. A timeout is still
-FAIL. Never waive coverage, acceptance or authority limits.
+Rate a record or setting difference Lower only if it could not affect the
+result. Prove required tests passed within limits with equivalent coverage.
+Record the actual command, result and proof. The difference alone needs no
+rerun or failure. Resume prescribed settings next run. Missing checks or
+changes that could hide failure are P1. A timeout is still FAIL. Never waive
+a required check, weaken acceptance or excuse an authorization breach.
 
 **Test programs.** Keep tests readable. Simplify complex tests and prove
-them against broken behavior by red/green or a deliberate negative control.
-Shared test helpers with meaningful logic need small focused tests. Judge
-helper defects by impact on task evidence and supported behavior. Keep needed
-third-party adapters thin with contract coverage. Add no wrapper just to test
-one and impose no one-test ceiling. If a prior fix caused a finding,
-consider removing that fix before adding another. Weakened tests and removed
-assertions receive ordinary severity and review, including acceptance impact.
+they fail on defects by red/green or a negative control. Shared test
+helpers with meaningful logic need small focused tests. Judge helper defects
+by impact on this task's evidence and supported behavior, not merely by
+their existence elsewhere. Keep third-party adapters thin with contract
+coverage. Add no wrapper just to test one and impose no one-test ceiling.
+If a fix caused a finding, consider removing that fix before adding another.
+Weakened tests and removed assertions receive ordinary severity and review,
+including acceptance impact. Being test code never lowers severity by itself.
 
 **Safe capacity refusals.** A case at extreme size or capacity is Lower, not P1 or
 P2, when all of these hold: no acceptance line, public contract or previously

@@ -17,6 +17,14 @@ SPEC.loader.exec_module(repository_checks)
 
 
 class CheckHelperTests(unittest.TestCase):
+    def test_verification_instructions_have_prompt_budgets(self):
+        limits = repository_checks.PROMPT_MAX_BYTES
+        self.assertIn("skills/memory-bank-upgrade/SKILL.md", limits)
+        self.assertIn("template/tabilet/memory-bank/tech-stack.md", limits)
+        for skill in ("init", "propose", "reconcile"):
+            self.assertEqual(limits[repository_checks.TEST_PROFILES],
+                             limits[f"skills/memory-bank-{skill}/references/testing-profiles.md"])
+
     def test_prompt_budgets_count_bytes_including_shared_boundary_newlines(self):
         checks = repository_checks
         with tempfile.TemporaryDirectory() as tmp, mock.patch.object(checks, "ROOT", pathlib.Path(tmp)):

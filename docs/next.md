@@ -143,12 +143,12 @@ Interactive Next also resolves `REVIEW_MAX_GATE_ITERATIONS` (positive integer,
 default 3): the number of failed milestone checks allowed in one milestone,
 independent of review rounds. A row needs only its row check. When the last row
 closes, Next reviews the milestone and then runs the milestone check once. If that
-check fails, Next fixes the cause, reviews only the fix and reruns only what the fix
-affects. It stops for you at the limit, and before
-weakening a test or changing a product limit; see
+check fails, Next fixes the cause, reviews only the fix and runs every required
+suite without a valid pass. After an interruption, this includes unfinished
+suites. Before retrying a real-effect check that may have started, Next first
+establishes what it did. Next stops for you at the limit and before weakening
+a test or changing a product limit. See
 [the goal guide](goal.md#test-policy-and-real-effect-checks) for the full list.
-
-See [the goal guide](goal.md#test-policy-and-real-effect-checks).
 
 ## Corrective prerequisites and approval email
 

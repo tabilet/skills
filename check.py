@@ -1539,6 +1539,12 @@ PROMPT_MAX_BYTES = {
     "skills/memory-bank-next/references/interactive-controls.md": 21218,
     "GOAL.md": 111491,
     "template/tabilet/memory-bank/milestone.md": 82598,
+    # Additional limits after reconciling the verification rules in 3c7a856.
+    "skills/memory-bank-upgrade/SKILL.md": 31906,
+    "skills/memory-bank-init/references/testing-profiles.md": 14726,
+    "skills/memory-bank-propose/references/testing-profiles.md": 14726,
+    "skills/memory-bank-reconcile/references/testing-profiles.md": 14726,
+    "template/tabilet/memory-bank/tech-stack.md": 7910,
 }
 SCOPE_PLANNING_MAX_BYTES = 4015
 
@@ -1813,9 +1819,9 @@ def milestone_check_text_problems(relative, text):
 # Rules a small edit can reverse. Phrase checks missed such edits in several reviews, so each
 # section is also pinned whole: after reviewing a change, record the fingerprint the failure prints.
 PINNED_RULE_SECTIONS = {
-    ("template/tabilet/memory-bank/test-policy.md", "# ", "## Project specifics"): "e8ce84eaf87956b9",
+    ("template/tabilet/memory-bank/test-policy.md", "# ", "## Project specifics"): "d0e32b7fdbfebe41",
     ("template/tabilet/memory-bank/status-M01.md", "Write one line per row check", "Resumes, compaction"): "1c31d26e4a14be3d",
-    ("skills/memory-bank-init/references/testing-profiles.md", "- `golight`:", "- `rustlight`:"): "a8de374b0a631716",
+    ("skills/memory-bank-init/references/testing-profiles.md", "- `golight`:", "- `rustlight`:"): "34e1af82e195932c",
 }
 
 
@@ -1890,7 +1896,7 @@ def milestone_check_contract():
             "inside the same fenced block; the last line counts", "Edit this run's own lines as usual",
             "No attempt history, manifest or ledger"),
         "template/tabilet/memory-bank/tech-stack.md": (
-            "**Fast suite (row check)**:", "**Full suite**:", "**Slow list**:", "**Result cache**:",
+            "**Fast suite (row check)**:", "**Full suite**:", "**Slow list**:", "**Build cache**:", "**Result cache**:",
             "**Always-run tests**:", "**Time limits**:", "the whole suite when it fits the budget",
             "the milestones that run it, default every milestone",
             "raise it when it falls below that, within any approved cap"),
@@ -4004,7 +4010,7 @@ def propose_contract():
         problems.append("AGENTS.md lacks Propose boundary")
     plan_update = (SKILLS_DIR / "memory-bank-propose/references/plan-update.md").read_text()
     for token in ("never prune downstream impacts to force parallel safety", "parallel-safe defaults to no"):
-        if token not in plan_update:
+        if token not in normalized_contract_text(plan_update):
             problems.append(f"plan-update.md: missing {token!r}")
     return problems
 
@@ -4508,12 +4514,17 @@ PREFLIGHT_START = "<!-- BEGIN SHARED verification-environment-preflight -->"
 PREFLIGHT_END = "<!-- END SHARED verification-environment-preflight -->"
 TEST_PROFILES = "skills/memory-bank-init/references/testing-profiles.md"
 VERIFICATION_SECTIONS = {
+    (TEST_POLICY_FILE, "# Test policy", "## Three checks"): (
+        "The numbers here are defaults that `tech-stack.md` may override",),
+    (TEST_POLICY_FILE, "- **Use native discovery**", "- **With a result cache**"): (
+        "Record approved reuse scope in `tech-stack.md`",
+        "Never replace discovery with a manual list or keep a result ledger",
+        "- Fresh tests may reuse permitted builds. Preserve required cold builds at every tier, including stage close"),
     (TEST_POLICY_FILE, "## Three checks", "## Slow suites"): (
         "Use native discovery** for each build, option set and tier", "Cover each selected unit once",
         "Build-only units keep build and static checks but earn no test credit",
         "run new, unqualified or uncertain units fresh whenever their check runs",
         "Reassess affected units when inputs or coverage change",
-        "Fresh tests may reuse permitted builds", "Preserve required cold builds",
         "Keep tests with hidden inputs fresh even on a hit", "Check direct and transitive inputs",
         "external files, processes, environment, identity, permissions and time",
         "New reuse needs owner approval and an authorized isolated comparison",
@@ -4537,6 +4548,8 @@ VERIFICATION_SECTIONS = {
         "unrelated control stays cached", "worthwhile net wall-time saving and owner approval",
         "Recheck affected units when inputs, options, tools or launchers change"),
     (TEST_PROFILES, "- `golight`:", "- `rustlight`:"): (
+        "`go test -timeout=<limit>` per compatible group of fast packages",
+        "Adding `-v` later cannot recover earlier skip evidence and can prevent reuse of a cached pass",
         "Partition each selection, including race, by compatible flags, deadlines and freshness",
         "groups cover exactly the selected packages once", "Preserve ordered failure stops",
         "Use `-count=1` for fresh groups, including unqualified tests and all stage completion runs",
@@ -4554,6 +4567,22 @@ VERIFICATION_SECTIONS = {
         "Preserve superseded text under the adopted journal rules", "Report implementation gaps to project owners",
         "Never edit launchers or run qualification experiments during Upgrade",
         "Retire obsolete freshness rules only with explicit owner approval"),
+    ("skills/memory-bank-upgrade/SKILL.md", "- On every adoption or repeat run,", "- Retires the older gate machinery"): (
+        "even with a current `test-policy.md`", "Accept equivalent local rules",
+        "preserve approved overrides and project severity definitions",
+        "In `tech-stack.md` check `Build cache`, `Result cache`, `Always-run tests` and the verification environment preflight",
+        "In `milestone.md` check `Verification discrepancies` including policy review",
+        "`Milestone check`, review order, closure reuse of the result and the safe capacity refusal rule",
+        "Check the status-file preamble for one check record per suite",
+        "A project missing required behavior is not already compatible, so a repeat run is not a no-op for it"),
+    ("skills/memory-bank-upgrade/SKILL.md", "- Retires the older gate machinery", "Moves `Row checks`"): (
+        "only on approved adoption", "carries their commands into `Fast suite`, `Full suite`, `Slow list`, "
+        "`Build cache`, `Result cache`, `Always-run tests` and `Time limits`"),
+    ("skills/memory-bank-propose/references/plan-update.md", "<!-- END SHARED scope-control-planning -->",
+     "Keep the active dependency graph closed"): (
+        "Record work the user rules out of the project and why in the milestone file's Out of scope register",
+        "Give it no ID or promotion", "Do not re-propose it as a candidate",
+        "Only a new approved direction can restore it"),
     ("skills/memory-bank-propose/references/plan-update.md", "## Approved plan edits", PREFLIGHT_START): (
         "Under stock policy, check affected plans, rows and launchers for duplicated methods",
         "unapproved serial or freshness rules, unsupported reuse, launcher drift",
@@ -4562,9 +4591,25 @@ VERIFICATION_SECTIONS = {
         "native selection, approved reuse scope and evidence or none, fresh fallback",
         "build cache limits and stage qualification", "For projects adopting the stock test policy"),
     ("template/tabilet/memory-bank/milestone.md", "**Verification discrepancies.**", "**Test programs.**"): (
-        "In task and milestone reviews", "launcher drift and unsupported reuse", "Respect approved exceptions",
-        "Flag duplicated methods, unapproved serial or freshness rules", "unreported doubling of suite time",
-        "A slowdown alone does not fail the check", "Missing checks or changes that could hide failure are P1"),
+        "In task and milestone reviews", "Flag launcher drift and unsupported reuse", "Respect approved exceptions",
+        "duplicated methods, unapproved serial or freshness rules", "unreported doubling of suite time",
+        "A slowdown alone does not fail the check", "Missing checks or changes that could hide failure are P1",
+        "Rate a record or setting difference Lower only if it could not affect the result",
+        "Prove required tests passed within limits with equivalent coverage",
+        "Record the actual command, result and proof", "The difference alone needs no rerun or failure",
+        "Resume prescribed settings next run",
+        "Never waive a required check, weaken acceptance or excuse an authorization breach"),
+    ("template/tabilet/memory-bank/milestone.md", "**Test programs.**", "**Safe capacity refusals.**"): (
+        "Judge helper defects by impact on this task's evidence and supported behavior",
+        "not merely by their existence elsewhere", "Being test code never lowers severity by itself"),
+    ("docs/next.md", "## Expensive checks", "## Corrective prerequisites"): (
+        "runs every required suite without a valid pass", "After an interruption, this includes unfinished suites",
+        "Before retrying a real-effect check that may have started, Next first establishes what it did"),
+    ("docs/zh/next.md", "## 昂贵检查", "## 修复前置条件"): (
+        "运行所有没有有效通过结果的必需测试集", "检查中断后，这也包括尚未完成的测试集",
+        "重试可能已经开始的真实效果检查前，Next 会先查明它做了什么"),
+    ("docs/zh/upgrade.md", "Upgrade 会核对现行指令", "已有旧版策略的项目"): (
+        "Upgrade 向项目所有者报告启动脚本需要的修复，脚本保持原样",),
 }
 for _path in SHARED_PLANNING_BLOCKS["verification-environment-preflight"]:
     VERIFICATION_SECTIONS[_path, PREFLIGHT_START, PREFLIGHT_END] = (
@@ -4579,13 +4624,26 @@ for _path in SHARED_PLANNING_BLOCKS["verification-environment-preflight"]:
         "Preserve the existing preflight before every counted protected attempt")
 
 
+# Catch superseded instructions even when the replacement remains beside them.
+STALE_VERIFICATION_RULES = {
+    "## Expensive checks": "reruns only what the fix affects",
+    "## 昂贵检查": "只重新运行受修复影响的部分",
+    "<!-- END SHARED scope-control-planning -->": "Record exclusions and reasons in the Out of scope register",
+    "**Test programs.**": "Being test code lowers severity",
+}
+
+
 def verification_section_problems(text, start, end, obligations):
     _, opened, rest = text.partition(start)
     section, closed, _ = rest.partition(end)
     if not opened or not closed:
         return [f"missing verification boundaries {start!r} to {end!r}"]
     problems = [f"{start} lacks {token!r}" for token in missing_contract_tokens(section, obligations)]
-    if start == "Offer the stock test policy" and "drops any instruction to run them fresh every time" in normalized_contract_text(section):
+    flat = normalized_contract_text(section)
+    stale = STALE_VERIFICATION_RULES.get(start)
+    if stale and normalized_contract_text(stale) in flat:
+        problems.append(f"{start} retains {stale!r}")
+    if start == "Offer the stock test policy" and "drops any instruction to run them fresh every time" in flat:
         problems.append("Upgrade would drop an approved freshness requirement")
     return problems
 
@@ -4797,7 +4855,7 @@ def test_policy_and_convergent_review_gate():
             "Never skip a test in the only variant that can prove it",
             "never a wrapper, controller or helper",
             "A project with none skips this section",
-            "Keep no manual inventory or result ledger", "Keep tests with hidden inputs fresh even on a hit",
+            "Never replace discovery with a manual list or keep a result ledger", "Keep tests with hidden inputs fresh even on a hit",
             "When a slow suite keeps finding product defects, move the part that finds them into the fast suite",
             "the milestone that completes a stage runs its whole milestone check once from scratch",
             "[Milestone check](milestone.md#milestone-check)", "review only the fix, and run suites without a valid pass",

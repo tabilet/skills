@@ -171,6 +171,40 @@ class GoalInstructionContracts(unittest.TestCase):
                     errors = checks.verification_section_problems(mutated, start, end, rules)
                     self.assertIn(f"{start} lacks {rule!r}", errors)
 
+    def test_stale_verification_instructions_fail_beside_current_rules(self):
+        checks = repository_checks
+        cases = (
+            ("docs/next.md", "## Corrective prerequisites", "Next reruns only what the fix affects."),
+            ("docs/zh/next.md", "## 修复前置条件", "然后只重新运行受修复影响的部分。"),
+            ("template/tabilet/memory-bank/milestone.md", "**Safe capacity refusals.**",
+             "Being test code lowers severity by itself."),
+            ("skills/memory-bank-propose/references/plan-update.md", "Keep the active dependency graph closed",
+             "Record exclusions and reasons in the Out of scope register."),
+        )
+        for path, end, stale in cases:
+            with self.subTest(path=path):
+                mutated = checks.contract_text(path).replace(end, stale + "\n\n" + end)
+                with mock.patch.object(checks, "contract_text", side_effect=lambda name:
+                                       mutated if name == path else (ROOT / name).read_text()):
+                    problems = checks.verification_rules()
+                self.assertEqual(1, len(problems), problems)
+                self.assertIn("retains", problems[0])
+
+    def test_upgrade_checks_build_cache_on_repeat_and_during_migration(self):
+        checks = repository_checks
+        path = "skills/memory-bank-upgrade/SKILL.md"
+        text = checks.contract_text(path)
+        for start in ("- On every adoption or repeat run,", "- Retires the older gate machinery"):
+            with self.subTest(start=start):
+                before, rest = text.split(start, 1)
+                # Leave the general comparison and the other list intact.
+                mutated = before + start + rest.replace("`Build cache`, ", "", 1)
+                with mock.patch.object(checks, "contract_text", side_effect=lambda name:
+                                       mutated if name == path else (ROOT / name).read_text()):
+                    problems = checks.verification_rules()
+                self.assertEqual(1, len(problems), problems)
+                self.assertIn(f"{start} lacks", problems[0])
+
     def test_upgrade_rejects_old_blanket_removal_even_beside_new_rules(self):
         checks = repository_checks
         path = "skills/memory-bank-upgrade/SKILL.md"
@@ -217,6 +251,8 @@ class GoalInstructionContracts(unittest.TestCase):
             (repository_checks.TEST_POLICY_FILE, lambda text: text + "x" * (8192 - len(text.encode()))),
             ("template/tabilet/memory-bank/tech-stack.md",
              lambda text: text.replace("- **Slow list**:", "- **Other**:")),
+            ("template/tabilet/memory-bank/tech-stack.md",
+             lambda text: text.replace("- **Build cache**:", "- **Other**:")),
             ("template/tabilet/memory-bank/status-M01.md",
              lambda text: text.replace("Milestone check failures:", "Failures:")),
             ("docs/note.md", lambda text: "Set " + withdrawn + ": 1\n"),

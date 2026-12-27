@@ -293,19 +293,26 @@ project adopts them, its stricter text stays binding. The proposal:
 - For a project that already has an older stock policy, compares `test-policy.md`
   with the bundled one, replaces it with the bundled text and keeps its `Project
   specifics`. Lists each rule the project changed and asks which to keep.
-  Separately compares `milestone.md` with the bundled one by content, not step
-  number, for the `Milestone check` section, the review order around it, the
-  closure step that reuses its result, and the safe capacity refusal paragraph
-  with its `capacity limit` register note, and compares the status-file preamble
-  for its check record, one line per suite. A project that lacks or differs from any of these
-  is not already compatible, so a repeat run is not a no-op for it. The project's
-  own severity definitions stay.
-- Retires the older gate machinery as part of that decision. Removes the retired
+- On every adoption or repeat run, even with a current `test-policy.md`,
+  compare behavior across the following files. Accept equivalent local rules
+  and preserve approved overrides and project severity definitions.
+  - In `tech-stack.md` check `Build cache`, `Result cache`, `Always-run tests`
+    and the verification environment preflight against the bundled standards.
+  - In `milestone.md` check `Verification discrepancies` including policy
+    review, `Milestone check`, review order, closure reuse of the result and
+    the safe capacity refusal rule with its `capacity limit` register note.
+    Compare by content regardless of step number.
+  - Check the status-file preamble for one check record per suite.
+
+  A project missing required behavior is not already compatible, so a repeat
+  run is not a no-op for it. Propose only the missing changes for approval.
+- Retires the older gate machinery only on approved adoption. Removes the retired
   entries from `tech-stack.md` (`Row checks`, `Full regression`, `Race/UI checks`,
   `Timing and repetition`, `Execution cadence`, `Risk-scaled verification
   contract`, `Gate maintenance threshold`, `Test waiter ceiling references` and
   `Instrumented budget factor`) and carries their commands into `Fast suite`,
-  `Full suite`, `Slow list`, `Result cache`, `Always-run tests` and `Time limits`.
+  `Full suite`, `Slow list`, `Build cache`, `Result cache`, `Always-run tests`
+  and `Time limits`.
   Moves `Row checks`, `Required gates` and `Stage qualification` out of an older
   `Project specifics` into the matching `tech-stack.md` entries.
   Retire obsolete freshness rules only with explicit owner approval. When the
