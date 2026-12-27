@@ -626,6 +626,17 @@ finding (a task that needed several runs, or a failed, blocked or slow run), onl
 and still open, and spends at most 10% of the milestone's recorded time. Milestone graph changes count as corrective planning
 and need `CORRECTIVE_PLANNING: auto`. A report made without a model proposes no edits.
 
+Reflection counts the time covered by matching audit runs. It counts overlapping
+intervals once, excludes gaps and measures open runs up to the time of the query.
+A run that spans several milestones contributes its full interval to each matching
+milestone. Use the unfiltered report for a combined total.
+
+In `reflect --dry-run`, `verification_timing` separately reports how many
+verification observations have a duration and the sum of those durations.
+With no recorded durations, the sum is `null`. Checks can run concurrently.
+Their durations never increase the model budget. Review time, per-package costs
+and cache hits need separate evidence.
+
 Three limits are worth knowing. `reflect --check` also lists the model backends it found (an agent CLI on
 `PATH`, or `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`); with none, Goal warns at launch and each reflection is
 only a summary. A milestone with under 150 seconds of recorded time gets no model call at the default 10%.

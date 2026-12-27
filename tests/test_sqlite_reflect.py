@@ -233,6 +233,77 @@ class ReflectTests(unittest.TestCase):
         self.assertEqual(reflect.model_budget_sec(5000, 10), reflect.MODEL_TIMEOUT_CAP_SEC)
         self.assertEqual(reflect.model_budget_sec(0, 10), 0)
 
+    def timing_run(self, start, end, *observations, milestone='M01'):
+        db = audit.open_database(self.repo / 'tabilet/audit.sqlite3', project_roots=[self.repo])
+        try:
+            workspace = audit.ensure_workspace(db, self.repo)
+            run = audit.start_run(db, workspace, 'next', started_at='2026-01-01T' + start + 'Z')
+            for i, details in enumerate(observations):
+                audit.append_event(db, {
+                    'schema': 'tabilet.audit.event/v1', 'event_id': f'{run}-{i}', 'workspace_id': workspace,
+                    'run_id': run, 'operation': 'next', 'event_type': 'verification_observed',
+                    'recorded_at': '2026-01-01T' + start + 'Z', 'subject': {'milestone_id': milestone},
+                    'details': {'schema': 'tabilet.audit.details/v1', 'capture_source': 'agent',
+                                'fidelity': 'summarized', **details}})
+            if end:
+                audit.finish_run(db, run, 'completed', completed_at='2026-01-01T' + end + 'Z')
+        finally:
+            db.close()
+
+    def test_overlapping_runs_cannot_fund_a_model_call(self):
+        self.command('audit', 'enable', self.repo)
+        # A nested run must not shrink the running endpoint. Count neither gaps
+        # nor the second event for the first run as additional wall time.
+        self.timing_run('00:00:00', '00:01:30', {}, {})
+        self.timing_run('00:00:00.500000', '00:00:15', {})
+        self.timing_run('00:01:00', '00:02:00', {})
+        self.timing_run('00:03:00', '00:03:20.250000', {})
+        self.timing_run('00:02:00', '00:03:00', {}, milestone='M02')
+        telemetry = reflect.extract_telemetry(self.repo, 'M01')
+        self.assertEqual(telemetry['total_runs_analyzed'], 4)
+        self.assertEqual(telemetry['milestone_wall_sec'], 140.25)
+        self.assertEqual(reflect.extract_telemetry(self.repo)['milestone_wall_sec'], 200.25)
+        with mock.patch.object(reflect, 'invoke_improver_llm', side_effect=AssertionError('model called')):
+            result = reflect.reflect_command(str(self.repo), milestone_id='M01')
+        self.assertEqual(result['proposal_source'], 'heuristic')
+
+    def test_open_runs_share_one_cutoff_and_reversed_intervals_do_not_subtract(self):
+        self.command('audit', 'enable', self.repo)
+        self.timing_run('00:00:00.500000', None, {})
+        self.timing_run('00:00:08', None, {})
+        self.timing_run('00:00:06', '00:00:04', {})
+        with mock.patch.object(audit, 'utc_now', return_value='2026-01-01T00:00:10Z'):
+            self.assertEqual(reflect.extract_telemetry(self.repo)['milestone_wall_sec'], 9.5)
+
+    def test_observed_verification_time_is_scoped_and_separate_from_wall_time(self):
+        self.command('audit', 'enable', self.repo)
+        self.timing_run('00:00:00', '00:00:10',
+                        {'duration_sec': 8, 'command': 'private-command'},
+                        {'duration_seconds': 4.5}, {'duration_sec': 0, 'duration_seconds': 0},
+                        {'duration_sec': 7, 'duration_seconds': 3}, {'duration_sec': True},
+                        {'duration_sec': -1}, {'duration_sec': '5'}, {'summary': 'took 99 seconds'})
+        self.timing_run('00:00:02', '00:00:07', {'duration_seconds': 110}, milestone='M02')
+        telemetry = self.command('reflect', self.repo, '--milestone', 'M01', '--dry-run')['telemetry']
+        self.assertEqual(telemetry['milestone_wall_sec'], 10)
+        self.assertEqual(telemetry['verification_timing'],
+                         {'events': 8, 'timed_events': 3, 'reported_duration_sum_sec': 12.5})
+        for report in (reflect.build_reflection_prompt(telemetry, self.repo),
+                       reflect.generate_heuristic_proposal(telemetry)):
+            self.assertIn('12.5s across 3 of 8', report)
+            self.assertNotIn('private-command', report)
+        self.assertEqual(reflect.extract_telemetry(self.repo)['verification_timing']
+                         ['reported_duration_sum_sec'], 122.5)
+
+    def test_missing_timing_does_not_imply_zero_cost(self):
+        self.command('audit', 'enable', self.repo)
+        self.timing_run('00:00:00', '00:00:02', {'result': 'PASS'})
+        for milestone, count in [('M01', 1), ('M02', 0)]:
+            telemetry = reflect.extract_telemetry(self.repo, milestone)
+            self.assertEqual(telemetry['verification_timing'],
+                             {'events': count, 'timed_events': 0, 'reported_duration_sum_sec': None})
+            self.assertIn('durations total unknown', reflect.timing_summary(telemetry))
+        self.assertIn('wall time is unknown', reflect.timing_summary(telemetry))
+
     def test_short_milestone_skips_the_model_entirely(self):
         self.record_completed_task()
         with mock.patch.object(reflect, 'invoke_improver_llm', side_effect=AssertionError('model called')):

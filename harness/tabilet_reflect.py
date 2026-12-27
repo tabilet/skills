@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import datetime
 import http.client
 import json
 import os
@@ -59,6 +60,9 @@ D. Turn-Level Efficiency & Truncated Error Traces (Capture mode: {capture_status
 
 E. Downstream Milestones (Gate: {downstream_gate}):
 {downstream_milestones}
+
+F. Recorded timing:
+{timing}
 
 --- 2. CURRENT HARNESS STATE ---
 Current `tech-stack.md`:
@@ -207,6 +211,69 @@ def model_budget_sec(wall_sec: float, percent: float) -> float:
     return min(float(MODEL_TIMEOUT_CAP_SEC), max(0.0, wall_sec) * percent / 100.0)
 
 
+def run_wall_time(conn: sqlite3.Connection, milestone: str | None) -> tuple[int, float]:
+    """Count each matching run once and only the time covered by at least one run."""
+    cutoff = audit.utc_now()
+    rows = conn.execute(f"""
+        SELECT started_at, COALESCE(completed_at, :cutoff)
+        FROM runs WHERE run_id IN (
+            SELECT run_id FROM events WHERE :m IS NULL OR milestone_id = :m
+        ) ORDER BY {audit.time_key("started_at")}
+    """, {"m": milestone, "cutoff": cutoff})
+    count = 0
+    covered = datetime.timedelta()
+    latest = None
+    for start, end in rows:
+        count += 1
+        try:
+            start = datetime.datetime.fromisoformat(audit.time_bound(start))
+            end = datetime.datetime.fromisoformat(audit.time_bound(end))
+        except audit.AuditValidationError:
+            continue
+        if latest is not None:
+            start = max(start, latest)
+        if end > start:
+            covered += end - start
+            latest = end
+    return count, covered.total_seconds()
+
+
+def verification_timing(conn: sqlite3.Connection, milestone: str | None) -> dict[str, Any]:
+    """Summarize directly attributed durations without copying command text into the prompt."""
+    rows = conn.execute("""
+        SELECT details_json FROM events
+        WHERE event_type = 'verification_observed' AND (:m IS NULL OR milestone_id = :m)
+    """, {"m": milestone})
+    count = timed = 0
+    total = 0.0
+    for (raw,) in rows:
+        count += 1
+        try:
+            details = json.loads(raw)
+        except (ValueError, TypeError):
+            continue
+        if not isinstance(details, dict):
+            continue
+        values = [details[k] for k in ("duration_sec", "duration_seconds") if k in details]
+        if not values or any(type(v) not in (int, float) or not 0 <= v <= sys.float_info.max - total
+                             or v != values[0] for v in values):
+            continue
+        timed += 1
+        total += values[0]
+    return {"events": count, "timed_events": timed, "reported_duration_sum_sec": total if timed else None}
+
+
+def timing_summary(telemetry: dict[str, Any]) -> str:
+    verification = telemetry["verification_timing"]
+    wall = f"{telemetry['milestone_wall_sec']}s" if telemetry["total_runs_analyzed"] else "unknown"
+    seconds = verification["reported_duration_sum_sec"]
+    duration = f"{seconds}s" if seconds is not None else "unknown"
+    return (f"Run wall time is {wall}. Verification durations total {duration} across "
+            f"{verification['timed_events']} of {verification['events']} observations. "
+            "They can overlap and add no time to the budget. Review time, per-package costs "
+            "and cache hits remain unknown without separate evidence.")
+
+
 def extract_telemetry(project_path: str | pathlib.Path = ".", milestone_id: str | None = None) -> dict[str, Any]:
     """Extract contrastive telemetry (fast baselines vs. friction runs) from v4 schema."""
     project_root, db_path = resolve_project_db(project_path)
@@ -332,21 +399,8 @@ def extract_telemetry(project_path: str | pathlib.Path = ".", milestone_id: str 
                     for m in reversed(msgs)
                 ]
 
-        total_runs_row = conn.execute("""
-            SELECT COUNT(DISTINCT r.run_id) FROM runs r
-            JOIN events e ON r.run_id = e.run_id
-            WHERE (:m IS NULL OR e.milestone_id = :m)
-        """, {"m": milestone_id}).fetchone()
-        total_runs = total_runs_row[0] if total_runs_row else 0
-
-        wall_row = conn.execute("""
-            SELECT COALESCE(SUM(duration), 0) FROM (
-                SELECT (strftime('%s', COALESCE(r.completed_at, 'now')) - strftime('%s', r.started_at)) AS duration
-                FROM runs r
-                WHERE r.run_id IN (SELECT DISTINCT e.run_id FROM events e WHERE (:m IS NULL OR e.milestone_id = :m))
-            )
-        """, {"m": milestone_id}).fetchone()
-        milestone_wall_sec = float(wall_row[0]) if wall_row else 0.0
+        total_runs, milestone_wall_sec = run_wall_time(conn, milestone_id)
+        verification = verification_timing(conn, milestone_id)
 
     capture_mode = "relevant" if turn_stats else "metadata-only"
     reasons = significance_reasons(friction_runs, multi_attempts)
@@ -367,6 +421,7 @@ def extract_telemetry(project_path: str | pathlib.Path = ".", milestone_id: str 
         "capture_mode": capture_mode,
         "total_runs_analyzed": total_runs,
         "milestone_wall_sec": milestone_wall_sec,
+        "verification_timing": verification,
         "downstream": {
             "gate": "open" if reasons and milestone_id else "closed",
             "reasons": reasons,
@@ -451,6 +506,7 @@ def build_reflection_prompt(telemetry: dict[str, Any], project_root: pathlib.Pat
         multi_attempt_tasks=json.dumps(telemetry["multi_attempts"], indent=2),
         capture_status=telemetry["capture_mode"],
         turn_efficiency_and_traces=json.dumps(turn_and_traces, indent=2),
+        timing=timing_summary(telemetry),
         downstream_gate=gate,
         downstream_milestones=listing,
         current_tech_stack_md=tech_stack_md,
@@ -567,6 +623,7 @@ def generate_heuristic_proposal(telemetry: dict[str, Any]) -> str:
 
     analysis_points = [
         f"Analyzed {total} runs in milestone `{milestone}` (capture={telemetry.get('capture_mode')}).",
+        timing_summary(telemetry),
         f"Identified {len(fast)} fast 1st-attempt baseline runs executing under typical thresholds.",
         f"Identified {len(friction)} high-latency or non-completed runs (>120s or failed/blocked).",
         f"Found {len(multi)} tasks requiring multi-run retries before verification passed.",
