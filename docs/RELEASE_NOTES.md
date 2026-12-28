@@ -1,3 +1,30 @@
+# memory-bank v2.35.0
+
+Reflection now scopes its evidence to the task and milestone a run actually
+belongs to, so resumed sessions and shared runs no longer read as repeated
+verification attempts.
+
+- **Sessions are not attempts.** A task may span several sessions simply
+  because work resumed after a pause. `multi_attempts` and `attempt_count`
+  remain as compatibility labels, but neither a repeated label nor a short
+  completion establishes how many times verification ran.
+- **Classify outcomes first.** A failure or block without a recorded reason
+  is included with its cause left unknown. A shared run needs
+  milestone-specific evidence to attribute a failure, and interruption or
+  cancellation alone does not trigger a downstream lookup.
+- **One snapshot, reported coverage.** Reflection reads a single SQLite
+  snapshot at one cutoff (`observed_at`), and `population_counts` reports
+  totals before examples are limited.
+- **Logical task identity.** Active status files are matched to their
+  retired copies before segments are counted, and ambiguous identities are
+  left out. Short-completion examples count each run once and keep every
+  qualifying task whose last transition was to completed.
+- **Shared runs stay partitioned.** A shared run counts toward elapsed time
+  but is excluded from short examples and message statistics for a selected
+  milestone, and shared excerpts stay private even in the unfiltered report.
+
+The stock `GOAL.md` fingerprint is unchanged from v2.34.0.
+
 # memory-bank v2.34.0
 
 Reflection budgets now measure the time audit runs actually covered, so
