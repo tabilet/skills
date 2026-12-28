@@ -167,6 +167,70 @@ class ReflectTests(unittest.TestCase):
                 self.assertIn(cutoff, output)
                 self.assertNotRegex(output.lower(), 'ended none|stalled')
 
+    @staticmethod
+    def transition(label='Build', state='completed', path=None, milestone='M01'):
+        return ('task_transition', {'milestone_id': milestone, 'task_label': label,
+                                    'status_path': path, 'new_state': state}, {})
+
+    def test_missing_and_historical_paths_preserve_one_logical_task(self):
+        self.command('audit', 'enable', self.repo)
+        active = 'tabilet/memory-bank/status-M01.md'
+        retired = 'tabilet/docs/history/status-M01.md'
+        self.segment('early', 'failed', '00:00:02',
+                     ('task_observed', {'milestone_id': 'M01', 'task_label': 'Build'}, {}),
+                     self.transition('Test', 'blocked', active))
+        self.segment('late', 'completed', '00:00:20', self.transition('Build', path=active),
+                     self.transition('Test', path=retired), self.transition('Test', path=active))
+        for mid in ('M01', None):
+            t = reflect.extract_telemetry(self.repo, mid)
+            self.assertEqual(t['contrastive_fast_baselines'], [])
+            self.assertEqual([(r['task_label'], r['segment_count']) for r in t['multi_attempts']],
+                             [('Build', 2), ('Test', 2)])
+
+    def test_pathless_observation_cannot_justify_merging_related_scopes(self):
+        self.command('audit', 'enable', self.repo)
+        for i, name in enumerate(('status-M01.md', 'amend-M01-01.md', 'option-M01-01.md')):
+            self.segment(f'scope{i}', 'completed', '00:00:09',
+                         self.transition(path='tabilet/memory-bank/' + name))
+        t = reflect.extract_telemetry(self.repo, 'M01')
+        self.assertEqual(len(t['contrastive_fast_baselines']), 3)
+        self.assertFalse(t['multi_attempts'])
+        self.segment('unresolved', 'completed', '00:00:01', self.transition())
+        t = reflect.extract_telemetry(self.repo, 'M01')
+        self.assertFalse(t['contrastive_fast_baselines'])
+        self.assertFalse(t['multi_attempts'])
+        self.assertEqual(t['downstream']['gate'], 'closed')
+
+    def test_only_last_transition_in_sequence_can_establish_short_completion(self):
+        self.command('audit', 'enable', self.repo)
+        active = 'tabilet/memory-bank/status-M01.md'
+        for state in ('blocked', 'pending', 'in_progress', 'cancelled'):
+            self.segment(state, 'completed', '00:00:25', self.transition(state, path=active),
+                         self.transition(state, state))
+        self.segment('recovered', 'completed', '00:00:25', self.transition('OK', 'blocked'),
+                     self.transition('OK', path=active), ('task_observed', {'milestone_id': 'M01'}, {}))
+        t = reflect.extract_telemetry(self.repo, 'M01')
+        self.assertEqual([b['task_label'] for b in t['contrastive_fast_baselines']], ['OK'])
+
+    def test_short_baselines_keep_all_tasks_once_per_run_and_mark_shared_time(self):
+        self.command('audit', 'enable', self.repo)
+        self.segment('both', 'completed', '00:00:30', self.transition('Z'), self.transition('A'))
+        self.segment('shared', 'completed', '00:00:10', self.transition('Other'),
+                     self.transition('Sibling', milestone='M02'))
+        t = reflect.extract_telemetry(self.repo, 'M01')
+        row, = t['contrastive_fast_baselines']
+        self.assertEqual(row['task_label'], 'A')
+        self.assertEqual([item['task_label'] for item in row['tasks']], ['A', 'Z'])
+        self.assertFalse(row['shared_run'])
+        self.assertEqual(t['population_counts']['contrastive_fast_baselines'], 1)
+        self.assertIn('`M01` `A`, `M01` `Z`', reflect.generate_heuristic_proposal(t))
+        self.assertIn('"task_label": "Z"', reflect.build_reflection_prompt(t, self.repo))
+        combined = reflect.extract_telemetry(self.repo)
+        first, second = combined['contrastive_fast_baselines']
+        self.assertTrue(first['shared_run'])
+        self.assertEqual([item['milestone_id'] for item in first['tasks']], ['M01', 'M02'])
+        self.assertEqual(second, row)
+
     def test_shared_outcome_only_supplies_details_to_the_matching_milestone(self):
         self.command('audit', 'enable', self.repo)
         first = {'milestone_id': 'M01', 'task_label': 'Setup'}
@@ -174,7 +238,7 @@ class ReflectTests(unittest.TestCase):
         self.segment('shared', 'blocked', '00:00:02', ('task_observed', first, {}),
                      ('run_blocked', second, {'reason': 'Missing sibling input', 'exit_code': 3}),
                      ('task_observed', second, {'summary': 'later context'}),
-                     message='SIBLING-MESSAGE')
+                     message='SIBLING-MESSAGE edit_file')
         t = reflect.extract_telemetry(self.repo, 'M01')
         row, = t['friction_runs']
         self.assertTrue(row['shared_run'])
@@ -182,6 +246,8 @@ class ReflectTests(unittest.TestCase):
         self.assertEqual(row['task_label'], 'Setup')
         self.assertIsNone(row['exit_code'])
         self.assertIsNone(row['failure_reason'])
+        self.assertEqual(t['turn_efficiency'], [])
+        self.assertEqual(t['capture_mode'], 'metadata-only')
         self.assertEqual(t['downstream']['gate'], 'closed')
         for output in (json.dumps(t), reflect.build_reflection_prompt(t, self.repo),
                        reflect.generate_heuristic_proposal(t)):
@@ -192,7 +258,51 @@ class ReflectTests(unittest.TestCase):
         self.assertEqual(row['failure_reason'], 'Missing sibling input')
         self.assertEqual(row['exit_code'], 3)
         self.assertEqual(t['downstream']['gate'], 'open')
-        self.assertEqual(reflect.extract_telemetry(self.repo)['total_runs_analyzed'], 1)
+        combined = reflect.extract_telemetry(self.repo)
+        self.assertEqual(combined['total_runs_analyzed'], 1)
+        row, = combined['friction_runs']
+        self.assertEqual(row['terminal_milestone_id'], 'M02')
+        self.assertEqual(row['attribution'], 'scoped')
+        self.assertEqual(row['failure_reason'], 'Missing sibling input')
+        self.assertEqual(combined['downstream']['gate'], 'closed')
+        self.assertEqual(combined['downstream']['reasons'], ['run shared ended blocked'])
+        self.assertEqual(combined['turn_efficiency'][0]['first_edit_turn'], 1)
+        self.assertEqual(combined['bounded_error_traces'], {})
+
+    def test_generic_finish_cannot_supply_shared_exit_code(self):
+        self.command('audit', 'enable', self.repo)
+        self.segment('shared', 'failed', '00:00:08',
+                     ('task_observed', {'milestone_id': 'M02'}, {}),
+                     ('run_finished', {'milestone_id': 'M01'}, {'result': 'failed', 'exit_code': 9}))
+        for mid in ('M01', 'M02', None):
+            row, = reflect.extract_telemetry(self.repo, mid)['friction_runs']
+            self.assertEqual(row['attribution'], 'shared')
+            self.assertIsNone(row['exit_code'])
+            self.assertIsNone(row['failure_reason'])
+
+    def test_shared_runs_do_not_consume_the_message_sample(self):
+        self.command('audit', 'enable', self.repo)
+        first = ('task_observed', {'milestone_id': 'M01'}, {})
+        for i in range(5):
+            self.segment(f'shared{i}', 'completed', '00:03:00', first,
+                         ('task_observed', {'milestone_id': 'M02'}, {}), message='other edit_file')
+        self.segment('single', 'failed', '00:00:01', first, message='own message')
+        t = reflect.extract_telemetry(self.repo, 'M01')
+        self.assertEqual([r['run_id'] for r in t['turn_efficiency']], ['single'])
+        self.assertEqual(list(t['bounded_error_traces']), ['single'])
+        self.assertEqual(t['bounded_error_traces']['single'][0]['snippet'], 'own message')
+
+    def test_report_keeps_multiline_values_in_one_table_cell(self):
+        self.command('audit', 'enable', self.repo)
+        self.segment('broken', 'failed', '00:00:01',
+                     ('run_failed', {'milestone_id': 'M01', 'task_label': 'A|B'},
+                      {'reason': 'first\r\nsecond | last'}))
+        t = reflect.extract_telemetry(self.repo, 'M01')
+        report = reflect.generate_heuristic_proposal(t)
+        line, = [line for line in report.splitlines() if line.startswith('| `broken`')]
+        self.assertIn(r'A\|B', line)
+        self.assertIn(r'first second \| last', line)
+        self.assertEqual(t['friction_runs'][0]['failure_reason'], 'first\r\nsecond | last')
 
     def test_unassigned_failure_and_conflicting_terminal_are_not_scoped_failures(self):
         self.command('audit', 'enable', self.repo)
@@ -214,10 +324,12 @@ class ReflectTests(unittest.TestCase):
         self.assertEqual(reflect.extract_telemetry(self.repo, 'M01')['downstream']['gate'], 'closed')
         self.segment('signal', 'blocked', '00:00:00', observation)
         t = reflect.extract_telemetry(self.repo, 'M01')
-        self.assertEqual([row['run_id'] for row in t['friction_runs']], [f'run{i:02}' for i in range(10)])
+        self.assertEqual([row['run_id'] for row in t['friction_runs']], ['signal'] + [f'run{i:02}' for i in range(9)])
         self.assertEqual(t['population_counts']['friction_runs'], 12)
         self.assertEqual(t['downstream']['reasons'], ['run signal ended blocked'])
         self.assertIn('10 of 12', reflect.build_reflection_prompt(t, self.repo))
+        self.assertIn('"run_id": "signal"', reflect.build_reflection_prompt(t, self.repo).split('C. Task labels')[0])
+        self.assertIn('| `signal` |', reflect.generate_heuristic_proposal(t))
         self.assertIn('5 of 12', reflect.generate_heuristic_proposal(t))
         self.assertEqual([m['id'] for m in t['downstream']['milestones']], ['M02'])
 
@@ -294,7 +406,8 @@ class ReflectTests(unittest.TestCase):
             # Simulate an external writer supplying only the closing timestamp.
             writer.execute("UPDATE runs SET completed_at='2026-01-01T00:00:05Z' WHERE run_id='missing'")
         t = reflect.extract_telemetry(self.repo, 'M01')
-        missing, backwards = t['friction_runs']
+        backwards, missing = t['friction_runs']
+        self.assertEqual(backwards['run_id'], 'backwards')  # A known failure precedes an unknown outcome.
         self.assertEqual(missing['result'], 'unknown')
         self.assertFalse(missing['open'])
         self.assertIsNone(backwards['duration_sec'])

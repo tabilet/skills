@@ -128,16 +128,20 @@ def truncate_middle(text: str | None, head: int = 400, tail: int = 800) -> str:
     return f"{text[:head]}\n... [truncated {omitted} chars] ...\n{text[-tail:]}"
 
 
+def _run_signal(run: dict[str, Any]) -> str | None:
+    """Use the same eligibility rule for lookup and for selecting its visible evidence."""
+    result, seconds = run["result"], run["duration_sec"]
+    if result in ("failed", "blocked") and run["attribution"] == "scoped":
+        return f"run {run['run_id']} ended {result}"
+    if seconds is not None and seconds > SLOW_RUN_SEC:
+        state = "open run" if run["open"] else "run"
+        return f"{state} {run['run_id']} covered {seconds}s (over {SLOW_RUN_SEC}s)"
+    return None
+
+
 def significance_reasons(friction_runs: list[dict[str, Any]], multi_attempts: list[dict[str, Any]]) -> list[str]:
     """Deterministic gate: what happened that is worth carrying forward to later milestones."""
-    reasons = []
-    for run in friction_runs:
-        result, seconds = run["result"], run["duration_sec"]
-        if result in ("failed", "blocked") and run["attribution"] == "scoped":
-            reasons.append(f"run {run['run_id']} ended {result}")
-        elif seconds is not None and seconds > SLOW_RUN_SEC:
-            state = "open run" if run["open"] else "run"
-            reasons.append(f"{state} {run['run_id']} covered {seconds}s (over {SLOW_RUN_SEC}s)")
+    reasons = [reason for run in friction_runs if (reason := _run_signal(run))]
     for task in multi_attempts:
         reasons.append(f"task label `{task['task_label']}` observed in {task['segment_count']} segments")
     return reasons[:8]
@@ -343,16 +347,22 @@ def _run_evidence(events: list[sqlite3.Row], milestone: str | None, cutoff: str)
     attribution = "shared" if shared else "scoped"
     if conflict or ((run["completed_at"] is None) != (result is None)):
         attribution, details = "uncertain", {}
-    elif event and event["milestone_id"] == milestone and event["event_type"] in _TERMINAL_RESULTS:
+    elif event and event["event_type"] in _TERMINAL_RESULTS:
+        # _terminal_evidence already excluded sibling and ambiguous terminals.
         attribution = "scoped"
-    label = next((e["task_label"] for e in reversed(scoped) if e["task_label"]), None)
-    if event and event["task_label"] and (milestone is None or event["milestone_id"] == milestone):
+    terminal_mid = event["milestone_id"] if event else None
+    context = scoped
+    if shared and milestone is None and terminal_mid:
+        context = [e for e in scoped if e["milestone_id"] == terminal_mid]
+    label = next((e["task_label"] for e in reversed(context) if e["task_label"]), None)
+    if event and event["task_label"] and (milestone is None or terminal_mid == milestone):
         label = event["task_label"]
-    state = next((e["new_state"] for e in reversed(scoped)
+    state = next((e["new_state"] for e in reversed(context)
                   if e["task_label"] == label and e["new_state"]), None)
-    reason = None
-    if event and event["event_type"] in _TERMINAL_RESULTS:
+    reason = exit_code = None
+    if event and event["event_type"] in _TERMINAL_RESULTS and attribution == "scoped":
         reason = details.get("reason") or details.get("summary")
+        exit_code = details.get("exit_code")
     last = scoped[-1]
     return {
         "run_id": run["run_id"], "operation": run["operation"], "git_head": run["git_head"],
@@ -360,13 +370,52 @@ def _run_evidence(events: list[sqlite3.Row], milestone: str | None, cutoff: str)
         "duration_sec": duration, "open": is_open, "shared_run": shared, "attribution": attribution,
         "last_observed_at": last["occurred_at"] or last["recorded_at"],
         "task_label": label or "N/A", "terminal_event_type": event["event_type"] if event else "N/A",
-        "final_task_state": state or "N/A", "exit_code": details.get("exit_code"),
+        "terminal_milestone_id": terminal_mid,
+        "final_task_state": state or "N/A", "exit_code": exit_code,
         "failure_reason": reason[:600] if isinstance(reason, str) and reason.strip() else None,
     }
 
 
+def _task_paths(conn, milestone):
+    """Resolve aliases across the snapshot before assigning any task to a segment."""
+    from tabilet_index import STATUS
+
+    paths = {}
+    for mid, label, raw in conn.execute("""
+        SELECT DISTINCT milestone_id, task_label, status_path FROM events
+        WHERE task_label IS NOT NULL AND (:m IS NULL OR milestone_id = :m)
+    """, {"m": milestone}):
+        aliases = paths.setdefault((mid, label), {})
+        path = raw or None
+        if path:
+            parent, _, name = path.rpartition("/")
+            if parent == "tabilet/docs/history" and STATUS.fullmatch(name):
+                path = "tabilet/memory-bank/" + name
+        aliases[raw] = path
+
+    ambiguous = set()
+    for task, aliases in paths.items():
+        # Preserve a bare filename when it is the only spelling in the record.
+        known = set(aliases.values()) - {None}
+        for name in known.copy():
+            active = "tabilet/memory-bank/" + name
+            if active in known and STATUS.fullmatch(name):
+                aliases[name] = active
+                known.remove(name)
+        if None in aliases.values():
+            if len(known) > 1:
+                ambiguous.add(task)
+            elif known:
+                path, = known
+                for raw in (None, ""):
+                    if raw in aliases:
+                        aliases[raw] = path
+    return paths, ambiguous
+
+
 def _classify_runs(conn, milestone, cutoff):
     """Classify the full population before limiting any examples or gate reasons."""
+    paths, ambiguous = _task_paths(conn, milestone)
     rows = conn.execute("""
         SELECT r.run_id, r.operation, r.git_head, r.result, r.started_at, r.completed_at,
                e.milestone_id, e.status_path, e.task_label, e.event_type, e.new_state,
@@ -385,18 +434,27 @@ def _classify_runs(conn, milestone, cutoff):
         completed = run["result"] == "completed" and run["attribution"] != "uncertain"
         if not completed or (duration is not None and duration > SLOW_RUN_SEC):
             friction.append(run)
-        short = completed and duration is not None and duration <= SLOW_RUN_SEC
+        short = (completed and duration is not None and duration <= SLOW_RUN_SEC
+                 and (milestone is None or not run["shared_run"]))
         for e in events:
             if not e["task_label"] or (milestone is not None and e["milestone_id"] != milestone):
                 continue
-            key = (e["milestone_id"], e["status_path"] or None, e["task_label"])
+            task = (e["milestone_id"], e["task_label"])
+            path = paths[task][e["status_path"]]
+            if task in ambiguous and path is None:
+                continue
+            key = (*task, path)
             segments.setdefault(key, {})[rid] = run
-            if short and e["event_type"] == "task_transition" and e["new_state"] == "completed":
-                completions[key] = (rid, duration, e["verification_json"] or "")
+            if short and task not in ambiguous and e["event_type"] == "task_transition":
+                # Rows arrive in recorder sequence, even when timestamps tie.
+                if e["new_state"] == "completed":
+                    completions[key] = e["verification_json"] or ""
+                else:
+                    completions.pop(key, None)
 
     fast, repeated = {}, []
     for key, runs in segments.items():
-        mid, path, label = key
+        mid, label, path = key
         scope = {"milestone_id": mid, "status_path": path, "task_label": label}
         if len(runs) > 1:
             durations = [r["duration_sec"] for r in runs.values() if r["duration_sec"] is not None]
@@ -407,10 +465,18 @@ def _classify_runs(conn, milestone, cutoff):
                              "observed_outcomes": ",".join(outcomes), "max_segment_duration_sec": longest,
                              "max_attempt_duration_sec": longest})
         elif key in completions:
-            rid, duration, verification = completions[key]
-            fast.setdefault(rid, {**scope, "run_id": rid, "duration_sec": duration,
-                                  "verification_json": verification})
-    friction.sort(key=lambda r: (r["duration_sec"] is None, -(r["duration_sec"] or 0), r["run_id"]))
+            run, = runs.values()
+            row = fast.setdefault(run["run_id"], {"run_id": run["run_id"], "duration_sec": run["duration_sec"],
+                                                  "shared_run": run["shared_run"], "tasks": []})
+            row["tasks"].append(scope)
+
+    for row in fast.values():
+        row["tasks"].sort(key=lambda t: (t["milestone_id"] or "", t["status_path"] or "", t["task_label"]))
+        # Retain the first task's legacy fields, but count time only once per run.
+        row.update(row["tasks"][0])
+        row["verification_json"] = completions[(row["milestone_id"], row["task_label"], row["status_path"])]
+    friction.sort(key=lambda r: (_run_signal(r) is None, r["duration_sec"] is None,
+                                 -(r["duration_sec"] or 0), r["run_id"]))
     repeated.sort(key=lambda r: (-r["segment_count"], r["milestone_id"] or "",
                                  r["status_path"] or "", r["task_label"]))
     return friction, sorted(fast.values(), key=lambda r: (r["duration_sec"], r["run_id"])), repeated
@@ -449,25 +515,23 @@ def extract_telemetry(project_path: str | pathlib.Path = ".", milestone_id: str 
                         THEN m.sequence END) AS first_edit_turn
         FROM {from_clause}
         WHERE m.run_id IN (
-            SELECT DISTINCT r.run_id FROM runs r
-            JOIN events e ON r.run_id = e.run_id
-            WHERE (:m IS NULL OR e.milestone_id = :m)
+            SELECT run_id FROM events GROUP BY run_id
+            HAVING :m IS NULL OR (COUNT(DISTINCT NULLIF(milestone_id, '')) = 1
+                                   AND MAX(milestone_id) = :m)
         )
         GROUP BY m.run_id ORDER BY m.run_id;
         """
         turn_stats = [dict(row) for row in conn.execute(q_turns, {"m": milestone_id}).fetchall()]
 
         error_traces: dict[str, list[dict[str, Any]]] = {}
-        if turn_stats and friction_runs:
-            for fr in friction_runs[:5]:
-                if fr["shared_run"]:
-                    continue
-                rid = fr["run_id"]
-                msgs = audit.query_messages(conn, rid, include_content=True, limit=3, descending=True)
-                error_traces[rid] = [
-                    {"turn": m["sequence"], "role": m["role"], "snippet": truncate_middle(m.get("text") or "", 300, 600)}
-                    for m in reversed(msgs)
-                ]
+        with_turns = {row["run_id"] for row in turn_stats}
+        eligible = (r["run_id"] for r in friction if not r["shared_run"] and r["run_id"] in with_turns)
+        for rid in itertools.islice(eligible, 5):
+            msgs = audit.query_messages(conn, rid, include_content=True, limit=3, descending=True)
+            error_traces[rid] = [
+                {"turn": m["sequence"], "role": m["role"], "snippet": truncate_middle(m.get("text") or "", 300, 600)}
+                for m in reversed(msgs)
+            ]
 
         total_runs, timed_runs, milestone_wall_sec = run_wall_time(conn, milestone_id, cutoff)
         verification = verification_timing(conn, milestone_id)
@@ -700,6 +764,15 @@ def _call_rest_fallback(prompt: str, backend: str, timeout_sec: int = 120) -> tu
     )
 
 
+def _table_row(*cells: Any) -> str:
+    """Keep each observed value in one Markdown cell, leaving raw telemetry intact."""
+    def clean(value):
+        text = " ".join(str(value).splitlines())
+        return text.replace("\\", "\\\\").replace("|", "\\|")
+
+    return "| " + " | ".join(clean(value) for value in cells) + " |\n"
+
+
 def generate_heuristic_proposal(telemetry: dict[str, Any]) -> str:
     """Generate Markdown proposal adhering to contrastive template when no LLM is configured."""
     milestone = telemetry.get("milestone") or "ALL"
@@ -735,9 +808,11 @@ def generate_heuristic_proposal(telemetry: dict[str, Any]) -> str:
 ### Short completions with a task observed in one segment
 """
     if fast:
-        proposal += "| Task | Run | Duration (s) |\n|---|---|---|\n"
+        proposal += "| Tasks | Run | Shared | Duration (s) |\n|---|---|---|---|\n"
         for r in fast[:5]:
-            proposal += f"| `{r['task_label']}` | `{r['run_id']}` | {r['duration_sec']} |\n"
+            tasks = ", ".join(f"`{t['status_path'] or t['milestone_id'] or 'unknown'}` `{t['task_label']}`"
+                              for t in r["tasks"])
+            proposal += _table_row(tasks, f"`{r['run_id']}`", "yes" if r["shared_run"] else "no", r["duration_sec"])
     else:
         proposal += "No matching short completions recorded.\n"
 
@@ -751,9 +826,13 @@ def generate_heuristic_proposal(telemetry: dict[str, Any]) -> str:
             state = "open" if r["open"] else r["result"]
             duration = r["duration_sec"] if r["duration_sec"] is not None else "unknown"
             detail = r["failure_reason"] or (r["exit_code"] if r["exit_code"] is not None else "unknown")
-            scope = "shared run, " if r["shared_run"] and r["attribution"] != "shared" else ""
-            proposal += (f"| `{r['run_id']}` | `{r['task_label']}` | {duration} | {state} "
-                         f"| {scope}{r['attribution']} | {r['last_observed_at']} | {detail} |\n")
+            scope = r["attribution"]
+            if r["shared_run"] and scope == "scoped":
+                scope = f"shared run, terminal for {r['terminal_milestone_id']}"
+            elif r["shared_run"] and scope == "uncertain":
+                scope = "shared run, uncertain"
+            proposal += _table_row(f"`{r['run_id']}`", f"`{r['task_label']}`", duration, state,
+                                   scope, r["last_observed_at"], detail)
     else:
         proposal += "No matching runs recorded.\n"
 
@@ -768,9 +847,9 @@ Segment counts alone cannot establish verification retries or outcomes.
         for m in multi[:5]:
             duration = m["max_segment_duration_sec"]
             scope = m["status_path"] or m["milestone_id"] or "unknown"
-            proposal += (f"| `{scope}` | `{m['task_label']}` | {m['segment_count']} "
-                         f"| {m['shared_segments']} | {m['observed_outcomes']} "
-                         f"| {duration if duration is not None else 'unknown'} |\n")
+            proposal += _table_row(f"`{scope}`", f"`{m['task_label']}`", m["segment_count"],
+                                   m["shared_segments"], m["observed_outcomes"],
+                                   duration if duration is not None else "unknown")
     else:
         proposal += "No repeated task labels recorded.\n"
 

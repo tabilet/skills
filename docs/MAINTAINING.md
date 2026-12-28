@@ -250,11 +250,21 @@ spelling so an inbound link survives translation.
   Use the same cutoff and timestamp precision for classification and budgeting.
   An open run can cross the two-minute threshold without proving a stall.
   Compute significance and `population_counts` before limiting examples.
+  Rank qualifying runs first so the prompt includes the evidence for lookup.
+  For a named milestone, exclude shared runs from message statistics and
+  short baselines. Unfiltered reports identify the milestone of an explicit
+  terminal event. Never take an exit code or cause from a generic finish.
+  Filter for eligible runs before limiting the message sample.
   In dry-run JSON, `multi_attempts`, `attempt_count` and
   `max_attempt_duration_sec` are compatibility names for repeated run segments,
-  their count and longest measured duration. Group by milestone, status path
-  and task label. A short baseline needs a completed transition, a single
-  observed segment for that task and a completed run of at most 120 seconds.
+  their count and longest measured duration. Group by milestone, logical
+  status file and task label. Match recognized active and retired filenames
+  while keeping parents, amendments and options separate. Associate a missing
+  path only with a unique known file. Ambiguous labels cannot supply a baseline.
+  A short baseline needs a final transition to completed, a single observed
+  segment for that task and a completed run of at most 120 seconds. Include
+  each run once with all qualifying identities in `tasks`. The first task in
+  stable scope and label order supplies the legacy fields.
   Neither group establishes the number or outcome of verification attempts.
 - Interactive Goal/Next `--email ADDRESS` opts into approval alerts for that
   run only. A coordinator or standalone Next executor uses the shared optional

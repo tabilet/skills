@@ -645,6 +645,14 @@ sessions simply because work resumed after a pause. For compatibility,
 `segment_count`. Neither a repeated label nor a short completion establishes
 how many times verification ran.
 
+Short completion examples count each run once. The `tasks` list includes
+each qualifying task whose last transition in the run was to completed.
+Reflection matches an active status file to its retired copy and leaves
+ambiguous task identities out of the comparison. When you select a milestone,
+shared runs still count toward elapsed time but are excluded from short
+examples and message statistics. Shared message excerpts stay private even
+in the unfiltered report.
+
 In `reflect --dry-run`, `timed_runs` counts runs with usable timestamps, including
 runs that start and finish at the same instant. Reflection skips unreadable or
 reversed intervals. With no usable intervals it reports unknown wall time and
