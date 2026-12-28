@@ -1,3 +1,22 @@
+# memory-bank v2.36.0
+
+The first repair now traces the failed assumption before changing code, so a
+fix addresses the decision that went wrong instead of its symptom.
+
+- **Trace, then contrast.** For a substantive repair, trace the failed
+  assumption to the decision it controls and choose a small contrast from
+  the acceptance rule — for example, follow two supported formats that must
+  preserve the same value through the reader and compare the result.
+- **Reuse what already proves it.** Existing evidence can stand in for new
+  checks; required checks and reproduction limits stay in force.
+- **No new form, no new pass.** The guidance stays inside the existing
+  review-fix gate and the shared `repair-design` block, within existing
+  authority. Sufficient evidence can stand on its own.
+
+Existing projects can request adoption through `memory-bank-upgrade`.
+
+The stock `GOAL.md` fingerprint is unchanged from v2.35.0.
+
 # memory-bank v2.35.0
 
 Reflection now scopes its evidence to the task and milestone a run actually
