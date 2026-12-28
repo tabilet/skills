@@ -529,44 +529,43 @@ register, so milestones it runs keep P2 blocking.
 
 ## Diagnosis before repair
 
-Establish the causal path before choosing a fix, especially for a P1: use the
-cheapest decisive diagnostic to identify the actual failing branch and reconcile
-it with the reported symptom. A plausible error message alone is insufficient.
-Respect reproduction permissions and limits; when reproduction is unavailable,
-record existing causal evidence and the uncertainty instead of forcing it.
+Before fixing a defect, especially a P1, use the cheapest decisive diagnostic
+to trace the actual failing branch to the symptom. An error message alone
+cannot establish cause. Respect reproduction permissions and limits. If reproduction
+is unavailable, record existing causal evidence and uncertainty.
 This adds no per-fix approval or separate readiness-review gate.
 
-For a shared-helper or repeated-pattern defect, inspect its callers and sibling
-occurrences within approved scope, then cover affected consumers in the fix and
-verification. Report necessary work outside that scope to its owner. Before
-introducing a durable record or state, list its existing readers and their
-compatibility requirements; a shared projection is an option when it reduces
-reader drift, not a required abstraction.
+For shared-helper or repeated-pattern defects, inspect callers and sibling
+occurrences within approved scope. Cover affected consumers in the fix and
+verification. Report out-of-scope needs to the owner. Before adding a durable
+record or state, list its existing readers and their compatibility
+requirements. A shared projection can reduce reader drift but is optional.
 
-A repair proposal states its estimated scope, affected readers and consumers,
-verification cost and uncertainty, and compares at least one narrower
-alternative or explains why none meets acceptance. When observed growth or
-recurring consumer gaps undermine that design, pause further instance fixes
-and prepare a revised proposal. The stock reconsideration trigger is the same
-class of consumer or reader gap found again in a later review round; projects
-may override that trigger explicitly. There is no stock numeric size threshold.
-Apply the revised proposal under the effective corrective-planning authority,
-preserving acceptance, history, review counters and limits.
+A repair proposal estimates scope, verification cost and uncertainty, names
+affected readers and consumers, and compares at least one narrower alternative
+or explains why none meets acceptance. If growth or recurring consumer gaps
+undermine the design, pause instance fixes for a revised proposal under the
+effective corrective-planning authority. Preserve acceptance, history, review
+counts and limits. The stock trigger is the same class of consumer or reader gap
+found again in a later review round. Projects may override that trigger
+explicitly. There is no stock numeric size threshold.
 
-<!-- BEGIN SHARED optional-invariant-trigger -->
-When the project owner approves this option, record
+<!-- BEGIN SHARED repair-design -->
+For substantive repairs, identify the acceptance rule and failed assumption.
+Trace it to the decision or effect. Contrast supported cases across
+representations, boundaries, transitions or consumers. Choose the smallest
+sufficient fix and decisive checks. Reuse sufficient evidence.
+
+Only with owner approval, record
 `Repair reconsideration trigger: acceptance invariant` on its own line under
-`Diagnosis before repair` in the project's `milestone.md`. If the line is
-absent, use the existing trigger, including any explicit project override.
-
-With this option, prepare a revised repair proposal when a later review round
-finds another violation of the same acceptance invariant. Compare the instance
-repair with a design that enforces the invariant by construction. Retain the
-original regression evidence and derive bounded cases from the invariant,
-including supported inputs that lack a precondition earlier cases assumed.
-Ask the next reviewer to look for remaining violations within the ordinary
-review scope.
-<!-- END SHARED optional-invariant-trigger -->
+`Diagnosis before repair` in `milestone.md`. Otherwise keep the project's trigger.
+If selected, revise the proposal when a later review round finds another
+violation of the same acceptance invariant. Compare a local fix with a design
+that enforces the invariant by construction. Keep original regression evidence
+and derive bounded cases from the invariant, including supported inputs that lack a
+precondition earlier cases assumed. Ask the next reviewer to seek remaining
+violations within the ordinary review scope.
+<!-- END SHARED repair-design -->
 
 ## New review intake
 

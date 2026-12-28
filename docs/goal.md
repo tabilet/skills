@@ -586,6 +586,12 @@ row.
 
 ### Review convergence
 
+For a substantive repair, trace the failed assumption to the decision it
+controls. Choose a small contrast from the acceptance rule. If two supported
+formats must preserve the same value, follow both through the reader and
+compare the result. Reuse evidence that already proves the behavior. Keep
+required checks and reproduction limits in force.
+
 The bounded review-fix gate converges instead of re-sweeping. Iteration 1 reviews
 the whole milestone. Later iterations review only the previous blocking findings,
 every change since the reviewed state, and the direct consumers of that change,

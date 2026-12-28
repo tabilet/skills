@@ -341,30 +341,29 @@ standards and assign the required evidence to the relevant milestone owners.
   schemas and launchers before each counted attempt of a check that uses the verification-attempt gate.
 
 <!-- BEGIN SHARED scope-control-planning -->
-Carry the stock integrated-closure, durable-state-exit, repair-sizing and
-performance-disposition rules into applicable milestone specifications. Identify
-their owners, dependencies and required evidence during planning; do not
-allocate duplicate gates or weaken existing acceptance. If no integration
-milestone is planned, the stage or goal's last milestone owns integrated closure
-review after all contributing milestones. Preserve the stock reconsideration
-trigger of the same class of consumer or reader gap found again in a later
-review round, unless the project explicitly overrides it; add no numeric size
-threshold.
+Apply stock integrated-closure, durable-state-exit, repair-sizing and
+performance-disposition rules in relevant specs. Plan owners, dependencies
+and evidence without duplicating gates or weakening acceptance. If no integration
+milestone is planned, the last stage or goal milestone owns integrated closure
+after all contributors. Unless overridden, revise the proposal for the same class
+of consumer or reader gap found again in a later review round. No stock size threshold.
 
-<!-- BEGIN SHARED optional-invariant-trigger -->
-When the project owner approves this option, record
+<!-- BEGIN SHARED repair-design -->
+For substantive repairs, identify the acceptance rule and failed assumption.
+Trace it to the decision or effect. Contrast supported cases across
+representations, boundaries, transitions or consumers. Choose the smallest
+sufficient fix and decisive checks. Reuse sufficient evidence.
+
+Only with owner approval, record
 `Repair reconsideration trigger: acceptance invariant` on its own line under
-`Diagnosis before repair` in the project's `milestone.md`. If the line is
-absent, use the existing trigger, including any explicit project override.
-
-With this option, prepare a revised repair proposal when a later review round
-finds another violation of the same acceptance invariant. Compare the instance
-repair with a design that enforces the invariant by construction. Retain the
-original regression evidence and derive bounded cases from the invariant,
-including supported inputs that lack a precondition earlier cases assumed.
-Ask the next reviewer to look for remaining violations within the ordinary
-review scope.
-<!-- END SHARED optional-invariant-trigger -->
+`Diagnosis before repair` in `milestone.md`. Otherwise keep the project's trigger.
+If selected, revise the proposal when a later review round finds another
+violation of the same acceptance invariant. Compare a local fix with a design
+that enforces the invariant by construction. Keep original regression evidence
+and derive bounded cases from the invariant, including supported inputs that lack a
+precondition earlier cases assumed. Ask the next reviewer to seek remaining
+violations within the ordinary review scope.
+<!-- END SHARED repair-design -->
 
 <!-- BEGIN SHARED early-consumer-check -->
 When a planned change affects shared behavior that expensive downstream checks

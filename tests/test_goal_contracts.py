@@ -215,6 +215,25 @@ class GoalInstructionContracts(unittest.TestCase):
             self.assertEqual([f"{path}: Upgrade would drop an approved freshness requirement"],
                              checks.verification_rules())
 
+    def assert_review_contract_rejects(self, path, old, new=""):
+        checks = repository_checks
+        original = checks.contract_text(path)
+        pattern = r"\s+".join(map(re.escape, old.split()))
+        mutated, count = re.subn(pattern, lambda _: new, original)
+        self.assertEqual(1, count, old)
+        read = checks.contract_text
+        with mock.patch.object(checks, "contract_text", side_effect=lambda name:
+                               mutated if name == path else read(name)):
+            errors = checks.test_policy_and_convergent_review_gate()
+        self.assertTrue(any(path in error for error in errors), errors)
+
+    def test_first_repair_requires_a_supported_contrast_and_allows_existing_evidence(self):
+        path = "template/tabilet/memory-bank/milestone.md"
+        for clause in ("acceptance rule and failed assumption", "Trace it to the decision or effect",
+                       "Contrast supported cases", "smallest sufficient fix", "Reuse sufficient evidence"):
+            with self.subTest(clause=clause):
+                self.assert_review_contract_rejects(path, clause)
+
     def test_stock_test_rules_stay_general_across_languages_and_project_sizes(self):
         self.assertEqual([], repository_checks.test_policy_and_convergent_review_gate())
         policy = ROOT / repository_checks.TEST_POLICY_FILE

@@ -1506,7 +1506,7 @@ SHARED_PLANNING_BLOCKS = {
         "skills/memory-bank-upgrade/assets/template/tabilet/memory-bank/milestone.md",
     ),
     "scope-control-planning": SCOPE_PLANNING_REFERENCES,
-    "optional-invariant-trigger": MILESTONE_PLANNING_FILES,
+    "repair-design": MILESTONE_PLANNING_FILES,
     "early-consumer-check": MILESTONE_PLANNING_FILES,
     "test-policy-resolution": (
         "GOAL.md",
@@ -5012,7 +5012,7 @@ def test_policy_and_convergent_review_gate():
     scoped = {
         ("skills/memory-bank-init/references/write-contract.md",
          "<!-- BEGIN SHARED scope-control-planning -->", "<!-- END SHARED scope-control-planning -->"): (
-            "<!-- BEGIN SHARED optional-invariant-trigger -->", "<!-- BEGIN SHARED early-consumer-check -->"),
+            "<!-- BEGIN SHARED repair-design -->", "<!-- BEGIN SHARED early-consumer-check -->"),
         (milestone, "## Requested changes after initialization", "## Open review findings"): (
             "When a planned change affects shared behavior", "The plan may name a representative consumer",
             "ordinary verification and review",
@@ -5020,9 +5020,13 @@ def test_policy_and_convergent_review_gate():
             "record material differences", "within the owning task's authority, including any required real-effect approval",
             "Required downstream gates keep their scope and timing"),
         (milestone, "## Diagnosis before repair", "## New review intake"): (
-            "When the project owner approves this option",
+            "For substantive repairs, identify the acceptance rule and failed assumption",
+            "Trace it to the decision or effect", "Contrast supported cases",
+            "representations, boundaries, transitions or consumers",
+            "smallest sufficient fix and decisive checks", "Reuse sufficient evidence",
+            "Only with owner approval, record",
             f"`{trigger_selection}` on its own line under `Diagnosis before repair`",
-            "If the line is absent, use the existing trigger, including any explicit project override",
+            "Otherwise keep the project's trigger",
             "when a later review round finds another violation of the same acceptance invariant",
             "enforces the invariant by construction",
             "derive bounded cases from the invariant", "lack a precondition earlier cases assumed",
