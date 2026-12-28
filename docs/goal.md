@@ -622,7 +622,8 @@ reports auditing enabled and `tabilet-audit reflect --check` passes; otherwise i
 at the end and carries on. Reflection drafts a proposal for `tech-stack.md` and `lessons.md`. `confirm`
 pauses for approval of the whole proposal. `auto` applies only additive, evidence-linked edits and never
 touches authorization, review or verification limits. Reflection reads later milestones only after a significant
-finding (a task that needed several runs, or a failed, blocked or slow run), only those listed in `suggested.txt`
+finding (a task observed across several runs, a failure or block attributable to the milestone,
+or a run over 120 seconds), only those listed in `suggested.txt`
 and still open, and spends at most 10% of the milestone's recorded time. Milestone graph changes count as corrective planning
 and need `CORRECTIVE_PLANNING: auto`. A report made without a model proposes no edits.
 
@@ -630,6 +631,19 @@ Reflection counts the time covered by matching audit runs. It counts overlapping
 intervals once, excludes gaps and measures open runs up to the time of the query.
 A run that spans several milestones contributes its full interval to each matching
 milestone. Use the unfiltered report for a combined total.
+
+An interactive run can report a failure or block without recording a reason.
+Reflection includes the run and leaves its cause unknown. A shared run needs
+milestone-specific evidence to attribute a failure. An open run can cross the
+time threshold while still making progress. Interruption or cancellation alone
+does not trigger a downstream lookup.
+
+In `reflect --dry-run`, `observed_at` gives the cutoff and `population_counts`
+gives totals before the report limits its examples. A task may span several
+sessions simply because work resumed after a pause. For compatibility,
+`multi_attempts` lists these repeated task labels and `attempt_count` equals
+`segment_count`. Neither a repeated label nor a short completion establishes
+how many times verification ran.
 
 In `reflect --dry-run`, `timed_runs` counts runs with usable timestamps, including
 runs that start and finish at the same instant. Reflection skips unreadable or

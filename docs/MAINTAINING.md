@@ -242,6 +242,20 @@ spelling so an inbound link survives translation.
   once and round the sum to microseconds. Return a null sum when no duration
   is usable or the sum overflows. Preserve observation counts. Other planning triggers
   (Reconcile, Propose, `CORRECTIVE_PLANNING`) are unchanged.
+  Reflection reads one SQLite snapshot. Select runs by membership in any event
+  before attaching terminal evidence. A generic finish can establish an outcome
+  without an explanation. Withhold unscoped terminal details and message excerpts
+  for runs shared across milestones. Only attribute a shared failure or block to
+  a milestone with matching evidence. A conflicting outcome stays uncertain.
+  Use the same cutoff and timestamp precision for classification and budgeting.
+  An open run can cross the two-minute threshold without proving a stall.
+  Compute significance and `population_counts` before limiting examples.
+  In dry-run JSON, `multi_attempts`, `attempt_count` and
+  `max_attempt_duration_sec` are compatibility names for repeated run segments,
+  their count and longest measured duration. Group by milestone, status path
+  and task label. A short baseline needs a completed transition, a single
+  observed segment for that task and a completed run of at most 120 seconds.
+  Neither group establishes the number or outcome of verification attempts.
 - Interactive Goal/Next `--email ADDRESS` opts into approval alerts for that
   run only. A coordinator or standalone Next executor uses the shared optional
   Cloudflare REST helper and private account configuration; children send no

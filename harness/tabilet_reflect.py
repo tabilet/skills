@@ -6,6 +6,7 @@ import argparse
 import contextlib
 import datetime
 import http.client
+import itertools
 import json
 import math
 import os
@@ -47,16 +48,16 @@ PROMPT_TEMPLATE = """You are the Tabilet Milestone Reflector for Tabilet Memory 
 Analyze the following execution telemetry from Milestone {milestone_id} in {project_root}.
 
 --- 1. CONTRASTIVE TELEMETRY ---
-A. Fast 1st-Attempt Baseline Runs (What worked cleanly):
+A. Short completed runs with a completed task observed in one segment:
 {contrastive_fast_runs}
 
-B. Friction, Blocked, or Long Runs (What stalled or failed):
+B. Long, open, uncertain or non-completed runs:
 {friction_runs}
 
-C. Multi-Attempt Verification Hotspots (Tasks requiring retries):
+C. Task labels observed across multiple run segments:
 {multi_attempt_tasks}
 
-D. Turn-Level Efficiency & Truncated Error Traces (Capture mode: {capture_status}):
+D. Observed turns and bounded message excerpts (capture mode: {capture_status}):
 {turn_efficiency_and_traces}
 
 E. Downstream Milestones (Gate: {downstream_gate}):
@@ -74,7 +75,7 @@ Current `lessons.md`:
 --------------------------------
 
 YOUR TASK:
-1. CONTRAST: Compare the verification commands and turn patterns of the Fast Baseline Runs (1A) against the Friction/Multi-Attempt Runs (1B/1C). Identify why slow/failed tasks diverged.
+1. CONTRAST: Compare observed outcomes and turn patterns in 1A–1C. Keep causes unknown without direct evidence. Segment counts do not establish retries or success. Open runs may still be progressing. Do not attribute a shared run's outcome to a particular task or milestone without matching evidence.
 2. PROPOSE: Formulate concise, additive updates to `tabilet/memory-bank/tech-stack.md` and `tabilet/memory-bank/lessons.md`.
 3. PROBE COMMAND EXTRACTION: If you propose any new or modified shell/test verification command for `tech-stack.md`, list the exact runnable shell command inside a fenced ```probe-commands``` block (one command per line) so the harness can dry-run and verify it before composing the final proposal.
 4. DOWNSTREAM: Only when the gate in 1E is open, and only for a milestone listed there, propose a
@@ -86,7 +87,7 @@ YOUR TASK:
 
 OUTPUT FORMAT:
 Return ONLY a Markdown document containing:
-- ## Contrastive Diagnosis (3-4 bullet points comparing fast baselines vs. friction runs)
+- ## Contrastive Diagnosis (compare available observations and identify missing evidence)
 - ## Probe Commands (fenced `probe-commands` block with fast verification commands to dry-run, or empty if none)
 - ## Proposed Edits to tech-stack.md (Unified Diff)
 - ## Proposed Entry for lessons.md (Standard Tabilet Lesson Schema)
@@ -130,13 +131,15 @@ def truncate_middle(text: str | None, head: int = 400, tail: int = 800) -> str:
 def significance_reasons(friction_runs: list[dict[str, Any]], multi_attempts: list[dict[str, Any]]) -> list[str]:
     """Deterministic gate: what happened that is worth carrying forward to later milestones."""
     reasons = []
-    for task in multi_attempts:
-        reasons.append(f"task `{task.get('task_label')}` needed {task.get('attempt_count')} runs")
     for run in friction_runs:
-        if run.get("result") != "completed":
-            reasons.append(f"run {run.get('run_id')} ended {run.get('result')}")
-        else:
-            reasons.append(f"run {run.get('run_id')} took {run.get('duration_sec')}s (over {SLOW_RUN_SEC}s)")
+        result, seconds = run["result"], run["duration_sec"]
+        if result in ("failed", "blocked") and run["attribution"] == "scoped":
+            reasons.append(f"run {run['run_id']} ended {result}")
+        elif seconds is not None and seconds > SLOW_RUN_SEC:
+            state = "open run" if run["open"] else "run"
+            reasons.append(f"{state} {run['run_id']} covered {seconds}s (over {SLOW_RUN_SEC}s)")
+    for task in multi_attempts:
+        reasons.append(f"task label `{task['task_label']}` observed in {task['segment_count']} segments")
     return reasons[:8]
 
 
@@ -212,11 +215,23 @@ def model_budget_sec(wall_sec: float, percent: float) -> float:
     return min(float(MODEL_TIMEOUT_CAP_SEC), max(0.0, wall_sec) * percent / 100.0)
 
 
-def run_wall_time(conn: sqlite3.Connection, milestone: str | None) -> tuple[int, int, float]:
+def _bounds(start, end):
+    """Use the audit reader's precision for both classification and budgeting."""
+    try:
+        start = datetime.datetime.fromisoformat(audit.time_bound(start))
+        end = datetime.datetime.fromisoformat(audit.time_bound(end))
+    except audit.AuditValidationError:
+        return None
+    return (start, end) if start <= end else None
+
+
+def run_wall_time(conn: sqlite3.Connection, milestone: str | None,
+                  cutoff: str | None = None) -> tuple[int, int, float]:
     """Return matching runs, runs with usable bounds, and seconds covered by their union."""
-    cutoff = audit.utc_now()
+    cutoff = cutoff or audit.utc_now()
     rows = conn.execute(f"""
-        SELECT started_at, COALESCE(completed_at, :cutoff)
+        SELECT started_at, CASE WHEN result IS NULL AND completed_at IS NULL
+                                THEN :cutoff ELSE completed_at END
         FROM runs WHERE run_id IN (
             SELECT run_id FROM events WHERE :m IS NULL OR milestone_id = :m
         ) ORDER BY {audit.time_key("started_at")}
@@ -226,13 +241,10 @@ def run_wall_time(conn: sqlite3.Connection, milestone: str | None) -> tuple[int,
     latest = None
     for start, end in rows:
         count += 1
-        try:
-            start = datetime.datetime.fromisoformat(audit.time_bound(start))
-            end = datetime.datetime.fromisoformat(audit.time_bound(end))
-        except audit.AuditValidationError:
+        bounds = _bounds(start, end)
+        if bounds is None:
             continue
-        if end < start:
-            continue
+        start, end = bounds
         # Zero-length and fully overlapped runs still have usable timestamps.
         timed += 1
         if latest is not None:
@@ -286,96 +298,140 @@ def timing_summary(telemetry: dict[str, Any]) -> str:
             "and cache hits remain unknown without separate evidence.")
 
 
+_TERMINAL_RESULTS = {"run_failed": "failed", "run_blocked": "blocked", "run_interrupted": "interrupted"}
+
+
+def _terminal_evidence(events, milestone, shared, result):
+    """Prefer a matching explicit terminal over a generic finish or an unscoped detail."""
+    best = None
+    conflict = False
+    for event in events:
+        kind = event["event_type"]
+        if kind not in _TERMINAL_RESULTS and kind != "run_finished":
+            continue
+        subject = event["milestone_id"]
+        if (not subject and shared) or (milestone and subject and subject != milestone):
+            continue
+        try:
+            details = json.loads(event["terminal_details"])
+        except (ValueError, TypeError):
+            details = {}
+        if not isinstance(details, dict):
+            details = {}
+        outcome = _TERMINAL_RESULTS.get(kind)
+        if any(value is not None and value != result for value in (outcome, details.get("result"))):
+            conflict = True
+            continue
+        priority = (kind in _TERMINAL_RESULTS, bool(subject))
+        if best is None or priority >= best[0]:
+            best = priority, event, details
+    return (best[1], best[2], conflict) if best else (None, {}, conflict)
+
+
+def _run_evidence(events: list[sqlite3.Row], milestone: str | None, cutoff: str) -> dict[str, Any]:
+    """An event illustrates a run. Only its recorded outcome establishes how it ended."""
+    run = events[0]
+    shared = len({e["milestone_id"] for e in events if e["milestone_id"]}) > 1
+    scoped = [e for e in events if milestone is None or e["milestone_id"] == milestone]
+    result = run["result"]
+    is_open = run["completed_at"] is None and result is None
+    end = cutoff if is_open else run["completed_at"]
+    bounds = _bounds(run["started_at"], end)
+    duration = (bounds[1] - bounds[0]).total_seconds() if bounds else None
+
+    event, details, conflict = _terminal_evidence(events, milestone, shared, result)
+    attribution = "shared" if shared else "scoped"
+    if conflict or ((run["completed_at"] is None) != (result is None)):
+        attribution, details = "uncertain", {}
+    elif event and event["milestone_id"] == milestone and event["event_type"] in _TERMINAL_RESULTS:
+        attribution = "scoped"
+    label = next((e["task_label"] for e in reversed(scoped) if e["task_label"]), None)
+    if event and event["task_label"] and (milestone is None or event["milestone_id"] == milestone):
+        label = event["task_label"]
+    state = next((e["new_state"] for e in reversed(scoped)
+                  if e["task_label"] == label and e["new_state"]), None)
+    reason = None
+    if event and event["event_type"] in _TERMINAL_RESULTS:
+        reason = details.get("reason") or details.get("summary")
+    last = scoped[-1]
+    return {
+        "run_id": run["run_id"], "operation": run["operation"], "git_head": run["git_head"],
+        "result": None if is_open else (result or "unknown"),
+        "duration_sec": duration, "open": is_open, "shared_run": shared, "attribution": attribution,
+        "last_observed_at": last["occurred_at"] or last["recorded_at"],
+        "task_label": label or "N/A", "terminal_event_type": event["event_type"] if event else "N/A",
+        "final_task_state": state or "N/A", "exit_code": details.get("exit_code"),
+        "failure_reason": reason[:600] if isinstance(reason, str) and reason.strip() else None,
+    }
+
+
+def _classify_runs(conn, milestone, cutoff):
+    """Classify the full population before limiting any examples or gate reasons."""
+    rows = conn.execute("""
+        SELECT r.run_id, r.operation, r.git_head, r.result, r.started_at, r.completed_at,
+               e.milestone_id, e.status_path, e.task_label, e.event_type, e.new_state,
+               e.occurred_at, e.recorded_at, substr(e.verification_json, 1, 500) AS verification_json,
+               CASE WHEN e.event_type IN ('run_finished','run_failed','run_blocked','run_interrupted')
+                    THEN e.details_json END AS terminal_details
+        FROM runs r JOIN events e ON e.run_id = r.run_id
+        WHERE :m IS NULL OR r.run_id IN (SELECT run_id FROM events WHERE milestone_id = :m)
+        ORDER BY r.run_id, e.sequence
+    """, {"m": milestone})
+    friction, completions, segments = [], {}, {}
+    for rid, group in itertools.groupby(rows, key=lambda row: row["run_id"]):
+        events = list(group)
+        run = _run_evidence(events, milestone, cutoff)
+        duration = run["duration_sec"]
+        completed = run["result"] == "completed" and run["attribution"] != "uncertain"
+        if not completed or (duration is not None and duration > SLOW_RUN_SEC):
+            friction.append(run)
+        short = completed and duration is not None and duration <= SLOW_RUN_SEC
+        for e in events:
+            if not e["task_label"] or (milestone is not None and e["milestone_id"] != milestone):
+                continue
+            key = (e["milestone_id"], e["status_path"] or None, e["task_label"])
+            segments.setdefault(key, {})[rid] = run
+            if short and e["event_type"] == "task_transition" and e["new_state"] == "completed":
+                completions[key] = (rid, duration, e["verification_json"] or "")
+
+    fast, repeated = {}, []
+    for key, runs in segments.items():
+        mid, path, label = key
+        scope = {"milestone_id": mid, "status_path": path, "task_label": label}
+        if len(runs) > 1:
+            durations = [r["duration_sec"] for r in runs.values() if r["duration_sec"] is not None]
+            outcomes = sorted({r["result"] or "open" for r in runs.values()})
+            longest = max(durations, default=None)
+            repeated.append({**scope, "segment_count": len(runs), "attempt_count": len(runs),
+                             "shared_segments": sum(r["shared_run"] for r in runs.values()),
+                             "observed_outcomes": ",".join(outcomes), "max_segment_duration_sec": longest,
+                             "max_attempt_duration_sec": longest})
+        elif key in completions:
+            rid, duration, verification = completions[key]
+            fast.setdefault(rid, {**scope, "run_id": rid, "duration_sec": duration,
+                                  "verification_json": verification})
+    friction.sort(key=lambda r: (r["duration_sec"] is None, -(r["duration_sec"] or 0), r["run_id"]))
+    repeated.sort(key=lambda r: (-r["segment_count"], r["milestone_id"] or "",
+                                 r["status_path"] or "", r["task_label"]))
+    return friction, sorted(fast.values(), key=lambda r: (r["duration_sec"], r["run_id"])), repeated
+
+
 def extract_telemetry(project_path: str | pathlib.Path = ".", milestone_id: str | None = None) -> dict[str, Any]:
-    """Extract contrastive telemetry (fast baselines vs. friction runs) from v4 schema."""
+    """Read one consistent snapshot, then consult the requested checkout's documents."""
     project_root, db_path = resolve_project_db(project_path)
     conn = get_readonly_connection(db_path)
     with contextlib.closing(conn):
-        # 1A. Friction & Long Runs (Deduplicated per run_id via terminal sequence)
-        q_friction = """
-        SELECT r.run_id, r.operation, r.result, r.git_head,
-               (strftime('%s', COALESCE(r.completed_at, 'now')) - strftime('%s', r.started_at)) AS duration_sec,
-               COALESCE(e.task_label, (
-                   SELECT e3.task_label FROM events e3
-                   WHERE e3.run_id = r.run_id AND e3.task_label IS NOT NULL
-                   ORDER BY e3.sequence DESC LIMIT 1
-               ), 'N/A') AS task_label,
-               COALESCE(e.event_type, 'N/A') AS terminal_event_type,
-               COALESCE(e.new_state, 'N/A') AS final_task_state,
-               json_extract(e.details_json, '$.exit_code') AS exit_code,
-               SUBSTR(
-                   COALESCE(json_extract(e.details_json, '$.reason'), json_extract(e.details_json, '$.summary'), ''),
-                   1, 600
-               ) AS failure_reason
-        FROM runs r
-        JOIN events e ON r.run_id = e.run_id
-        -- A run belongs to the milestone when any of its events names it: the runner's
-        -- run_failed and run_blocked events carry no subject, so the terminal event cannot decide.
-        WHERE (:m IS NULL OR r.run_id IN (SELECT run_id FROM events WHERE milestone_id = :m))
-          AND e.sequence = (
-              SELECT MAX(e2.sequence)
-              FROM events e2
-              WHERE e2.run_id = r.run_id
-                AND e2.event_type IN ('run_failed', 'run_blocked', 'task_transition')
-          )
-          AND (
-              r.result != 'completed'
-              OR (strftime('%s', COALESCE(r.completed_at, 'now')) - strftime('%s', r.started_at)) > 120
-          )
-        GROUP BY r.run_id
-        ORDER BY duration_sec DESC
-        LIMIT 10;
-        """
-        friction_runs = []
-        for row in conn.execute(q_friction, {"m": milestone_id}).fetchall():
-            item = dict(row)
-            item["failure_reason"] = truncate_middle(item.get("failure_reason"), 300, 500)
-            friction_runs.append(item)
+        conn.execute("BEGIN")
+        # A deferred transaction acquires its snapshot on the first read.
+        conn.execute("SELECT 1 FROM runs LIMIT 1").fetchone()
+        cutoff = audit.utc_now()
+        friction, fast, repeated = _classify_runs(conn, milestone_id, cutoff)
+        reasons = significance_reasons(friction, repeated)
+        totals = {"friction_runs": len(friction), "contrastive_fast_baselines": len(fast),
+                  "multi_attempts": len(repeated)}
+        friction_runs, fast_baselines, multi_attempts = friction[:10], fast[:5], repeated[:10]
 
-        # 1B. Contrastive Fast-Run Baselines (1st-attempt clean completions)
-        q_baseline = """
-        SELECT r.run_id, e.task_label,
-               (strftime('%s', COALESCE(r.completed_at, 'now')) - strftime('%s', r.started_at)) AS duration_sec,
-               SUBSTR(COALESCE(e.verification_json, ''), 1, 500) AS verification_json
-        FROM runs r
-        JOIN events e ON r.run_id = e.run_id
-        WHERE (:m IS NULL OR e.milestone_id = :m)
-          AND r.result = 'completed'
-          AND e.event_type = 'task_transition'
-          AND e.new_state = 'completed'
-          AND e.task_label IN (
-              SELECT task_label FROM events
-              WHERE (:m IS NULL OR milestone_id = :m) AND task_label IS NOT NULL
-              GROUP BY task_label HAVING COUNT(DISTINCT run_id) = 1
-          )
-        GROUP BY r.run_id
-        ORDER BY duration_sec ASC
-        LIMIT 5;
-        """
-        fast_baselines = []
-        for row in conn.execute(q_baseline, {"m": milestone_id}).fetchall():
-            item = dict(row)
-            item["verification_json"] = truncate_middle(item.get("verification_json"), 250, 250)
-            fast_baselines.append(item)
-
-        # 2. Multi-Attempt Tasks (Approaching or hitting 3-attempt gate)
-        q_multi = """
-        SELECT e.task_label, e.milestone_id,
-               COUNT(DISTINCT e.run_id) AS attempt_count,
-               GROUP_CONCAT(DISTINCT r.result) AS observed_outcomes,
-               MAX(strftime('%s', COALESCE(r.completed_at, 'now')) - strftime('%s', r.started_at)) AS max_attempt_duration_sec
-        FROM events e
-        JOIN runs r ON e.run_id = r.run_id
-        WHERE (:m IS NULL OR e.milestone_id = :m)
-          AND e.task_label IS NOT NULL
-        GROUP BY e.task_label, e.milestone_id
-        HAVING attempt_count > 1
-        ORDER BY attempt_count DESC
-        LIMIT 10;
-        """
-        multi_attempts = [dict(row) for row in conn.execute(q_multi, {"m": milestone_id}).fetchall()]
-
-        # 3. Turn-Level Efficiency & Captured Messages
+        # Preserve message purge and capture limits. Messages have no milestone subject.
         has_v4 = "captured_message_content" in audit.schema_tables(conn)
         message_expr = (
             "CASE WHEN t.message_id IS NOT NULL THEN '' ELSE COALESCE(CAST(mc.content AS TEXT), m.text, '') END"
@@ -397,13 +453,15 @@ def extract_telemetry(project_path: str | pathlib.Path = ".", milestone_id: str 
             JOIN events e ON r.run_id = e.run_id
             WHERE (:m IS NULL OR e.milestone_id = :m)
         )
-        GROUP BY m.run_id;
+        GROUP BY m.run_id ORDER BY m.run_id;
         """
         turn_stats = [dict(row) for row in conn.execute(q_turns, {"m": milestone_id}).fetchall()]
 
         error_traces: dict[str, list[dict[str, Any]]] = {}
         if turn_stats and friction_runs:
             for fr in friction_runs[:5]:
+                if fr["shared_run"]:
+                    continue
                 rid = fr["run_id"]
                 msgs = audit.query_messages(conn, rid, include_content=True, limit=3, descending=True)
                 error_traces[rid] = [
@@ -411,11 +469,10 @@ def extract_telemetry(project_path: str | pathlib.Path = ".", milestone_id: str 
                     for m in reversed(msgs)
                 ]
 
-        total_runs, timed_runs, milestone_wall_sec = run_wall_time(conn, milestone_id)
+        total_runs, timed_runs, milestone_wall_sec = run_wall_time(conn, milestone_id, cutoff)
         verification = verification_timing(conn, milestone_id)
 
     capture_mode = "relevant" if turn_stats else "metadata-only"
-    reasons = significance_reasons(friction_runs, multi_attempts)
     downstream, downstream_skipped = ([], [])
     if reasons and milestone_id:
         downstream, downstream_skipped = downstream_context(project_root, milestone_id)
@@ -431,6 +488,8 @@ def extract_telemetry(project_path: str | pathlib.Path = ".", milestone_id: str 
         "project_root": str(project_root),
         "milestone": milestone_id or "ALL",
         "capture_mode": capture_mode,
+        "observed_at": cutoff,
+        "population_counts": totals,
         "total_runs_analyzed": total_runs,
         "timed_runs": timed_runs,
         "milestone_wall_sec": milestone_wall_sec,
@@ -491,6 +550,15 @@ def read_memory_file(project_root: pathlib.Path, rel_path: str, max_chars: int =
     return truncate_middle(target.read_text(encoding="utf-8"), head=max_chars // 2, tail=max_chars // 2)
 
 
+def _coverage_summary(telemetry: dict[str, Any], limit: int | None = None) -> str:
+    counts = telemetry["population_counts"]
+    labels = (("contrastive_fast_baselines", "short completions"),
+              ("friction_runs", "long, open, uncertain or non-completed runs"),
+              ("multi_attempts", "task labels spanning multiple segments"))
+    coverage = [f"{len(telemetry[key][:limit])} of {counts[key]} {label}" for key, label in labels]
+    return f"Observed at {telemetry['observed_at']}. Showing " + ", ".join(coverage) + "."
+
+
 def build_reflection_prompt(telemetry: dict[str, Any], project_root: pathlib.Path) -> str:
     """Assemble the complete contrastive prompt from SQLite telemetry and Markdown files."""
     tech_stack_md = read_memory_file(project_root, "tabilet/memory-bank/tech-stack.md")
@@ -511,15 +579,21 @@ def build_reflection_prompt(telemetry: dict[str, Any], project_root: pathlib.Pat
         listing = json.dumps({"milestones": down["milestones"], "skipped": down["skipped"]}, indent=2) \
             if down["milestones"] else "(no live downstream milestones are listed in suggested.txt)"
 
+    # Keep historical JSON keys for CLI consumers without teaching the model
+    # that a run segment represents a verification attempt.
+    segments = [{k: v for k, v in row.items() if k not in ("attempt_count", "max_attempt_duration_sec")}
+                for row in telemetry["multi_attempts"]]
+    short = [{k: v for k, v in row.items() if k != "verification_json"}
+             for row in telemetry["contrastive_fast_baselines"]]
     return PROMPT_TEMPLATE.format(
         milestone_id=telemetry["milestone"],
         project_root=project_root.name,
-        contrastive_fast_runs=json.dumps(telemetry["contrastive_fast_baselines"], indent=2),
+        contrastive_fast_runs=json.dumps(short, indent=2),
         friction_runs=json.dumps(telemetry["friction_runs"], indent=2),
-        multi_attempt_tasks=json.dumps(telemetry["multi_attempts"], indent=2),
+        multi_attempt_tasks=json.dumps(segments, indent=2),
         capture_status=telemetry["capture_mode"],
         turn_efficiency_and_traces=json.dumps(turn_and_traces, indent=2),
-        timing=timing_summary(telemetry),
+        timing=timing_summary(telemetry) + " " + _coverage_summary(telemetry),
         downstream_gate=gate,
         downstream_milestones=listing,
         current_tech_stack_md=tech_stack_md,
@@ -637,9 +711,7 @@ def generate_heuristic_proposal(telemetry: dict[str, Any]) -> str:
     analysis_points = [
         f"Analyzed {total} runs in milestone `{milestone}` (capture={telemetry.get('capture_mode')}).",
         timing_summary(telemetry),
-        f"Identified {len(fast)} fast 1st-attempt baseline runs executing under typical thresholds.",
-        f"Identified {len(friction)} high-latency or non-completed runs (>120s or failed/blocked).",
-        f"Found {len(multi)} tasks requiring multi-run retries before verification passed.",
+        _coverage_summary(telemetry, limit=5),
     ]
 
     proposal = f"""# Proposed Harness & Memory Bank Optimization
@@ -660,34 +732,47 @@ def generate_heuristic_proposal(telemetry: dict[str, Any]) -> str:
 
 ## 2. Telemetry Diagnostics
 
-### Fast Baseline Runs (What Succeeded Cleanly)
+### Short completions with a task observed in one segment
 """
     if fast:
-        proposal += "| Task | Duration (s) | Verification Output |\n|---|---|---|\n"
+        proposal += "| Task | Run | Duration (s) |\n|---|---|---|\n"
         for r in fast[:5]:
-            proposal += f"| `{r.get('task_label') or 'N/A'}` | {r.get('duration_sec')} | `{(r.get('verification_json') or '')[:80]}` |\n"
+            proposal += f"| `{r['task_label']}` | `{r['run_id']}` | {r['duration_sec']} |\n"
     else:
-        proposal += "No clean 1st-attempt baseline runs recorded.\n"
+        proposal += "No matching short completions recorded.\n"
 
     proposal += """
-### Friction & High-Latency Tasks (What Stalled)
+### Long, open, uncertain or non-completed runs
 """
     if friction:
-        proposal += "| Task | Duration (s) | Result | Exit / Reason |\n|---|---|---|---|\n"
+        proposal += "| Run | Task context | Duration (s) | State | Attribution | Last observation | Exit or reason |\n"
+        proposal += "|---|---|---|---|---|---|---|\n"
         for r in friction[:5]:
-            proposal += f"| `{r.get('task_label') or 'N/A'}` | {r.get('duration_sec')} | `{r.get('result')}` | {r.get('failure_reason') or r.get('exit_code') or 'None'} |\n"
+            state = "open" if r["open"] else r["result"]
+            duration = r["duration_sec"] if r["duration_sec"] is not None else "unknown"
+            detail = r["failure_reason"] or (r["exit_code"] if r["exit_code"] is not None else "unknown")
+            scope = "shared run, " if r["shared_run"] and r["attribution"] != "shared" else ""
+            proposal += (f"| `{r['run_id']}` | `{r['task_label']}` | {duration} | {state} "
+                         f"| {scope}{r['attribution']} | {r['last_observed_at']} | {detail} |\n")
     else:
-        proposal += "No high-latency or failed tasks detected.\n"
+        proposal += "No matching runs recorded.\n"
 
     proposal += """
-### Multi-Attempt Hotspots (Retry Loops)
+### Task labels spanning multiple run segments
+
+Segment counts alone cannot establish verification retries or outcomes.
 """
     if multi:
-        proposal += "| Task | Attempts | Outcomes | Max Attempt Duration (s) |\n|---|---|---|---|\n"
+        proposal += "| Scope | Task | Segments | Shared | Run outcomes | Longest timed segment (s) |\n"
+        proposal += "|---|---|---|---|---|---|\n"
         for m in multi[:5]:
-            proposal += f"| `{m.get('task_label')}` | {m.get('attempt_count')} | `{m.get('observed_outcomes')}` | {m.get('max_attempt_duration_sec')} |\n"
+            duration = m["max_segment_duration_sec"]
+            scope = m["status_path"] or m["milestone_id"] or "unknown"
+            proposal += (f"| `{scope}` | `{m['task_label']}` | {m['segment_count']} "
+                         f"| {m['shared_segments']} | {m['observed_outcomes']} "
+                         f"| {duration if duration is not None else 'unknown'} |\n")
     else:
-        proposal += "No multi-attempt retry hotspots detected.\n"
+        proposal += "No repeated task labels recorded.\n"
 
     down = telemetry.get("downstream", {})
     proposal += "\n### Downstream Milestones\n"
