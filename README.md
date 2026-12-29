@@ -276,6 +276,8 @@ after updating the skills.
   *(Start a new Codex session to load the updated skills.)*
 - **agy:**
   Re-run the [agy installation command](#12-install-for-your-agent) to pull the latest version from GitHub.
+- **Muse:**
+  Re-run the [Muse installation command](#12-install-for-your-agent). It first removes the existing `tabilet-skills` install and then installs the latest release bundle, which is also how Muse updates; there is no separate marketplace refresh for this bundle. Verify with `muse plugins list`.
 - **DSH:**
   Follow [update or removal](docs/DSH.md#update-or-remove) to update the companion package or replace the filesystem bundles under `$DSH_HOME/skills` with complete folders from the new release.
 - **Plain-file installs:**
@@ -328,6 +330,11 @@ authoritative documentation and manual task tracking.
   ```bash
   agy plugin uninstall memory-bank
   ```
+- **Muse:**
+  ```bash
+  muse plugins remove tabilet-skills
+  ```
+  Verify with `muse plugins list`.
 - **DSH:**
   ```bash
   dsh plugin --profile web remove tabilet-skills
