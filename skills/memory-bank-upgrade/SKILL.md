@@ -286,13 +286,14 @@ project adopts them, its stricter text stays binding. The proposal:
 - Creates `tabilet/memory-bank/test-policy.md` from the bundled asset. If an
   equivalent project rule file exists, propose reducing it to `Project
   specifics`, or declaring its path in `AGENTS.md`.
-- For a project that already has an older stock policy, compares `test-policy.md`
-  with the bundled one, replaces it with the bundled text and keeps its `Project
-  specifics`. Lists each rule the project changed and asks which to keep.
-- For race suites offer Risk-based race separately. Preserve prior coverage
-  unless the owner explicitly adopts it in the Slow list and approved planning
-  assigns Stage completion. Compare fallback, variants and closing acceptance
-  on repeat runs. Leave pending rescope to planning. Retaining prior cadence is compatible.
+- Compares older stock `test-policy.md` with the bundled policy,
+  replaces it with the bundled text and keeps its `Project specifics`.
+  Lists each rule the project changed and asks which to keep.
+- For race suites offer Risk-based race separately. Keep prior coverage unless
+  the owner explicitly adopts it in the Slow list and an approved, unconditional
+  milestone owns Stage completion and depends on every other milestone in the
+  stage. On repeat runs recheck ownership, fallback, variants and closing
+  acceptance. Leave pending rescope to planning. Prior cadence remains compatible.
 - On every adoption or repeat run, even with a current `test-policy.md`,
   compare behavior across the following files. Accept equivalent local rules
   and preserve approved overrides and project severity definitions.

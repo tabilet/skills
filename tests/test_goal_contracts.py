@@ -169,23 +169,53 @@ class GoalInstructionContracts(unittest.TestCase):
                 contract.write_text(contract.read_text().replace("../assets/test-policy.md.in", "elsewhere"))
                 self.assertTrue(checks.init_covers_template())
 
-    def test_synchronized_sizing_cap_is_rejected_even_when_copies_match(self):
+    def test_upgrade_keeps_race_coverage_until_both_approvals(self):
+        checks = repository_checks
+        path = "skills/memory-bank-upgrade/SKILL.md"
+        start, end = "Offer the stock test policy", "- On every adoption or repeat run,"
+        rules = checks.VERIFICATION_SECTIONS[path, start, end]
+        text = " ".join(checks.contract_text(path).split())
+        self.assertEqual([], checks.verification_section_problems(text, start, end, rules))
+        cases = {
+            "implicit adoption": ("the owner explicitly adopts it in the Slow list", "the Slow list mentions it"),
+            "either approval": ("Slow list and an approved", "Slow list or an approved"),
+            "missing owner": (" and an approved, unconditional milestone owns Stage completion "
+                              "and depends on every other milestone in the stage", ""),
+            "unapproved owner": ("an approved, unconditional milestone", "a proposed, unconditional milestone"),
+            "conditional owner": ("unconditional milestone", "conditional milestone"),
+            "partial dependencies": ("every other milestone in the stage", "some milestones in the stage"),
+            "repeat skips ownership": ("recheck ownership, fallback", "recheck fallback"),
+        }
+        for name, (old, new) in cases.items():
+            with self.subTest(name=name):
+                self.assertIn(old, text)
+                self.assertTrue(checks.verification_section_problems(text.replace(old, new), start, end, rules))
+
+    def test_synchronized_sizing_rewrap_passes_but_hard_cap_fails(self):
         checks = repository_checks
         copies = checks.SHARED_PLANNING_BLOCKS["milestone-sizing"]
+        targets = {ROOT / relative for relative in copies}
+        phrase = re.compile(rb"or\s+more\s+when\s+technically\s+coherent")
         read_bytes = pathlib.Path.read_bytes
 
-        def capped(path):
+        def sizing_text(path):
             data = read_bytes(path)
-            if path in targets:
-                return data.replace(b"or more when technically coherent", b"with a hard maximum of ten")
+            if path not in targets:
+                return data
+            if rewrap:
+                data, count = phrase.subn(b"or more when\ntechnically coherent", data)
+                self.assertEqual(1, count)
+            if capped:
+                data, count = phrase.subn(b"with a hard maximum of ten", data)
+                self.assertEqual(1, count)
             return data
 
-        targets = {ROOT / relative for relative in copies}
-        with mock.patch.object(pathlib.Path, "read_bytes", capped):
-            problems = checks.shared_planning_blocks()
-        self.assertEqual(len(copies), len(problems))
-        for relative in copies:
-            self.assertTrue(any(f"{relative}: milestone-sizing differs from the reviewed" in p for p in problems))
+        errors = [f"{relative}: milestone-sizing differs from the reviewed grouping rule" for relative in copies]
+        with mock.patch.object(pathlib.Path, "read_bytes", sizing_text):
+            for rewrap in (False, True):
+                for capped in (False, True):
+                    with self.subTest(rewrap=rewrap, capped=capped):
+                        self.assertEqual(errors if capped else [], checks.shared_planning_blocks())
 
     def test_verification_rules_are_required_in_the_consumed_section(self):
         checks = repository_checks

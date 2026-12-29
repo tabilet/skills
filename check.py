@@ -4603,9 +4603,11 @@ VERIFICATION_SECTIONS = {
     ("template/tabilet/memory-bank/tech-stack.md", "- **Stage qualification**", "- **Time limits**"): (
         "Closing milestone, Stage completion race variants", "end-to-end command with real pinned artifacts"),
     ("skills/memory-bank-upgrade/SKILL.md", "Offer the stock test policy", "- On every adoption or repeat run,"): (
-        "offer Risk-based race separately", "Preserve prior coverage unless the owner explicitly adopts it in the Slow list",
-        "approved planning assigns Stage completion", "Compare fallback, variants and closing acceptance on repeat runs",
-        "Leave pending rescope to planning", "Retaining prior cadence is compatible"),
+        "offer Risk-based race separately",
+        "Keep prior coverage unless the owner explicitly adopts it in the Slow list and an approved, unconditional "
+        "milestone owns Stage completion and depends on every other milestone in the stage.",
+        "On repeat runs recheck ownership, fallback, variants and closing acceptance",
+        "Leave pending rescope to planning", "Prior cadence remains compatible"),
     ("skills/memory-bank-upgrade/SKILL.md", "- On every adoption or repeat run,", "- Retires the older gate machinery"): (
         "even with a current `test-policy.md`", "Accept equivalent local rules",
         "preserve approved overrides and project severity definitions",
