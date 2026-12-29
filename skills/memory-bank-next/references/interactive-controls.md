@@ -140,12 +140,13 @@ never grants an unapproved exception or waives required acceptance evidence.
 ## Milestone check
 
 <!-- BEGIN SHARED milestone-check -->
-A **row check** is the fast check for one row: the build, the static checks and
-the project's fast suite, or the tests the row affects when the project names no
-fast suite. The **milestone check** is everything required to close a milestone:
+A **row check** runs the build, static checks and the project's fast suite
+(or tests the row affects if none is named). The **milestone check** requires
 the full suite, then every slow suite due. Default to every listed suite.
-Apply the project's approved schedules, including named milestones and any
-adopted race rules. Always include required stage completion checks.
+Follow approved schedules, including named milestones. Use Risk-based race
+only with explicit Slow list adoption and an approved milestone owning
+Stage completion. Otherwise keep prior race coverage. Always include
+required stage completion checks.
 
 Only green row checks are needed before a review. Run the milestone check once,
 after the whole-milestone review passes, on the reviewed state. The review pass

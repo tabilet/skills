@@ -170,7 +170,7 @@ no tool only for this.
   project's own tags with it.
   When races are due, run `go test -race -timeout=<limit>` per compatible
   group. Use `go list -race -deps -test` for concurrency reachability, then
-  apply the adopted scope. Both commands omit packages behind other tags.
+  apply the adopted scope. Both commands silently skip packages behind other tags.
   Give both the same `-tags=<tags>` per variant: project tags plus due,
   authorized suite tags. At stage close include all required variants,
   even deferred ones. For a race watch list,

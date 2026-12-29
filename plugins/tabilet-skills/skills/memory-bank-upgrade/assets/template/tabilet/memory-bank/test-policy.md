@@ -58,18 +58,17 @@ A project with none skips this section.
   Default to every milestone. Follow named schedules subject to the
   stage exception above. The full suite leaves these out, so no test runs
   twice in the same build.
-- Select relevant units from each build's dependency graph. Keep project
-  options and include units unique to other due or stage-required variants.
-  Full races cover every unit that can reach concurrent code through its own
-  code, its tests or its dependencies.
+- Select relevant units from each build's dependency graph with project
+  options. Include units unique to required variants. Full races cover every
+  unit that can reach concurrent code through its own code, its tests or its
+  dependencies, even if it starts no concurrent work.
 - Use **Risk-based race** only with explicit Slow list adoption and an
   approved milestone owning **Stage completion**. Otherwise keep prior
   coverage. Honor all watches and acceptance.
 - Under Risk-based race, record scope and reasons in verification.
   Reassess the reviewed change and fixes. Run races on affected units and
   consumers for plausible concurrency impact. Race fixes require a fresh
-  instrumented regression.
-  Run full race coverage for uncertainty or independent release.
+  instrumented regression. Run all races if unsure or releasing before stage close.
   Other ordinary changes need no routine races. **Stage completion** runs
   full races fresh without exclusions across all required variants, even
   those never run.

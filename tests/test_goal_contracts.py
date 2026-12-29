@@ -66,7 +66,9 @@ class GoalInstructionContracts(unittest.TestCase):
             "order reversed": ("the full suite, then every slow suite due",
                                "every slow suite due, then the full suite"),
             "missing schedule skips suites": ("Default to every listed suite.", "Default to no slow checks."),
-            "unapproved narrowing": ("any adopted race rules", "the latest stock race rules"),
+            "owner alone": ("explicit Slow list adoption and an approved milestone", "an approved milestone"),
+            "schedule alone": (" and an approved milestone owning Stage completion", ""),
+            "partial horizon": ("Otherwise keep prior race coverage.", "Otherwise defer all races."),
             "closure check optional": ("Always include required stage completion checks.",
                                       "Defer stage completion checks until after retirement."),
             "pending proof blocks the review": ("the review may close with that", "the review must not close with that"),
@@ -117,7 +119,7 @@ class GoalInstructionContracts(unittest.TestCase):
             (policy, "Honor all watches and acceptance", "Defer all watches and acceptance"),
             (policy, "affected units and consumers", "edited units only"),
             (policy, "a fresh instrumented regression", "an ordinary test"),
-            (policy, "full race coverage for uncertainty or independent release", "targeted coverage for releases"),
+            (policy, "all races if unsure or releasing before stage close", "targeted coverage for releases"),
             (policy, "fresh without exclusions across all required variants, even those never run",
                      "with cached results for previously run variants only"),
             (profile, "per variant: project tags plus due, authorized suite tags", "for the default build"),
@@ -166,6 +168,24 @@ class GoalInstructionContracts(unittest.TestCase):
                 policy.write_bytes(original)
                 contract.write_text(contract.read_text().replace("../assets/test-policy.md.in", "elsewhere"))
                 self.assertTrue(checks.init_covers_template())
+
+    def test_synchronized_sizing_cap_is_rejected_even_when_copies_match(self):
+        checks = repository_checks
+        copies = checks.SHARED_PLANNING_BLOCKS["milestone-sizing"]
+        read_bytes = pathlib.Path.read_bytes
+
+        def capped(path):
+            data = read_bytes(path)
+            if path in targets:
+                return data.replace(b"or more when technically coherent", b"with a hard maximum of ten")
+            return data
+
+        targets = {ROOT / relative for relative in copies}
+        with mock.patch.object(pathlib.Path, "read_bytes", capped):
+            problems = checks.shared_planning_blocks()
+        self.assertEqual(len(copies), len(problems))
+        for relative in copies:
+            self.assertTrue(any(f"{relative}: milestone-sizing differs from the reviewed" in p for p in problems))
 
     def test_verification_rules_are_required_in_the_consumed_section(self):
         checks = repository_checks

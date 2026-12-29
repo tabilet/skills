@@ -1,7 +1,7 @@
 {
   "schema": "tabilet.goal-protocol/v1",
   "version": "2.36.0",
-  "sha256": "beed93ae48fbc99a516a57b8a2d97cca26afa2f6d0352c4e5c31be9cd2fd0690",
+  "sha256": "b9e6db7d4cd76fcc8c888f0f87f37b960dc266f9db13f320ad1e7974ce0c8837",
   "released": [
     {
       "sha256": "b1ff0a748420bed7473b8109e0381ba42b188a8aa67575a9f4ee8c8768f37439",

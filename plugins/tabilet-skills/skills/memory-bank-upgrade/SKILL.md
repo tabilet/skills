@@ -33,7 +33,8 @@ open questions and unfinished work in non-interactive runs.
 Keep one execution owner for the active ledger across sessions and launchers.
 Native todos, session completion and native goal state do not replace milestone
 acceptance or authorize concurrent ledger writers. Stop ledger execution before
-applying upgrades.
+applying upgrades. Otherwise another session could advance tasks while their
+rules are changing.
 
 For required amendments, optional discoveries or parent closure, read
 [the milestone-family contract](references/milestone-families.md). Apply its

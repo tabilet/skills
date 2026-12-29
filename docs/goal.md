@@ -526,6 +526,11 @@ still run where promised.
 | Uncertain impact or scope, or an independent release | All applicable races |
 | **Stage completion** | Complete, fresh, fully instrumented race suite |
 
+An independent release ships or deploys a milestone's result for use before
+stage completion. Concurrency impact is plausible when a supported path through
+the change or its consumers could alter shared access, ordering, lifetimes or
+cancellation. If you cannot establish the scope, run all applicable races.
+
 For example, changing a label in a concurrent package alone need not trigger
 a race run. Changing when a worker releases shared state can affect its callers.
 Check the actual change, tests and dependencies again after repairs and record

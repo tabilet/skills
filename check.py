@@ -1569,6 +1569,14 @@ def prompt_byte_budgets():
     return problems
 
 
+# A synchronized edit can still turn the sizing guideline into a quota.
+MILESTONE_SIZING_CONTRACT = (
+    "Group related implementation tasks into one milestone, typically 6–10 tasks or more when technically coherent. "
+    "Use smaller milestones only when dependencies, risk, independent deliverability or verification costs justify them. "
+    "Never add work or split a coherent milestone just to hit a task count."
+)
+
+
 @check("shared planning policy blocks are byte-identical")
 def shared_planning_blocks():
     problems = []
@@ -1582,6 +1590,8 @@ def shared_planning_blocks():
                 problems.append(f"{relative}: missing/duplicate/reversed shared block {name}")
                 continue
             block = data.split(start, 1)[1].split(end, 1)[0]
+            if name == "milestone-sizing" and " ".join(block.decode().split()) != MILESTONE_SIZING_CONTRACT:
+                problems.append(f"{relative}: milestone-sizing differs from the reviewed grouping rule")
             if name == "scope-control-planning" and len(block) > SCOPE_PLANNING_MAX_BYTES:
                 problems.append(f"{relative}: {name} has {len(block)} bytes, limit {SCOPE_PLANNING_MAX_BYTES}")
             if baseline is None:
@@ -1722,11 +1732,12 @@ def configurable_review_limit():
 
 # The shared rule in full, one sentence per entry. Fragments let an edit reverse a rule unseen.
 MILESTONE_CHECK_CONTRACT = (
-    "A **row check** is the fast check for one row: the build, the static checks and the project's fast "
-    "suite, or the tests the row affects when the project names no fast suite.",
-    "The **milestone check** is everything required to close a milestone: the full suite, then every slow suite due.",
+    "A **row check** runs the build, static checks and the project's fast suite (or tests the row affects if none is named).",
+    "The **milestone check** requires the full suite, then every slow suite due.",
     "Default to every listed suite.",
-    "Apply the project's approved schedules, including named milestones and any adopted race rules.",
+    "Follow approved schedules, including named milestones.",
+    "Use Risk-based race only with explicit Slow list adoption and an approved milestone owning Stage completion.",
+    "Otherwise keep prior race coverage.",
     "Always include required stage completion checks.",
     "Only green row checks are needed before a review.",
     "Run the milestone check once, after the whole-milestone review passes, on the reviewed state.",
@@ -1829,9 +1840,9 @@ def milestone_check_text_problems(relative, text):
 # Rules a small edit can reverse. Phrase checks missed such edits in several reviews, so each
 # section is also pinned whole: after reviewing a change, record the fingerprint the failure prints.
 PINNED_RULE_SECTIONS = {
-    ("template/tabilet/memory-bank/test-policy.md", "# ", "## Project specifics"): "8ade153e4559c539",
+    ("template/tabilet/memory-bank/test-policy.md", "# ", "## Project specifics"): "49c2ef6355a27581",
     ("template/tabilet/memory-bank/status-M01.md", "Write one line per row check", "Resumes, compaction"): "1c31d26e4a14be3d",
-    ("skills/memory-bank-init/references/testing-profiles.md", "- `golight`:", "- `rustlight`:"): "f25e8ab87d9b803d",
+    ("skills/memory-bank-init/references/testing-profiles.md", "- `golight`:", "- `rustlight`:"): "2cb3b4c0fcabb758",
 }
 
 
@@ -4548,7 +4559,7 @@ VERIFICATION_SECTIONS = {
         "record scope and reasons in verification", "Reassess the reviewed change and fixes",
         "Run races on affected units and consumers for plausible concurrency impact",
         "Race fixes require a fresh instrumented regression",
-        "Run full race coverage for uncertainty or independent release", "Other ordinary changes need no routine races",
+        "Run all races if unsure or releasing before stage close", "Other ordinary changes need no routine races",
         "**Stage completion** runs full races fresh without exclusions across all required variants, even those never run",
         "Group compatible units within approved failure stops",
         "only for measured memory or timing needs or approved constraints",
@@ -4566,6 +4577,7 @@ VERIFICATION_SECTIONS = {
         "unrelated control stays cached", "worthwhile net wall-time saving and owner approval",
         "Recheck affected units when inputs, options, tools or launchers change"),
     (TEST_PROFILES, "- `golight`:", "- `rustlight`:"): (
+        "Both commands silently skip packages behind other tags",
         "When races are due", "apply the adopted scope", "Give both the same `-tags=<tags>` per variant",
         "`go test -timeout=<limit>` per compatible group of fast packages",
         "Adding `-v` later cannot recover earlier skip evidence and can prevent reuse of a cached pass",
@@ -4639,9 +4651,14 @@ VERIFICATION_SECTIONS = {
         "Upgrade 向项目所有者报告启动脚本需要的修复，脚本保持原样",),
 }
 for _path in SHARED_PLANNING_BLOCKS["race-planning"]:
+    VERIFICATION_SECTIONS[_path, "<!-- END SHARED milestone-sizing -->", "<!-- BEGIN SHARED race-planning -->"] = (
+        ("Only for projects with race suites, propose **Risk-based race** by default", "show the schedule and fallback for approval")
+        if _path == "skills/memory-bank-init/SKILL.md" else
+        ("Follow the project's adopted race schedule", "Switching an existing project to **Risk-based race** requires explicit Upgrade adoption"))
     VERIFICATION_SECTIONS[_path, "<!-- BEGIN SHARED race-planning -->", "<!-- END SHARED race-planning -->"] = (
-        "Only for projects with race suites", "propose **Risk-based race** by default at Init",
-        "Existing projects require explicit Upgrade adoption", "Preserve stricter checks",
+        "Preserve stricter checks",
+        "Concurrency impact is plausible when a supported path through the change or its consumers could alter shared access",
+        "An independent release ships or deploys the milestone's result for use before stage completion",
         "Until adoption and an approved closing milestone, keep prior coverage (default every milestone)",
         "including for implicit stages and partial horizons", "Never infer closure from the last active milestone",
         "is unconditional and depends on every other milestone in the stage", "Put **Stage completion** in its acceptance and verification",
@@ -4888,8 +4905,8 @@ def test_policy_and_convergent_review_gate():
             "The full suite leaves these out, so no test runs twice in the same build",
             "Follow named schedules subject to the stage exception above",
             "every suite that used those exclusions earlier in the stage, covering all the units and build options of those runs",
-            "Keep project options and include units unique to other due or stage-required variants",
-            "Select relevant units from each build's dependency graph",
+            "Select relevant units from each build's dependency graph with project options",
+            "Include units unique to required variants", "even if it starts no concurrent work",
             "Under the Python API runner, a line from before the run stays and the new one goes below it",
             "Never skip a test in the only variant that can prove it",
             "never a wrapper, controller or helper",
@@ -5019,6 +5036,7 @@ def test_policy_and_convergent_review_gate():
                          "`INSTRUMENTATION_SCOPE`", "including an unapproved draft"),
         "docs/propose.md": ("the proposal includes a scope pass", "An agent never assigns one"),
         "docs/zh/goal.md": ("{#test-policy-and-real-effect-checks}", "只有经过鉴定且输入未变的单元才能复用测试结果",
+                            "完整插桩，运行全部竞态测试，不复用缓存的测试结果",
                             "先运行完整测试集，再运行本次应执行的各个慢速测试集", "间歇性失败原因不明", "确认该测试能够结束",
                             "同样按 Lower 处理", "`INSTRUMENTATION_SCOPE`", "包括尚未批准的草稿"),
         "docs/zh/propose.md": ("范围审视", "agent 绝不自行指定"),
