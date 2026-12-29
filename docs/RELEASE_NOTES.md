@@ -1,3 +1,43 @@
+# memory-bank v2.37.0
+
+Planning now groups related work into coherent milestones without a task cap,
+and projects with race suites can schedule race checks by impact instead of
+running them in full at every milestone — while stage completion keeps
+complete, fresh coverage.
+
+- **Coherent milestones, no task cap.** Init, Propose and Reconcile group
+  related implementation tasks into one milestone, typically 6–10 tasks or
+  more when technically coherent. Smaller milestones need a reason —
+  dependencies, risk, independent deliverability or verification costs — and
+  work is never added or split just to hit a task count.
+- **Risk-based race, adopted explicitly.** New projects with race suites are
+  proposed the schedule at Init. Existing projects adopt it only through
+  `memory-bank-upgrade`. Until the Slow list adopts the schedule and an
+  approved milestone owns Stage completion, prior coverage stays in force
+  (default every milestone), including for implicit stages and partial
+  horizons; closure is never inferred from the last active milestone.
+- **Stage completion keeps full coverage.** The closing milestone is
+  unconditional, depends on every other milestone in the stage, and runs the
+  complete, fresh, fully instrumented race suite across all required
+  variants, even deferred ones, inside its milestone check. The obligation
+  transfers by approved replanning if that milestone is cancelled, replaced
+  or followed by more work in the stage, and unresolved coverage blocks
+  stage completion.
+- **Impact decides routine races.** Under the adopted schedule, races run on
+  affected units and consumers for plausible concurrency impact, and race
+  fixes require a fresh instrumented regression. Uncertain scope or an
+  independent release gets full races; ordinary changes with no plausible
+  impact need no routine race run. Named race watches and earlier acceptance
+  proof stay due with their owners.
+
+Existing projects keep their approved race coverage until they explicitly
+adopt the schedule through `memory-bank-upgrade` and approved planning
+assigns Stage completion. Retaining the prior cadence is always compatible.
+
+The stock `GOAL.md` fingerprint is now
+`b9e6db7d4cd76fcc8c888f0f87f37b960dc266f9db13f320ad1e7974ce0c8837`.
+Recheck protocol identity before resuming an approved run.
+
 # memory-bank v2.36.0
 
 The first repair now traces the failed assumption before changing code, so a
