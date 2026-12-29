@@ -119,6 +119,13 @@ For stage work, use the bundled [stage contract](references/stages.md) to show
 the intended overview, stable IDs, current stage, and any change to executable
 scope. Do not present a context-only stage proposal as a delivery commitment.
 
+<!-- BEGIN SHARED milestone-sizing -->
+Group related implementation tasks into one milestone, typically 6–10 tasks
+or more when technically coherent. Use smaller milestones only when
+dependencies, risk, independent deliverability or verification costs justify
+them. Never add work or split a coherent milestone just to hit a task count.
+<!-- END SHARED milestone-sizing -->
+
 Present one complete approval request proportionate to the change. State the intended outcome and rationale, current evidence and assumptions, any decision still needed, the affected existing or proposed milestone and row owners, candidate promotion or deferral, approved priority and dependencies, acceptance and planned verification, compatibility or migration expectations, downstream effects, evolution and optional goal-input action, and every exact create/merge/preserve/remove file action. For a new milestone, propose an unused permanent status ID and lane reserved against active and retired records; allocate it only after approval. A small row addition needs only the facts and file actions that affect it.
 For a stage-context-only proposal, identify the tentative intent, evidence,
 assumptions, and exact file actions without fabricating task acceptance or

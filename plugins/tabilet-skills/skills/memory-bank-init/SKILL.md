@@ -247,6 +247,13 @@ in the active horizon or disposable goal input.
 A matching archive and status lane/number is not an ID collision and does not
 justify renaming an existing status ID.
 
+<!-- BEGIN SHARED milestone-sizing -->
+Group related implementation tasks into one milestone, typically 6–10 tasks
+or more when technically coherent. Use smaller milestones only when
+dependencies, risk, independent deliverability or verification costs justify
+them. Never add work or split a coherent milestone just to hit a task count.
+<!-- END SHARED milestone-sizing -->
+
 Rules:
 
 - A milestone is a narrow, complete, independently verifiable vertical slice.

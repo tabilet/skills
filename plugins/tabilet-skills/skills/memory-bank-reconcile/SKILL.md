@@ -204,6 +204,13 @@ Use these ownership rules:
 - Do not create work for resolved, unsupported, or duplicate findings. Route an
   outside-ownership finding to its named owner without mutating another project.
 
+<!-- BEGIN SHARED milestone-sizing -->
+Group related implementation tasks into one milestone, typically 6–10 tasks
+or more when technically coherent. Use smaller milestones only when
+dependencies, risk, independent deliverability or verification costs justify
+them. Never add work or split a coherent milestone just to hit a task count.
+<!-- END SHARED milestone-sizing -->
+
 Propose the next unused status ID and lane for every new remediation milestone,
 but do not allocate it until approval. Include task-sized rows, milestone
 acceptance, verification, dependencies, compatibility/migration expectations,

@@ -1495,6 +1495,11 @@ SHARED_PLANNING_BLOCKS = {
         "skills/memory-bank-reconcile/references/plan-update.md",
         "skills/memory-bank-upgrade/SKILL.md",
     ),
+    "milestone-sizing": (
+        "skills/memory-bank-init/SKILL.md",
+        "skills/memory-bank-propose/SKILL.md",
+        "skills/memory-bank-reconcile/SKILL.md",
+    ),
     "continuous-launch-planning": (
         "skills/memory-bank-init/references/write-contract.md",
         "skills/memory-bank-propose/references/plan-update.md",
