@@ -68,6 +68,9 @@ milestone that completes the stage, as part of its milestone check.
 That milestone depends on every other milestone in the stage, so plan it with the
 stage's final horizon, which an earlier partial horizon need not include. Move the
 obligation if a later milestone joins the stage or that milestone is cancelled.
+Under an adopted Risk-based race schedule, give that same closing milestone
+the Stage completion race job even without end-to-end qualification. Transfer
+it under the same rule. Keep prior race coverage until the owner is approved.
 
 Revisit stages through an approved planning proposal. Distinguish enriching a
 stage's context from explicitly requesting executable milestones. When adopting

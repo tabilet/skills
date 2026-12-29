@@ -20,25 +20,20 @@ toolkit. Report unavailable logging as a gap without changing workflow approvals
 or outcomes. Inside the API runner, its recorder owns the lifecycle; do not start
 a duplicate audit run.
 
-Compare the project's adopted workflow with the contract bundled in this skill,
-propose precise file actions, then apply only the approved changes. Installing
-this skill does not migrate a project. An upgrade changes operating rules; it
-does not complete tasks, replan delivery, or retire old milestones.
+Compare adopted rules to this bundle. Propose exact file actions and apply
+only approved changes. Never complete tasks, replan or retire milestones.
 
-Resolve missing information through safe inspection first. If required files,
-bundled resources, verification commands, permissions, or user answers are unavailable,
-stop the affected workflow step and report what is missing. Continue independent
-work within the authorized scope; a write-gated workflow still makes no writes
-before approval. Do not invent evidence, bypass permissions, or infer approval
-from silence or process exit. Resume the blocked step when its capability is
-restored or the required answer or approval is supplied. In a non-interactive
-run, report unresolved questions and incomplete work.
+Inspect safely first. If required files, bundled resources, verification
+commands, permissions, or user answers are unavailable, stop the affected
+workflow step and report the gap. Resume when resolved. Continue independent
+authorized work. Never write before approval, invent evidence,
+bypass permissions or infer approval from silence or process exit. Report
+open questions and unfinished work in non-interactive runs.
 
 Keep one execution owner for the active ledger across sessions and launchers.
-Native todos, session completion, and native goal state do not replace milestone
-acceptance or authorize concurrent ledger writers. Stop execution on that ledger
-before applying an upgrade; a second session cannot safely merge its rules while
-another writer advances tasks.
+Native todos, session completion and native goal state do not replace milestone
+acceptance or authorize concurrent ledger writers. Stop ledger execution before
+applying upgrades.
 
 For required amendments, optional discoveries or parent closure, read
 [the milestone-family contract](references/milestone-families.md). Apply its
@@ -293,6 +288,10 @@ project adopts them, its stricter text stays binding. The proposal:
 - For a project that already has an older stock policy, compares `test-policy.md`
   with the bundled one, replaces it with the bundled text and keeps its `Project
   specifics`. Lists each rule the project changed and asks which to keep.
+- For race suites offer Risk-based race separately. Preserve prior coverage
+  unless the owner explicitly adopts it in the Slow list and approved planning
+  assigns Stage completion. Compare fallback, variants and closing acceptance
+  on repeat runs. Leave pending rescope to planning. Retaining prior cadence is compatible.
 - On every adoption or repeat run, even with a current `test-policy.md`,
   compare behavior across the following files. Accept equivalent local rules
   and preserve approved overrides and project severity definitions.

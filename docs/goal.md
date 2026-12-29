@@ -509,8 +509,33 @@ run tests fresh while reusing permitted build artifacts. There are three checks.
 - **Row check**, before a row is done or reviewed and after each fix: the build,
   static checks, then the fast suite. In a small project that is the whole suite.
 - **Milestone check**, once, after the whole review passes: the full suite, then
-  each slow suite, such as race, integration or browser tests. The review pass is
+  each slow suite due, such as race, integration or browser tests. The review pass is
   provisional until it succeeds. A slow suite can be assigned to named milestones.
+
+By default every listed suite runs. **Risk-based race** takes effect only
+when the project's Slow list adopts it and an approved milestone owns
+**Stage completion**. Until then, keep the previous coverage. Other slow
+suites keep their schedules. Required acceptance tests and race watches
+still run where promised.
+
+| Reviewed change or milestone | Race coverage under this schedule |
+|---|---|
+| Ordinary change with no plausible concurrency impact | No routine race run |
+| Plausible concurrency impact | Affected units and consumers |
+| Race defect repair | Affected coverage plus a fresh instrumented regression |
+| Uncertain impact or scope, or an independent release | All applicable races |
+| **Stage completion** | Complete, fresh, fully instrumented race suite |
+
+For example, changing a label in a concurrent package alone need not trigger
+a race run. Changing when a worker releases shared state can affect its callers.
+Check the actual change, tests and dependencies again after repairs and record
+the scope and reasons in verification. A watch requires evidence that the named
+test ran and passed under instrumentation. Capture this from the first run.
+
+The closing milestone runs the job on the reviewed integrated state before
+retirement. Include all required build variants, even those deferred throughout
+the stage. Cover overlapping requirements once per configuration. Missing
+evidence blocks closure.
 
 Planning names the slow suite in an acceptance line that needs one. The review
 confirms that the suite covers the line and leaves the result `pending`; the

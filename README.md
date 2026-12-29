@@ -730,7 +730,11 @@ the **Execution harnesses** table in `tabilet/memory-bank/tech-stack.md`; a row
 reaches `[+]` only after required checks pass.
 
 At milestone closure, run the whole-milestone review, then the milestone check:
-the full suite and every slow suite, once. After each blocking (P1 or higher) fix or other review change, the
+the full suite and every slow suite due, once. With [risk-based race scheduling](docs/goal.md#test-policy-and-real-effect-checks),
+the approved closing milestone runs the complete race suite fresh with full
+instrumentation. Earlier checks follow the project's approved schedule.
+
+After each blocking (P1 or higher) fix or other review change, the
 next iteration reviews only the prior blocking findings, the change since the
 reviewed state and its direct consumers; P2 and Lower findings are fixed now or
 carried in the `Open review findings` register. A

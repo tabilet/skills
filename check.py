@@ -1495,6 +1495,11 @@ SHARED_PLANNING_BLOCKS = {
         "skills/memory-bank-reconcile/references/plan-update.md",
         "skills/memory-bank-upgrade/SKILL.md",
     ),
+    "race-planning": (
+        "skills/memory-bank-init/SKILL.md",
+        "skills/memory-bank-propose/SKILL.md",
+        "skills/memory-bank-reconcile/SKILL.md",
+    ),
     "milestone-sizing": (
         "skills/memory-bank-init/SKILL.md",
         "skills/memory-bank-propose/SKILL.md",
@@ -1719,10 +1724,10 @@ def configurable_review_limit():
 MILESTONE_CHECK_CONTRACT = (
     "A **row check** is the fast check for one row: the build, the static checks and the project's fast "
     "suite, or the tests the row affects when the project names no fast suite.",
-    "The **milestone check** is everything required to close a milestone: the full suite, then every slow"
-    " suite the project lists, such as race, integration or browser suites.",
-    "A slow suite that the list assigns to other named milestones runs only there, apart from the full "
-    "run that the test policy asks of the milestone that completes a stage.",
+    "The **milestone check** is everything required to close a milestone: the full suite, then every slow suite due.",
+    "Default to every listed suite.",
+    "Apply the project's approved schedules, including named milestones and any adopted race rules.",
+    "Always include required stage completion checks.",
     "Only green row checks are needed before a review.",
     "Run the milestone check once, after the whole-milestone review passes, on the reviewed state.",
     "The review pass is provisional until the milestone check passes.",
@@ -1824,9 +1829,9 @@ def milestone_check_text_problems(relative, text):
 # Rules a small edit can reverse. Phrase checks missed such edits in several reviews, so each
 # section is also pinned whole: after reviewing a change, record the fingerprint the failure prints.
 PINNED_RULE_SECTIONS = {
-    ("template/tabilet/memory-bank/test-policy.md", "# ", "## Project specifics"): "d0e32b7fdbfebe41",
+    ("template/tabilet/memory-bank/test-policy.md", "# ", "## Project specifics"): "8ade153e4559c539",
     ("template/tabilet/memory-bank/status-M01.md", "Write one line per row check", "Resumes, compaction"): "1c31d26e4a14be3d",
-    ("skills/memory-bank-init/references/testing-profiles.md", "- `golight`:", "- `rustlight`:"): "34e1af82e195932c",
+    ("skills/memory-bank-init/references/testing-profiles.md", "- `golight`:", "- `rustlight`:"): "f25e8ab87d9b803d",
 }
 
 
@@ -4304,8 +4309,8 @@ V213_CONTRACTS = {
         "Keep flags identical for equivalent row and full runs", "a different `-timeout` misses the cache",
         "behind a build tag, so `./...` leaves them out", "add `-v` from the first run",
         "`go list -race -deps -test`", "An explicit `-tags` replaces any tags set in `GOFLAGS`",
-        "the project's own, plus those of the slow suites due and authorized in this milestone",
-        "add the tags of the race runs it repeats",
+        "project tags plus due, authorized suite tags",
+        "At stage close include all required variants, even deferred ones",
         "tests only the crate it names", "the last state that passed",
         "Do not use `-short` to select the fast suite", "Use `-count=1` for fresh groups",
         "excludes third-party\n  modules only",
@@ -4537,6 +4542,14 @@ VERIFICATION_SECTIONS = {
         "an unaffected cached control", "net wall-time saving worth the cost. Otherwise stay fresh",
         "without cached results or `INSTRUMENTATION_SCOPE` exclusions"),
     (TEST_POLICY_FILE, "## Slow suites", "## Writing tests"): (
+        "Default to every milestone", "Full races cover every unit that can reach concurrent code",
+        "only with explicit Slow list adoption and an approved milestone owning **Stage completion**",
+        "Otherwise keep prior coverage", "Honor all watches and acceptance",
+        "record scope and reasons in verification", "Reassess the reviewed change and fixes",
+        "Run races on affected units and consumers for plausible concurrency impact",
+        "Race fixes require a fresh instrumented regression",
+        "Run full race coverage for uncertainty or independent release", "Other ordinary changes need no routine races",
+        "**Stage completion** runs full races fresh without exclusions across all required variants, even those never run",
         "Group compatible units within approved failure stops",
         "only for measured memory or timing needs or approved constraints",
         "When a suite's time doubles, record a finding, not a failure"),
@@ -4553,6 +4566,7 @@ VERIFICATION_SECTIONS = {
         "unrelated control stays cached", "worthwhile net wall-time saving and owner approval",
         "Recheck affected units when inputs, options, tools or launchers change"),
     (TEST_PROFILES, "- `golight`:", "- `rustlight`:"): (
+        "When races are due", "apply the adopted scope", "Give both the same `-tags=<tags>` per variant",
         "`go test -timeout=<limit>` per compatible group of fast packages",
         "Adding `-v` later cannot recover earlier skip evidence and can prevent reuse of a cached pass",
         "Partition each selection, including race, by compatible flags, deadlines and freshness",
@@ -4572,6 +4586,14 @@ VERIFICATION_SECTIONS = {
         "Preserve superseded text under the adopted journal rules", "Report implementation gaps to project owners",
         "Never edit launchers or run qualification experiments during Upgrade",
         "Retire obsolete freshness rules only with explicit owner approval"),
+    ("template/tabilet/memory-bank/tech-stack.md", "- **Slow list**", "- **Result cache**"): (
+        "Risk-based race and fallback if adopted",),
+    ("template/tabilet/memory-bank/tech-stack.md", "- **Stage qualification**", "- **Time limits**"): (
+        "Closing milestone, Stage completion race variants", "end-to-end command with real pinned artifacts"),
+    ("skills/memory-bank-upgrade/SKILL.md", "Offer the stock test policy", "- On every adoption or repeat run,"): (
+        "offer Risk-based race separately", "Preserve prior coverage unless the owner explicitly adopts it in the Slow list",
+        "approved planning assigns Stage completion", "Compare fallback, variants and closing acceptance on repeat runs",
+        "Leave pending rescope to planning", "Retaining prior cadence is compatible"),
     ("skills/memory-bank-upgrade/SKILL.md", "- On every adoption or repeat run,", "- Retires the older gate machinery"): (
         "even with a current `test-policy.md`", "Accept equivalent local rules",
         "preserve approved overrides and project severity definitions",
@@ -4616,6 +4638,19 @@ VERIFICATION_SECTIONS = {
     ("docs/zh/upgrade.md", "Upgrade 会核对现行指令", "已有旧版策略的项目"): (
         "Upgrade 向项目所有者报告启动脚本需要的修复，脚本保持原样",),
 }
+for _path in SHARED_PLANNING_BLOCKS["race-planning"]:
+    VERIFICATION_SECTIONS[_path, "<!-- BEGIN SHARED race-planning -->", "<!-- END SHARED race-planning -->"] = (
+        "Only for projects with race suites", "propose **Risk-based race** by default at Init",
+        "Existing projects require explicit Upgrade adoption", "Preserve stricter checks",
+        "Until adoption and an approved closing milestone, keep prior coverage (default every milestone)",
+        "including for implicit stages and partial horizons", "Never infer closure from the last active milestone",
+        "is unconditional and depends on every other milestone in the stage", "Put **Stage completion** in its acceptance and verification",
+        "complete, fresh, fully instrumented race suite on the reviewed integrated state within its milestone check",
+        "If cancelled, replaced or followed by more work in the stage, transfer the obligation by approved replanning",
+        "Unresolved coverage blocks stage completion", "Package reachability alone does not imply impact",
+        "Plan affected races for plausible concurrency impact and a fresh instrumented regression for race fixes",
+        "Keep named watches and earlier acceptance proof with their owners", "Require full races for independent releases",
+        "Never add a race suite to apply this rule")
 for _path in SHARED_PLANNING_BLOCKS["verification-environment-preflight"]:
     VERIFICATION_SECTIONS[_path, PREFLIGHT_START, PREFLIGHT_END] = (
         "`standard` adds no light-profile constraints", "Independently adopted stock test-policy requirements",
@@ -4851,11 +4886,10 @@ def test_policy_and_convergent_review_gate():
             "or the whole suite when you cannot tell",
             "The full suite, then each slow suite", "Skip what still has a valid pass",
             "The full suite leaves these out, so no test runs twice in the same build",
-            "one the list assigns to named milestones runs only there, apart from the stage exception above",
+            "Follow named schedules subject to the stage exception above",
             "every suite that used those exclusions earlier in the stage, covering all the units and build options of those runs",
-            "The project's own build options always apply",
-            "when that option belongs to a suite due in this milestone or to the stage exception above",
-            "Read this from the dependency graph of that same build",
+            "Keep project options and include units unique to other due or stage-required variants",
+            "Select relevant units from each build's dependency graph",
             "Under the Python API runner, a line from before the run stays and the new one goes below it",
             "Never skip a test in the only variant that can prove it",
             "never a wrapper, controller or helper",
@@ -4985,7 +5019,7 @@ def test_policy_and_convergent_review_gate():
                          "`INSTRUMENTATION_SCOPE`", "including an unapproved draft"),
         "docs/propose.md": ("the proposal includes a scope pass", "An agent never assigns one"),
         "docs/zh/goal.md": ("{#test-policy-and-real-effect-checks}", "只有经过鉴定且输入未变的单元才能复用测试结果",
-                            "先运行完整测试集，再运行每个慢速测试集", "间歇性失败原因不明", "确认该测试能够结束",
+                            "先运行完整测试集，再运行本次应执行的各个慢速测试集", "间歇性失败原因不明", "确认该测试能够结束",
                             "同样按 Lower 处理", "`INSTRUMENTATION_SCOPE`", "包括尚未批准的草稿"),
         "docs/zh/propose.md": ("范围审视", "agent 绝不自行指定"),
         "docs/zh/upgrade.md": (trigger_selection, "等效的本地规则可以保留",

@@ -248,6 +248,13 @@ asks which to keep. An approved project
 contract or an owner-set limit is shown to you, never dropped silently. Old counters
 and waiter records stay as written.
 
+[Risk-based race scheduling](goal.md#test-policy-and-real-effect-checks)
+requires a separate choice. Updating the policy or the installed skills
+preserves your existing race coverage. To change it, approve the Slow list
+schedule and fallback, then confirm that the approved closing milestone
+owns all **Stage completion** variants. Any needed change to planned work
+goes through planning. You can retain stricter checks indefinitely.
+
 In `milestone.md`, the closure step reuses the milestone check result, and the safe
 capacity refusal rule and its register note are added. A milestone in progress finishes
 under the rules it started with, so Upgrade proposes applying the change after it

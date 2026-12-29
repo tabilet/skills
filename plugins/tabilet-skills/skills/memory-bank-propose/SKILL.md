@@ -126,6 +126,35 @@ dependencies, risk, independent deliverability or verification costs justify
 them. Never add work or split a coherent milestone just to hit a task count.
 <!-- END SHARED milestone-sizing -->
 
+<!-- BEGIN SHARED race-planning -->
+Only for projects with race suites, propose **Risk-based race** by default
+at Init. Existing projects require explicit Upgrade adoption. Preserve
+stricter checks. The following applies only to this schedule.
+In the Slow list record the approved schedule, selection, commands and prior
+coverage as fallback. Until adoption and an approved closing milestone, keep
+prior coverage (default every milestone), including for implicit stages and
+partial horizons. Never infer closure from the last active milestone.
+
+When planning the final horizon, name the closing milestone and all required
+race variants in Stage qualification.
+The owner is unconditional and depends on every other milestone in the stage.
+Put **Stage completion** in its acceptance and verification. Require the
+complete, fresh, fully instrumented race suite on the reviewed integrated
+state within its milestone check. Use normal suite evidence and retirement
+rules. If cancelled, replaced or followed by more work in the stage, transfer
+the obligation by approved replanning. Unresolved coverage blocks stage
+completion.
+
+Apply the adopted test policy to planned changes and consumers. Assess actual
+effects on shared state, synchronization, lifetimes and cancellation, including
+tests and dependencies. Package reachability alone does not imply impact.
+Record the reasons and due scope in verification. Plan affected races for
+plausible concurrency impact and a fresh instrumented regression for race
+fixes. Keep named watches and earlier acceptance proof with their owners.
+Require full races for independent releases or uncertain scope. Never add
+a race suite to apply this rule.
+<!-- END SHARED race-planning -->
+
 Present one complete approval request proportionate to the change. State the intended outcome and rationale, current evidence and assumptions, any decision still needed, the affected existing or proposed milestone and row owners, candidate promotion or deferral, approved priority and dependencies, acceptance and planned verification, compatibility or migration expectations, downstream effects, evolution and optional goal-input action, and every exact create/merge/preserve/remove file action. For a new milestone, propose an unused permanent status ID and lane reserved against active and retired records; allocate it only after approval. A small row addition needs only the facts and file actions that affect it.
 For a stage-context-only proposal, identify the tentative intent, evidence,
 assumptions, and exact file actions without fabricating task acceptance or

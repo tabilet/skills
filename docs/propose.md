@@ -76,6 +76,12 @@ change or ID collision calls for a revised proposal. It preserves current row
 outcomes, counters, local policies, and frozen history. Planned behavior stays
 in milestone/status records until implementation makes it current fact.
 
+Under [risk-based race scheduling](goal.md#test-policy-and-real-effect-checks),
+cancelling or replacing the closing milestone or adding work after it requires
+an approved transfer of **Stage completion** and its full race coverage. Keep
+the previous race schedule if no approved milestone owns the job. Finishing
+the active horizon alone does not close a stage.
+
 If you want to defer already approved pending work, ask for an explicit stage
 rescope. Propose shows the exact untouched rows to cancel, their destination
 stage, and the affected dependencies. Approval changes those rows to `[X]`

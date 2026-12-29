@@ -143,10 +143,9 @@ never grants an unapproved exception or waives required acceptance evidence.
 A **row check** is the fast check for one row: the build, the static checks and
 the project's fast suite, or the tests the row affects when the project names no
 fast suite. The **milestone check** is everything required to close a milestone:
-the full suite, then every slow suite the project lists, such as race,
-integration or browser suites. A slow suite that the list assigns to other named
-milestones runs only there, apart from the full run that the test policy asks of
-the milestone that completes a stage.
+the full suite, then every slow suite due. Default to every listed suite.
+Apply the project's approved schedules, including named milestones and any
+adopted race rules. Always include required stage completion checks.
 
 Only green row checks are needed before a review. Run the milestone check once,
 after the whole-milestone review passes, on the reviewed state. The review pass

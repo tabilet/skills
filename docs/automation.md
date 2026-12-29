@@ -26,7 +26,7 @@ flowchart TD
     Milestone --> ReviewGate{"Review-Fix Gate (approved cap; default 10)"}
     ReviewGate -- "Blocking findings (P1)" --> Fix["Apply Fixes & Run Row Check"]
     Fix --> ReviewGate
-    ReviewGate -- "Passed" --> MilestoneCheck{"Milestone Check (full and slow suites, once)"}
+    ReviewGate -- "Passed" --> MilestoneCheck{"Milestone Check (full and due slow suites, once)"}
     MilestoneCheck -- "Failed" --> Fix
     MilestoneCheck -- "Passed" --> Reconcile["Reconcile Downstream Milestones"]
     Reconcile --> Retire["Retire Milestone to docs/history/"]

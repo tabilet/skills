@@ -118,6 +118,9 @@ Next 先解析项目的测试策略：优先取你请求中显式给出的 `TEST
 达到上限时，以及需要削弱测试或更改产品限制时，Next 会停下来询问你。完整清单见
 [目标指南](goal.md#test-policy-and-real-effect-checks)。
 
+Next 遵循获批的竞态测试安排。在收尾里程碑中，**Stage completion**（阶段收尾）属于同一次里程碑检查。
+退役前记录各测试集的结果。缺少结果或验证失败时不得关闭里程碑。
+
 ## 修复前置条件与批准提醒邮件 {#corrective-prerequisites-and-approval-email}
 
 `CORRECTIVE_PLANNING: confirm` 是默认值。人类批准 `auto` 后，Next 可在所选任务的原交付目标、

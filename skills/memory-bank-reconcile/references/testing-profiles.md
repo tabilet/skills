@@ -74,7 +74,7 @@ attempt-gate rules unchanged.
 |---|---|---|---|
 | Focused tests | 30 seconds of test execution | 2 minutes per focused test package/batch | While editing |
 | Fast suite | 2 minutes wall time | At least 3 times the last measured time | In each row check, with the offline UI checks when the UI changed |
-| Full suite and slow suites | None; record the time | At least 3 times the last measured time | Once, after the whole review passes |
+| Full suite and due slow suites | None; record the time | At least 3 times the last measured time | Once, after the whole review passes |
 
 The 30-second target is not a limit on the entire repository, and a fast suite
 that outgrows its budget is split, sped up or partly listed as slow. Account for
@@ -168,12 +168,12 @@ no tool only for this.
   build tag, so `./...` leaves them out, and vet it with that tag in the row check.
   An explicit `-tags` replaces any tags set in `GOFLAGS`, so always list the
   project's own tags with it.
-  Run `go test -race -timeout=<limit>` per compatible group of packages that
-  can reach concurrent code. Derive these with `go list -race -deps -test`.
-  Both commands silently skip packages behind a build tag. Give both the same
-  `-tags=<tags>`: the project's own, plus those of the slow suites due and
-  authorized in this milestone. The milestone that completes a stage must also add
-  the tags of the race runs it repeats. When the milestone has a race watch list,
+  When races are due, run `go test -race -timeout=<limit>` per compatible
+  group. Use `go list -race -deps -test` for concurrency reachability, then
+  apply the adopted scope. Both commands omit packages behind other tags.
+  Give both the same `-tags=<tags>` per variant: project tags plus due,
+  authorized suite tags. At stage close include all required variants,
+  even deferred ones. For a race watch list,
   add `-v` from the first run. The plain summary hides skips. Adding `-v` later
   cannot recover earlier skip evidence and can prevent reuse of a cached pass.
   A test that skips the race build uses a build-tagged constant

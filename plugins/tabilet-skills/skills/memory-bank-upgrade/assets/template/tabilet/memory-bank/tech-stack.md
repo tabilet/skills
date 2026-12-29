@@ -56,11 +56,11 @@
 - **Focused tests**: [Command form for one test or unit; light-profile default: 30-second target / 2-minute cap].
 - **Fast suite (row check)**: [Build, static checks, then the test command: the whole suite when it fits the budget, otherwise its fast part. Budget, default 2 minutes. UI check command when the UI changes, or "none"].
 - **Full suite**: [Test command for everything except the slow list].
-- **Slow list**: [Each slow suite, such as race, sanitizer, integration, browser or build-variant tests: command, the units it covers and how that set is derived, what only it proves, the milestones that run it, default every milestone, and last measured time; or "none"].
+- **Slow list**: [Per suite: command, covered units and derivation, unique proof, the milestones that run it, default every milestone, last measured time; record Risk-based race and fallback if adopted, or "none" for no suites].
 - **Result cache**: [Native discovery by build, options and tier. For a result cache name the bypass option and qualified scope, approval and evidence under the test policy. With no result cache give the command for changed units and dependents. Recheck affected assumptions only. No qualification experiment is needed to run fresh.]
 - **Always-run tests**: [Where results can be cached, show how each due check runs the unqualified remainder fresh, including new tests and hidden inputs. Cover each selected unit once and preserve approved exceptions and failure stops.]
 - **Build cache**: [Permitted artifact reuse, isolation and lifetime, and required cold builds. Build reuse grants no test credit.]
-- **Stage qualification**: [End-to-end command with real pinned artifacts and the milestone that completes the stage; or "none"].
+- **Stage qualification**: [Closing milestone, Stage completion race variants and end-to-end command with real pinned artifacts as applicable, or "none"].
 - **Time limits**: [One limit per command, at least 3 times its last measured time without cached results; raise it when it falls below that, within any approved cap].
 - **Shared deadline helper**: [The helper that sets hang deadlines in tests and raises them for slower builds; or "none"].
 - **Milestone time estimates**: [Optional advisory estimates, their measurement basis and timing scope; default none. These do not alter execution limits or acceptance].

@@ -102,6 +102,16 @@ as `M01`. Reordering or renaming a stage preserves its ID. Stage ideas do not
 enter status files or the launch reference. Once new evidence arrives, use
 [Propose](propose.md) to enrich a stage or plan its milestones.
 
+Init groups related work into coherent milestones, typically 6–10 tasks or
+more. Dependencies, risk, independent delivery or verification costs can
+justify smaller milestones.
+
+For projects with race suites, Init proposes [risk-based race scheduling](goal.md#test-policy-and-real-effect-checks).
+The final milestone depends on every other milestone in the stage and owns
+**Stage completion** in its acceptance and verification. If only part of
+the stage is planned, keep current race coverage until that owner is approved.
+This also applies to one implicit stage.
+
 > Archive records what exists. Init decides what to do next.
 
 ## After an archive preflight

@@ -150,6 +150,10 @@ establishes what it did. Next stops for you at the limit and before weakening
 a test or changing a product limit. See
 [the goal guide](goal.md#test-policy-and-real-effect-checks) for the full list.
 
+Next uses the approved race schedule. In the closing milestone, **Stage
+completion** is part of that same check. Record the suite results before
+retirement. A missing or failed result blocks closure.
+
 ## Corrective prerequisites and approval email
 
 `CORRECTIVE_PLANNING: confirm` is the default. Under human-approved `auto`,

@@ -60,11 +60,15 @@ class GoalInstructionContracts(unittest.TestCase):
         text = " ".join((ROOT / "GOAL.md").read_text().split())
         cases = {
             "slow suites skipped": (
-                "the full suite, then every slow suite the project lists, such as race, integration or browser suites.",
+                "the full suite, then every slow suite due.",
                 "the fast suite alone. Skip the full suite and every slow suite."),
-            "slow suites dropped": ("the full suite, then every slow suite the project lists", "the full suite"),
-            "order reversed": ("the full suite, then every slow suite the project lists",
-                               "every slow suite the project lists, then the full suite"),
+            "slow suites dropped": ("the full suite, then every slow suite due", "the full suite"),
+            "order reversed": ("the full suite, then every slow suite due",
+                               "every slow suite due, then the full suite"),
+            "missing schedule skips suites": ("Default to every listed suite.", "Default to no slow checks."),
+            "unapproved narrowing": ("any adopted race rules", "the latest stock race rules"),
+            "closure check optional": ("Always include required stage completion checks.",
+                                      "Defer stage completion checks until after retirement."),
             "pending proof blocks the review": ("the review may close with that", "the review must not close with that"),
             "coverage never confirmed": ("The review confirms that the suite covers the line, and rows", "Rows"),
             "real effect repeated blindly": (
@@ -109,6 +113,15 @@ class GoalInstructionContracts(unittest.TestCase):
             (status, ", except a class R suite that may have started: record `UNKNOWN`", ""),
             (policy, "covering all the units and build options of those runs, ", ""),
             (policy, "never the project's own", "or the project's own"),
+            (policy, "only with explicit Slow list adoption and an approved milestone", "with any milestone"),
+            (policy, "Honor all watches and acceptance", "Defer all watches and acceptance"),
+            (policy, "affected units and consumers", "edited units only"),
+            (policy, "a fresh instrumented regression", "an ordinary test"),
+            (policy, "full race coverage for uncertainty or independent release", "targeted coverage for releases"),
+            (policy, "fresh without exclusions across all required variants, even those never run",
+                     "with cached results for previously run variants only"),
+            (profile, "per variant: project tags plus due, authorized suite tags", "for the default build"),
+            (profile, "even deferred ones", "except deferred ones"),
         )
         for relative, old, new in cases:
             with self.subTest(relative=relative, old=old):

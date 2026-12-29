@@ -524,9 +524,17 @@ spelling so an inbound link survives translation.
   prompt names the declared or default file. Existing projects adopt it, and the convergent
   review gate, explicitly through `memory-bank-upgrade`.
   Reuse test results only for qualified units with unchanged inputs.
-  Rows run a fast suite. The full suite and everything slow, race included, run
-  once after the whole review passes. Keep build reuse, native result reuse and
-  retaining a valid suite pass after repairs distinct. Derive membership by
+  Rows run a fast suite. The full suite and all due slow suites run once
+  after the whole review passes. Default to every listed suite. For new projects
+  with race suites propose Risk-based race. Existing projects opt in explicitly
+  through Upgrade. Keep prior coverage until the Slow list adopts the schedule
+  and an approved milestone owns Stage completion. Keep the shared race-planning
+  block identical in Init, Propose and Reconcile. The owner depends on every
+  other stage milestone and runs all race variants fresh and fully instrumented
+  during its milestone check, including deferred variants. Preserve earlier
+  acceptance and watch evidence. Never infer completion from an empty horizon.
+  Keep build reuse, native result reuse and retaining a valid suite pass after
+  repairs distinct. Derive membership by
   build and tier from native discovery. Never add a hash ledger or manual inventory.
   Without a result cache select changed units and dependents or run the whole
   suite when uncertain. With one, default to fresh execution. New reuse needs
