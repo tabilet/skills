@@ -20,21 +20,16 @@ toolkit. Report unavailable logging as a gap without changing workflow approvals
 or outcomes. Inside the API runner, its recorder owns the lifecycle; do not start
 a duplicate audit run.
 
-Compare adopted rules to this bundle. Propose exact file actions and apply
-only approved changes. Never complete tasks, replan or retire milestones.
+Propose exact file actions and apply only approved changes. Never complete tasks, replan or retire milestones.
+Inspect safely. If required files, bundled resources, verification commands,
+permissions, or user answers are unavailable, stop the affected workflow step,
+report gaps and unfinished work and resume once resolved. Continue independent
+authorized work. Never write before approval, invent evidence, bypass permissions
+or infer approval from silence or process exit.
 
-Inspect safely first. If required files, bundled resources, verification
-commands, permissions, or user answers are unavailable, stop the affected
-workflow step and report the gap. Resume when resolved. Continue independent
-authorized work. Never write before approval, invent evidence,
-bypass permissions or infer approval from silence or process exit. Report
-open questions and unfinished work in non-interactive runs.
-
-Keep one execution owner for the active ledger across sessions and launchers.
-Native todos, session completion and native goal state do not replace milestone
-acceptance or authorize concurrent ledger writers. Stop ledger execution before
-applying upgrades. Otherwise another session could advance tasks while their
-rules are changing.
+Keep one execution owner across sessions and launchers. Native todos, session
+completion and native goal state do not replace milestone acceptance or authorize
+concurrent ledger writers. Stop ledger execution before applying upgrades.
 
 For required amendments, optional discoveries or parent closure, read
 [the milestone-family contract](references/milestone-families.md). Apply its
@@ -42,11 +37,10 @@ classification, deferred-option policy and original-acceptance safeguards.
 
 ## Inspect and compare
 
-Read the project's applicable instructions and memory bank. Require an existing
-milestone/status harness: active status files or valid indexed retired history
-with `tabilet/memory-bank/milestone.md`. An all-retired project remains initialized.
-Route a new project to initialization; treat partial or inconsistent existing
-state as a repair question, never permission to overwrite it or start over.
+Read project rules and memory bank. Require `tabilet/memory-bank/milestone.md`
+with active status files or valid indexed retired history. An all-retired
+project remains initialized. Route new projects to initialization and raise
+partial or inconsistent state for repair. Never overwrite it.
 
 Resolve resources relative to this skill's directory. The complete
 [bundled template](assets/template/) is the target contract, not a scaffold to
@@ -65,7 +59,7 @@ reference. Record file hashes or equivalent read-only evidence for the proposed
 write set and protected state. Preserve unrelated uncommitted changes; do not
 stash, discard, commit, or require a clean worktree just to inspect.
 
-Compare behavior and contracts, not wording or a guessed installed version.
+Compare behavior, regardless of wording or version.
 Identify missing capabilities, compatible local equivalents, deliberate local
 overrides, and conflicts needing decisions. In particular, check the
 requested-change procedure, curated lessons, knowledge preservation, retirement
@@ -77,11 +71,12 @@ The optional stage rules may be adopted without creating `tabilet/stages.md` or
 replanning delivery. Preserve an existing stage overview and its stable IDs;
 Init or Propose owns any new stage structure and approved pending-work rescope.
 
-If the project uses the API runner, inspect its actual executable or documented
-version for retirement compatibility. This skill does not update account-level
-executables, installed plugins, credentials, or runtime configuration. If that
-compatibility cannot be established, leave retirement adoption blocked and name
-the separate runner update/check needed; do not claim the project is ready.
+For API projects check retirement support in the actual runner or documented
+version. If compatibility cannot be established, block retirement adoption
+and name the required check or update. On review adoption verify the installed
+runner's `--help` lists `dispatch-declarations-v1`. Missing or unverified
+support blocks API use pending reinstall and recheck. Never update personal
+executables, plugins, credentials or runtime configuration.
 
 Offer the retirement preview for ordinary closure and cleanup, and the
 status-file rule for grant consumption and withdrawal. Preserve declarations
@@ -123,12 +118,10 @@ the approved rule merge. Preserve existing explicit policies; an absent
 input may display the preserved corrective policy, while email opt-in belongs
 to a later human Goal/Next request. The API paths consume neither feature.
 
-Show each difference, its current evidence, the proposed rule or retained local
-equivalent, and its impact. Present every file action as create, merge, preserve,
-or remove. Prefer focused diffs for changed sections; use replacement text for
-new sections. Summarize preserved content instead of repeating unchanged files.
-Include all conflicts and unresolved decisions. If the proposal spans responses,
-finish presenting every change before requesting approval. Write nothing yet.
+Present each difference, evidence, impact, proposed rule or retained equivalent
+and every create, merge, preserve or remove action. Show focused diffs and new
+text, summarize unchanged files and surface all conflicts. Finish the complete
+proposal across responses before requesting approval. Write nothing yet.
 
 Prefer a scoped merge into `AGENTS.md` and the workflow sections of
 `tabilet/memory-bank/milestone.md`. Preserve project-specific scope, acceptance,
@@ -138,24 +131,18 @@ markers, and persisted review evidence remain unchanged, except an individually
 approved method-only rewrite of a pending row or pending specification under the
 test-policy adoption below. Allocate no status ID.
 
-Place each merged rule in its matching `AGENTS.md` section, never below
-accumulated history, and append no dated notes. Measure the target `AGENTS.md`.
-Some agent hosts load only the first 32 KiB of project instructions (Codex
-`project_doc_max_bytes`, default 32,768), and the template keeps the file under
-28 KiB. When it is larger, or holds dated acceptance, retirement, or release
-paragraphs, offer a one-time restructure as a separate, individually approvable
-item: keep its bootstrap sections, hard rules, and work cadence first; move
-superseded or dated text into `tabilet/docs/history/knowledge.md` under the
-knowledge-journal rules, preserving its old wording in fenced blocks with a link
-to the replacement; and keep every heading that maintained links target, or
-repair those links in the same proposal. Never restructure automatically, and
+Merge rules into matching `AGENTS.md` sections without dated notes. Measure it.
+Some hosts read only 32 KiB (Codex `project_doc_max_bytes` defaults to 32,768).
+Above 28 KiB or with dated acceptance, retirement or release prose, offer a
+one-time restructure as an individually approvable item. Keep bootstrap, hard rules and cadence first.
+Journal displaced prose verbatim with replacement links in
+`tabilet/docs/history/knowledge.md` under project journal rules. Preserve
+link targets or repair links together. Never restructure automatically and
 never move text out of frozen records.
 
-Adapt optional runner, goal, and evolution instructions to the project's explicit
-exclusions. Do not import commands, reporting obligations, or implied requirements
-for unused systems. A descriptive or conditional mention alone is not a missing
-capability or a reason to require adoption. Preserve these scope decisions on a
-repeat run; cosmetic differences from the template do not prevent a no-op.
+Honor exclusions across repeat runs. Never import unused runner, goal or
+evolution obligations. Descriptive mentions and cosmetic differences do not
+require adoption or defeat a no-op.
 
 Offer authorization guidance only as explicit adoption: optional milestone
 `AUTHORIZATION_REQUIREMENTS` and human-approved request `AUTHORIZATION_GRANTS`
@@ -286,9 +273,14 @@ project adopts them, its stricter text stays binding. The proposal:
 - Creates `tabilet/memory-bank/test-policy.md` from the bundled asset. If an
   equivalent project rule file exists, propose reducing it to `Project
   specifics`, or declaring its path in `AGENTS.md`.
-- Compares older stock `test-policy.md` with the bundled policy,
-  replaces it with the bundled text and keeps its `Project specifics`.
-  Lists each rule the project changed and asks which to keep.
+- Merge approved bundled rules into older stock `test-policy.md` and keep
+  `Project specifics`. List each rule the project changed and ask which to keep.
+  Unless the race revision is approved, retain prior early-run text verbatim
+  even for unmodified stock. Record the effective triggers in the Slow list.
+- Separately offer explicit adoption of batched stage repairs with human P2
+  disposition and the revised early full race rule, even for prior adopters.
+  Preserve old rules until approved, including uncertainty triggers. Recheck
+  the Slow list, register and closing procedure on repeat runs.
 - For race suites offer Risk-based race separately. Keep prior coverage unless
   the owner explicitly adopts it in the Slow list and an approved, unconditional
   milestone owns Stage completion and depends on every other milestone in the
@@ -302,7 +294,8 @@ project adopts them, its stricter text stays binding. The proposal:
   - In `milestone.md` check `Verification discrepancies` including policy
     review, `Milestone check`, review order, closure reuse of the result and
     the safe capacity refusal rule with its `capacity limit` register note.
-    Compare by content regardless of step number.
+    Compare `Review dispositions` and the stage-completion block under
+    `Open review findings` by content regardless of step number.
   - Check the status-file preamble for one check record per suite.
 
   A project missing required behavior is not already compatible, so a repeat
@@ -363,11 +356,21 @@ project adopts them, its stricter text stays binding. The proposal:
   explicitly required reviewer independence; do not impose delegation on hosts
   without such a requirement. A P2 disposition cannot pass a failed check.
   Keep stock test-policy preflight separate from light-profile-only additions.
-- Merges into `milestone.md` the severity table, review procedure, attempt
-  gate, `Open review findings` register and execution-path note, and the safe
-  capacity refusal paragraph with its `capacity limit` register note. Adds the
-  `tech-stack.md` pointer and verification entries, the status-file preamble and
-  `AGENTS.md` pointers, and adds `TEST_POLICY` to an existing launch reference.
+- On review adoption merge `Review dispositions` and the stage-completion
+  block under `Open review findings` with their links and review procedure.
+  Otherwise preserve the old review sections and targets as a unit.
+  Keep closing batches outside API and controller horizons. Flag missing
+  Stage completion ownership for approved replanning even without races.
+  Review fallback never assigns stage ownership. Flag missing dispatch
+  declarations for planning before API use.
+  Include pre-commit task review and held-attempt rules in status preambles.
+  Preserve register IDs and contents. Never infer deferral approval.
+- Within approved scope merge into `milestone.md` the severity table, review
+  procedure, attempt gate, `Open review findings` register and execution-path
+  note, and safe capacity refusal paragraph with its `capacity limit` register
+  note. Add the `tech-stack.md` pointer and verification entries, status-file
+  preamble and `AGENTS.md` pointers. Add `TEST_POLICY` to an existing launch
+  reference.
 - Includes a compatibility assessment: if the project runs milestones through
   the optional `tabilet` controller, state that those milestones keep P2
   blocking, because the controller's own full review reports P2 findings and
@@ -386,9 +389,9 @@ project adopts them, its stricter text stays binding. The proposal:
   Earlier UNKNOWN, aborted and failed class O records stay literal and do not
   block new runs.
 - Keeps an in-flight gate's counter. Its next iteration narrows only if the
-  prior reviewed state is recorded; otherwise it is a full pass. Blocking P2
-  findings already recorded may be re-dispositioned (fix now or carry). A
-  register location declared in a linked review policy is preserved.
+  prior reviewed state is recorded; otherwise it is a full pass. Never silently
+  downgrade or carry an escalated P2. Preserve a register location declared
+  in a linked review policy.
 
 Preserve explicit `MODEL_POLICY`; omission preserves host model settings.
 Propose the optional policy only when requested, without activating it on a
@@ -437,14 +440,11 @@ silence or an earlier session's completion is not consent.
 
 ## Apply and verify
 
-Re-read the proposed files and protected state before mutation. If they changed
-since the proposal, stop the affected merge and present a revised proposal.
-Apply only the approved actions; preserve unrelated content and local policies.
-Continue through verification and handoff without requesting approval again for
-those same actions. New conflicts or uncovered changes need a revised proposal.
-An interruption requires comparing the current diff with the approved proposal
-and original evidence before resuming, never replacing partially merged files
-wholesale. When already compatible, report a no-op without touching files.
+Recheck files and protected state before writing. For drift or new conflicts
+stop the affected merge and revise the proposal. Apply approved actions only,
+preserve unrelated content and local policies and verify without reapproval.
+After interruption compare the diff with approval and original evidence before
+resuming. Never overwrite partial merges. When already compatible report a no-op.
 
 Verify the resulting diff against the approval and original evidence:
 

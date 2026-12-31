@@ -62,6 +62,16 @@ multi-user, local or hosted. A one-line `no change` outcome is allowed. The user
 decides, and a recommendation never narrows an existing acceptance line or
 promise without explicit approval.
 
+Under the adopted batch procedure, reuse a suitable final integration milestone
+or plan an unconditional ordinary closing milestone with the final horizon.
+It owns the corrective batch, integrated review, human disposition of residuals
+and final qualification, even without race suites. Use the same rule for an
+implicit stage. Keep stage IDs out of executable orders. Name Stage completion
+in the specification even without races. Keep the closing batch out of API
+and controller horizons and use interactive Goal or Next. At closure recheck
+conditional triggers. An absent trigger satisfies only the stage ordering edge.
+Leave the milestone pending. Never skip a required prerequisite.
+
 A stage carries no checks of its own. When its outcome needs end-to-end
 qualification with real pinned artifacts, name that in the acceptance of the
 milestone that completes the stage, as part of its milestone check.

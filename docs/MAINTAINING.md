@@ -133,10 +133,32 @@ the repo's "prefer native core libraries" rule. Structure:
   actionable, in-progress, blocked, and closed-historical rows per file, and
   `lane_table()` renders that into the prompt. Python owns the deterministic
   gate; the *choice* of row belongs to the model, guided by `milestone.md`
-  priority. Lane file bodies are never inlined into the prompt — only the counts
-  and the location of a sole in-progress row — which is what keeps a 120-lane
-  project's prompt bounded.
-- Guardrails, each with a dedicated exit code: only blocked rows left (3), dirty
+  priority. Pass counts, exclusion reasons and the sole active claim's
+  location, never full lane bodies. For standalone scheduling read visible
+  `**Stage completion.** interactive` and `**Conditional trigger.**`
+  declarations in active specifications. Exclude interactive owners and
+  blocked API handoffs, skip absent triggers, and pause on unknown triggers.
+  Accept periods or colons inside or outside bold labels, list continuations,
+  case differences, backticked values and a final period. Only a leading
+  `interactive` reserves stage completion. Warn on other stage labels.
+  Bind dispatch to the same root H2 boundaries as retirement. Preserve
+  diagnostics outside valid sections and for unclear conditional values.
+  Hold both possible owners when a heading naming another active milestone
+  precedes a declaration inside a root section. Ignore inactive IDs, indented
+  list comments and fenced examples.
+  Only the standalone API loop hands off an unmarked closer after adoption.
+  Recognize decorated handoff labels only at the start of a blocked note,
+  a sentence or a line after an HTML break. Duplicate headings affect
+  dispatch only with declarations.
+  Keep the stricter unambiguous H2 requirement for retirement.
+  Amendments inherit parent exclusions. Never bypass an excluded claim.
+  Check transitions against the pre-run exclusions and reject declaration
+  changes or handoff removal in surviving active lanes before another run.
+  The standalone runner advertises `dispatch-declarations-v1` in `--help`.
+  On adoption Upgrade checks the actual runner and flags missing support
+  for reinstall before API use. Controller proposals and execution do not
+  enforce these scheduling declarations.
+- Guardrails, each with a dedicated exit code: blocked rows or interactive handoff (3), dirty
   worktree before a run (4), uncommitted changes after (5), no new commit (6),
   `MAX_RUNS` reached (7), invalid row transition (8), history rewrite (9),
   missing `AGENTS.md` (10), invalid/missing status or history (11), and missing host-shell
@@ -450,21 +472,26 @@ spelling so an inbound link survives translation.
 - `GOAL.md` and the template milestone review use the same bounded review-fix
   gate. Both specify that the execution owner decides the disposition
   in the finding's iteration and includes additional verification and re-review
-  in the cost of a fix. The separate reason to fix a defect that later work builds
-  on still applies. Only P1 and higher block (an unmet or unproven acceptance line is P1).
+  in the cost of a fix. Repair before dependent use. P1 and higher block by
+  severity. An unmet or unproven acceptance line is P1.
   The initial deep-review pass is iteration 1 and covers the full milestone
   diff; later iterations review only the prior blocking findings, the change
   since the recorded reviewed state and its direct consumers, and each records
   its reviewed state (the full `HEAD` commit ID, plus a saved diff and hash for
   uncommitted work; if that cannot be reconstructed, review the full diff). P2
-  and Lower never block on their own: fix now when cheap or built upon, or carry
-  in the active `milestone.md` Open review findings register (`FND-` IDs); only
-  Lower may be declined with a rationale. Every review fix is itself verified and
-  reviewed by a later iteration; recording findings, dispositions, counters,
-  reviewed state and register rows is not a review change. On the final allowed
-  iteration make no further review change and carry non-blocking findings. A
-  carried P2 still unfixed when its fix owner or a later iteration examines it
-  becomes blocking. A clean pass is required within the approved review limit
+  and Lower never block on severity alone. Do not start a round for optional
+  improvements alone. Carry eligible findings with owner and rationale in the
+  active `milestone.md` Open review findings register (`FND-` IDs). Only Lower
+  may be declined with rationale before carry. Verify and review every fix in
+  a later iteration. Disposition and review bookkeeping consume no iteration.
+  On the final iteration make no further review change. Carry eligible findings.
+  The executor may fix a local, cheap P2 within scope, including the
+  costs of verification and re-review. A carried P2 escalates when still
+  open at its fixing task's review or stage close. Earlier re-review alone
+  cannot escalate it. Permit authorized repair within remaining rounds or
+  explicit human deferral per ID on unchanged reviewed work, even at the
+  limit, with intact acceptance, evidence and safe dependencies.
+  A clean pass is required within the approved review limit
   (default 10), and the counter does not reset across sessions or reviewers. When
   the project's own severity definitions make P2 blocking, or it has no register,
   that stricter gate applies (P2 blocks and every iteration reviews the whole
@@ -500,6 +527,27 @@ spelling so an inbound link survives translation.
   consecutive failed attempts (or a human-approved milestone or goal limit) by
   marking `[!]`. Grant budgets bind independently of test class, and a grant never
   turns a class O run into one needing the gate.
+- Keep the shared review-disposition and stage-completion blocks aligned
+  with the interactive gate and planning skills. On adoption the approved
+  closing milestone owns one corrective batch with normal task checks and
+  reviews. After integrated review, resolve eligible residuals together by
+  human decision before qualification. Preserve every approval source.
+  Require a disposition for each finding. Hold tasks and dependencies on
+  escalation and stop on unsafe carry at the limit. Enter integrated review
+  with only verified decision holds outstanding, never pass with one open.
+  Record Stage completion in the specification even without races. A skipped
+  conditional satisfies only stage ordering. Keep this interactive closure
+  outside both Python paths. When no eligible controller horizon remains
+  the planner uses the existing stop tool. Default review ownership cannot
+  confer stage closure. Resolve a hold early if it blocks unfinished work or
+  changes cannot stay separate. Under task commits and direct Next verify
+  and review the task diff before committing. Isolate held attempts until
+  accepted. For later holds preserve existing commits and record the hold
+  without rewriting history. Interactive resumption verifies a sole API handoff
+  before restoring an unstarted row to pending.
+  Upgrade merges the review sections together and preserves the previous
+  race triggers verbatim unless the owner approves the change.
+  Silence, new optional findings and review limits never authorize deferral.
 - Interactive Goal/Next `REVIEW_MAX_GATE_ITERATIONS` defaults to 3: a plain count of
   failed milestone checks per milestone, independent of review rounds. One run counts
   once, resumes and repairs keep the count, and reaching the limit stops for the owner.
@@ -533,6 +581,12 @@ spelling so an inbound link survives translation.
   other stage milestone and runs all race variants fresh and fully instrumented
   during its milestone check, including deferred variants. Preserve earlier
   acceptance and watch evidence. Never infer completion from an empty horizon.
+  Under the revised schedule target affected units and consumers for plausible
+  concurrency impact and require fresh instrumented race regressions. Before
+  stage completion require full races for independent releases and explicit
+  full gates. Otherwise an early full run needs a documented concrete risk
+  blocking downstream work that targeted checks cannot resolve. Investigate
+  uncertainty first. Existing adopters approve this revision explicitly.
   Keep build reuse, native result reuse and retaining a valid suite pass after
   repairs distinct. Derive membership by
   build and tier from native discovery. Never add a hash ledger or manual inventory.

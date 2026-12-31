@@ -30,7 +30,19 @@ Read `AGENTS.md`, then read the memory bank in the order required by
 `AGENTS.md`.
 
 Read `tabilet/memory-bank/milestone.md` for the status ID pattern, the lane meanings,
-milestone priority, and dependencies. Inspect every active status file for an
+milestone priority, and dependencies. Before selecting or resuming, verify
+conditional triggers in the approved specifications, including parents.
+Skip absent triggers without completing or cancelling rows. Pause on unknown
+or stale evidence. Never bypass an existing claim. The standalone API
+loop skips excluded lanes and preserves dispatch declarations and existing
+handoffs. Only the standalone API loop may hand off an unmarked closer.
+It requires adoption of the interactive closing batch in `milestone.md`.
+In that case the API loop blocks just the selected row `[!]` with Notes
+beginning `API handoff:` and explains why. Interactive Next runs the
+approved closer even without a dispatch line and never hands it back.
+Race qualification alone never establishes adoption.
+
+Inspect every active status file for an
 existing `[~]` row. If more than one general row is in progress, stop and report
 the conflict. If one exists, resume exactly it. Otherwise check the recorded
 milestone review and closure state before selecting new work. Resume an

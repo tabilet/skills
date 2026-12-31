@@ -195,17 +195,17 @@ In `tabilet/memory-bank/milestone.md`:
 - when stages exist, reference each active milestone's stage by its stable ID
   and keep future-stage sketches out of the active index.
 
-Include the automatic closure, consolidation, retirement, and retrieval contract
-below. Keep only active specifications and index rows in `milestone.md`; create
-one link to the history index when history exists. Preserve permanent IDs across
-active and retired records. Do not create empty history files during init.
+Include closure, consolidation, retirement and retrieval below. Index only
+active specifications in `milestone.md`. Link existing history once. Reserve
+IDs across both. Never create empty history. In status preambles require
+interactive task review before commit and keep held attempts uncommitted
+and separate until accepted.
 
 Include a `Review finding severity` section in `milestone.md`. Explain that P1
 and P2 are engineering review priorities rather than product-domain terms,
 milestone execution priority, or status markers. Define their default context,
-typical examples, and gate effect (P1 blocks; P2 does not block under the
-adopted gate and is fixed now or carried in `Open review findings`; Lower is
-fixed, carried or declined with rationale); let project-specific definitions in
+typical examples, and gate effect (P1 blocks, P2 may escalate under the adopted
+gate, Lower may be declined with rationale); let project-specific definitions in
 `AGENTS.md` or a linked review policy override those defaults. Classification
 must follow impact, likelihood, and affected scope rather than fix size. Include
 the template's `Safe capacity refusals` and `Advisory records` paragraphs, which a
@@ -236,16 +236,18 @@ provenance in affected milestone/status notes without adding a review copy or
 ledger. An intake review counts as a bounded-gate iteration only when it was
 explicitly requested as the next pass of an already active persisted gate.
 
-Include a milestone review procedure with a bounded review-fix gate. The
-initial deep-review pass is iteration 1 and covers the full milestone diff.
+Write a milestone review procedure with a bounded review-fix gate in
+`milestone.md`. Include the disposition and stage completion rules from SKILL.md.
+The bounded review-fix gate's initial deep-review pass is iteration 1,
+covering the full milestone diff.
 After every blocking fix, rerun affected verification and run the next
 iteration, which covers the prior blocking findings, the change since the
 recorded reviewed state and its direct consumers. Any review change is itself
-reviewed, and the gate passes only when no blocking finding remains and no
-unreviewed review change remains. Limit it to `REVIEW_MAX_ITERATIONS` iterations (default 10) without
+reviewed. Pass only with no blocker, hold, pending escalation or unreviewed change.
+Limit it to `REVIEW_MAX_ITERATIONS` iterations (default 10) without
 resetting across sessions or reviewers, and persist each iteration number in the
 current status notes or equivalent active goal state. If the final allowed iteration still
-finds a blocking issue, leave the milestone incomplete and record the findings
+finds a blocker or unresolved escalation, leave the milestone incomplete and record the findings
 with the project's blocked-status mechanism.
 
 Candidate directions are not milestones. Do not assign them lane letters or
@@ -279,11 +281,11 @@ stricter project rules for human resolution. Preserve Python API limits.
 
 <!-- BEGIN SHARED scope-control-planning -->
 Apply stock integrated-closure, durable-state-exit, repair-sizing and
-performance-disposition rules in relevant specs. Plan owners, dependencies
-and evidence without duplicating gates or weakening acceptance. If no integration
-milestone is planned, the last stage or goal milestone owns integrated closure
-after all contributors. Unless overridden, revise the proposal for the same class
-of consumer or reader gap found again in a later review round. No stock size threshold.
+performance-disposition rules. Plan owners, dependencies and proof once
+without weakening acceptance. If no integration milestone is planned, the
+last milestone reviews all contributors. Batches require an explicit stage
+owner. Unless overridden, replan for the same class of consumer or reader
+gap found again in a later review round. No stock size threshold.
 
 <!-- BEGIN SHARED repair-design -->
 For substantive repairs, identify the acceptance rule and failed assumption.

@@ -79,11 +79,12 @@ def strip_markdown_comments(line):
     return "".join(chunks) + line[cursor:], False
 
 
-def chapter_lines(text):
+def chapter_lines(text, *, list_continuations=False):
     """Yield visible block lines, including the two reserved marker comments."""
     fence = ""
     indent = 0
     comment = False
+    list_columns = []
     for number, raw in enumerate(text.splitlines(), 1):
         if comment:
             _, close, raw = raw.partition("-->")
@@ -98,11 +99,22 @@ def chapter_lines(text):
                 if re.fullmatch(r" {0,3}" + fence[0] + "{" + str(len(fence)) + r",}[ \t]*", line[indent:]):
                     fence = ""
                 continue
+        # For dispatch fields, measure indentation relative to the containing
+        # list item. Keep fence columns absolute, including in nested lists.
+        base = 0
+        if list_continuations and line.strip():
+            leading = len(line) - len(line.lstrip(" "))
+            while list_columns and list_columns[-1] > leading:
+                list_columns.pop()
+            base = list_columns[-1] if list_columns else 0
+            line = line[base:]
         item = re.match(r"^ {0,3}(?:(?:[-+*]|[0-9]{1,9}[.)]) +)+", line)
         column = item.end() if item else 0
+        if list_continuations and item:
+            list_columns.append(base + column)
         marker = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line[column:])
         if marker and (marker[1][0] == "~" or "`" not in marker[2]):
-            fence, indent = marker[1], column
+            fence, indent = marker[1], base + column
             continue
         if line.startswith("    "):
             continue

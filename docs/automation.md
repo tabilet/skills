@@ -179,10 +179,14 @@ stops. Python API limits stay unchanged.
 - When a milestone completes implementation, it must pass a rigorous
   verification and multi-perspective review gate.
 - If defects classified as **P1** (blocking acceptance/integrity) are found, the
-  agent must fix them and re-verify. A **P2** (material defect in supported
-  behavior) is fixed now when cheap or built upon, or carried in the project's
-  open review findings register; a project that has not adopted the register
-  keeps P2 blocking. Later iterations review only what changed.
+  agent must fix them and re-verify. Under the revised gate, carry a P2 only
+  when acceptance holds and repair can precede dependent use. Local inexpensive
+  fixes remain available with review rounds left. Escalate unresolved carried
+  P2s at their fixing task's review or stage close. An escalated
+  P2 requires repair or explicit human deferral with safe dependencies and
+  intact acceptance and evidence. Projects without the open review findings
+  register keep P2 blocking. Later reviews cover prior blockers, changes
+  and direct consumers.
 - If the final allowed iteration still contains a blocking issue, the gate **exhausts its approved limit**.
   The milestone is marked `[!]` (blocked), downstream reconciliation is halted,
   and the agent must stop for human direction rather than looping indefinitely.

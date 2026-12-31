@@ -133,7 +133,21 @@ milestone review, and any P0, P1 or P2 finding reported in that review blocks
 retirement and starts another full review. An interactive review pass does not
 replace it, and the controller does not read the project's open review findings
 register, so milestones it runs keep P2 blocking even in a project that adopted
-the convergent gate for interactive runs. The controller code is unchanged.
+the convergent gate for interactive runs. Keep the v2.38.0 closing batch
+outside the controller horizon. Plan that milestone for interactive Goal
+or Next so the human can decide on carried findings before qualification.
+A clean controller review cannot establish that the register is settled.
+
+**Controller limitation.** The planning instructions tell the model to exclude
+interactive closing milestones and inactive conditionals. The controller
+does not enforce the dispatch declarations at proposal approval, execution or
+resume. Check the proposed horizon against the current specifications before
+confirmation. Reject a plan containing excluded work and stop an existing
+run for replanning if eligibility changes.
+If the only milestone needs interactive closure, the planner stops before
+proposing a horizon. Use the direct planning skill and interactive Goal or
+Next. The controller requires a nonempty executable horizon. Never invent
+extra tasks to fill it.
 
 Recovery records operation intent and usage before dispatch. It can continue a
 clean prepared checkpoint or record an exact candidate commit whose parent,

@@ -76,6 +76,20 @@ change or ID collision calls for a revised proposal. It preserves current row
 outcomes, counters, local policies, and frozen history. Planned behavior stays
 in milestone/status records until implementation makes it current fact.
 
+Under the revised review rules, reuse a suitable final integration milestone
+or plan an ordinary closing milestone for the final horizon, even with one
+implicit stage. It depends on all other stage milestones and owns the
+corrective batch, integrated review, human disposition and qualification.
+Name **Stage completion** in its acceptance and verification even without
+races. Use interactive Goal or Next for it. At closure, an untriggered
+conditional stays pending and satisfies only stage ordering. Required
+prerequisites still need acceptance.
+
+For standalone scheduling, put `**Stage completion.** interactive` on its
+own line in the closing specification. For a conditional milestone write
+`**Conditional trigger.** absent`, replacing `absent` with `met` or `unknown`
+as appropriate. Keep the evidence separate and refresh it before dispatch.
+
 Under [risk-based race scheduling](goal.md#test-policy-and-real-effect-checks),
 cancelling or replacing the closing milestone or adding work after it requires
 an approved transfer of **Stage completion** and its full race coverage. Keep

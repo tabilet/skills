@@ -257,6 +257,103 @@ them. Never add work or split a coherent milestone just to hit a task count.
 Only for projects with race suites, propose **Risk-based race** by default
 and show the schedule and fallback for approval.
 
+Include these rules in the new project's milestone procedure and register.
+Keep one permanent FND ID per finding with carry reason, severity, originating
+milestone and iteration, fix owner and disposition. Assign the first later
+active task touching the code or `unassigned`. Qualify cross-package IDs.
+Record `open (escalated)` in Disposition. Retain impact, reason and follow-up
+in Finding after retirement. Link the ID in both reviews. Preserve approvals and the last ID. At every
+milestone closure remove fixed and obsolete rows with evidence in task notes.
+A task passes only without blockers, holds or unresolved escalations.
+Horizon closure means acceptance of the approved closing milestone.
+Use a `[!]` review row after tasks close. Under the standalone API runner
+block the selected existing row instead. Resume the same gate interactively.
+Stage closure requires every finding fixed, obsolete with evidence or
+explicitly deferred by a human.
+
+<!-- BEGIN SHARED review-disposition -->
+The execution owner chooses the disposition in the iteration that found it.
+Below the limit, fix blockers. Assess each new P2 separately. Carry it only
+if acceptance holds and repair can precede dependent use. Otherwise fix now.
+With rounds left the executor may fix a local, cheap, in-scope P2 now.
+Count live use of public APIs, contracts, persisted
+schemas, ledgers, wire formats and tests encoding the defect as reliance.
+At the limit, record any P2 unsafe to carry and hold for human direction.
+Treat non-blocking P3 as Lower. Only Lower may be
+declined with a one-line reason before carry-forward. Never start a round
+for optional improvements alone.
+During required repairs include only related low-risk, low-cost extras.
+Count the additional verification and re-review. Carry the rest with owner
+and rationale in Open review findings. Fix before dependent use.
+
+Escalate an unresolved carried P2 at its fixing task's review or stage close,
+never merely on an earlier re-review. Recheck safety before dependent use.
+It stays P2 but blocks autonomous completion. Never carry it again. Within
+authority and remaining rounds the executor may repair it without waiting.
+Require repair or explicit human deferral
+per ID with approval source, impact, reason and follow-up. Defer only with
+intact acceptance and evidence and safe dependent work. Deferral cannot
+waive P1 or higher, mandatory checks or stricter rules. Even at the review
+limit, a decision on the unchanged reviewed state costs no iteration.
+Require a recorded disposition for every finding before passing. Pending
+decisions require `[!]` with IDs and resume condition even below the limit.
+After approval, clear only the matching hold and resume that gate.
+Further fixes require an available round.
+<!-- END SHARED review-disposition -->
+
+<!-- BEGIN SHARED stage-completion -->
+For the approved final horizon, including an implicit stage, reuse a suitable
+final integration milestone or plan a normal closing milestone. It is
+unconditional, depends on every other milestone in the stage and owns
+integrated review and qualification. Even without races, record **Stage
+completion** in its acceptance and verification with the batch, human
+decision and checks. Run this milestone through interactive Goal or Next
+outside API and controller horizons. Put `**Stage completion.** interactive`
+on its own specification line. The standalone runner excludes the milestone.
+Only interactive Goal or Next may restore an unstarted `[!]` row to `[ ]`
+after verifying API handoff is its sole blocker. Retain evidence and apply
+normal selection and checks. Handoff never counts as a verified attempt.
+
+In each conditional specification record `**Conditional trigger.** absent`,
+`met` or `unknown` on its own line with evidence separately. Recheck and
+refresh under planning authority before dispatch. Skip absent triggers,
+pause unknowns and never infer authority from this field.
+Recheck conditional triggers before closure. A documented absent trigger
+satisfies only the stage ordering edge. Leave that milestone pending.
+Required prerequisites and triggered milestones still need acceptance.
+Never infer closure from partial plans. If final work lacks an approved
+owner, pause closure for planning.
+Transfer ownership by approved replanning if cancelled, replaced or followed
+by more stage work.
+
+Before selecting the first closing task, reconcile Open review findings
+once. Verify fixes and obsolescence with evidence. Under corrective planning
+group remaining repairs into one batch in that milestone. Give each unowned
+open P2 a task. Keep ordinary task checks and reviews. Plan eligible rows
+for repair or explicit human disposition. After green checks and task review
+leave an eligible unresolved attempt `[!]` by finding ID, pending decision.
+If a hold blocks unfinished dependents or changes cannot stay separate,
+seek the human decision immediately. Keep dependents stopped until safe.
+Start integrated review when only these decision holds remain, never with
+other unfinished work. Never claim a fix or pass unmet requirements.
+
+After integrated review and before qualification, present all open residuals
+including escalated P2s together for one human decision. Show each ID,
+impact, reason to defer and follow-up. Record each approval source. Mark a
+held task `[+]` only when its approved terms are met, recording any deferral.
+Silence leaves the finding open and blocks qualification. Repair requests retain
+review limits. Never automatically create another milestone for optional
+findings. On resume reuse the batch and decisions. Submit new or changed
+risks for decision before closure.
+<!-- END SHARED stage-completion -->
+
+In Tabilet controller planning, exclude interactive closers and inactive
+conditionals from the executable horizon. If no executable milestone
+remains, including a sole closing milestone, use the `stop` tool with
+reason `insufficient_evidence` and explain that no controller horizon
+is available. Direct the user to interactive planning and Goal or Next.
+Never propose an empty horizon or invent work to fill it.
+
 <!-- BEGIN SHARED race-planning -->
 For Risk-based race, preserve stricter checks.
 In the Slow list record the approved schedule, selection, commands and prior
@@ -276,13 +373,18 @@ completion.
 
 Apply the adopted test policy. Concurrency impact is plausible when a
 supported path through the change or its consumers could alter shared access,
-ordering, lifetimes or cancellation. Include tests and dependencies.
+synchronization, ordering, lifetimes or cancellation. Include tests and dependencies.
 Package reachability alone does not imply impact. An independent release
 ships or deploys the milestone's result for use before stage completion.
 Record the reasons and due scope in verification. Plan affected races for
 plausible concurrency impact and a fresh instrumented regression for race
 fixes. Keep named watches and earlier acceptance proof with their owners.
-Require full races for independent releases or uncertain scope. Never add
+Require full races for independent releases and explicit full gates. Keep
+the prior early-run triggers until explicit adoption of the revision.
+Under the revised schedule, investigate uncertainty first. For any other early
+full run the executor must first document the concrete concurrency risk,
+blocked downstream work and why targeted races cannot resolve it. Existing
+authority suffices. Stop affected work if safety remains unclear. Never add
 a race suite to apply this rule.
 <!-- END SHARED race-planning -->
 

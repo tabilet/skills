@@ -1,9 +1,9 @@
 # Test policy
 
-This governs tests and checks. It grants no authority and never
-removes an acceptance requirement, a review or a grant's limits. Commands and
-budgets are in [tech-stack.md](tech-stack.md). The numbers here are defaults
-that `tech-stack.md` may override.
+Follow this policy. It grants no authority and never removes an acceptance
+requirement, a review or a grant's limits. See [tech-stack.md](tech-stack.md)
+for commands and budgets. The numbers here are defaults that `tech-stack.md`
+may override.
 
 **Reuse cached test results only for qualified units with unchanged inputs.**
 
@@ -14,12 +14,12 @@ acceptance outcome stays. Preserve frozen records.
 
 | Check | When | What runs |
 |---|---|---|
-| **Focused** | While editing | The test for the change. Not recorded. |
-| **Row check** | Before a row is done or reviewed, and after each fix | Build, static checks, then the fast suite. Add the UI check when the UI changed. |
+| **Focused** | Editing | Test the change. No record. |
+| **Row check** | Before row completion or review and after fixes | Build, static checks, then the fast suite. Check changed UI. |
 | **Milestone check** | Once, after the whole review passes, on the reviewed state | The full suite, then each slow suite due. Skip what still has a valid pass. |
 
 - **Fast budget**: 2 minutes by default. When the whole suite
-  fits the budget, it is the fast suite. Speed up, split or defer slower tests to the full suite.
+  fits the budget, it is the fast suite. Speed up, split or move slow tests to full.
 - **Use native discovery** for each build, option set and tier. Cover each
   selected unit once. Build-only units keep build and static checks but earn
   no test credit. Record approved reuse scope in `tech-stack.md`. Never replace
@@ -41,18 +41,16 @@ acceptance outcome stays. Preserve frozen records.
   them into the fast suite.
 - **Stage close:** the milestone that completes a stage runs its whole milestone
   check once from scratch, without cached results or `INSTRUMENTATION_SCOPE`
-  exclusions. Likewise repeat every suite that used those exclusions
-  earlier in the stage, covering all the units and build options of those runs,
-  regardless of schedule.
+  exclusions. Repeat every suite that used those exclusions earlier in the stage,
+  covering all the units and build options of those runs, regardless of schedule.
 
 On milestone check failure, let the rest finish, fix, review only the fix,
 and run suites without a valid pass. Follow [Milestone check](milestone.md#milestone-check)
-for pass validity and when to stop and ask the owner.
+for reuse and owner stops.
 
 ## Slow suites
 
-List slow suites and what only they prove in `tech-stack.md`.
-A project with none skips this section.
+List slow suites and unique proof in `tech-stack.md`. Skip if none.
 
 - Run them only in the milestone check unless reproducing their failures.
   Default to every milestone. Follow named schedules subject to the
@@ -67,15 +65,20 @@ A project with none skips this section.
   coverage. Honor all watches and acceptance.
 - Under Risk-based race, record scope and reasons in verification.
   Reassess the reviewed change and fixes. Run races on affected units and
-  consumers for plausible concurrency impact. Race fixes require a fresh
-  instrumented regression. Run all races if unsure or releasing before stage close.
-  Other ordinary changes need no routine races. **Stage completion** runs
-  full races fresh without exclusions across all required variants, even
-  those never run.
+  consumers for plausible changes to shared access, synchronization,
+  ordering, lifetimes or cancellation. Reachability alone is insufficient.
+  Race fixes require a fresh instrumented regression. No routine races
+  without plausible impact.
+  **Stage completion** runs full races fresh without exclusions across all
+  required variants, even those never run. Run full races early for
+  independent releases or explicit full gates.
+  Otherwise investigate first. Uncertainty alone never suffices. Run all
+  only within authority after documenting the concrete risk, downstream work
+  it blocks and why targeted races cannot resolve it. Pause unsafe work.
 - Group compatible units within approved failure stops. Reduce parallelism
   only for measured memory or timing needs or approved constraints.
-- Time limits only catch hangs. Allow at least 3 times the last measured time,
-  taken without cached results. When a suite's time doubles, record a finding,
+- Time limits only catch hangs. Allow at least 3 times the last measured time
+  without caching. When a suite's time doubles, record a finding,
   not a failure.
 - `INSTRUMENTATION_SCOPE` may exclude third-party code from an instrumented
   build, never the project's own. Never change it to get past a failure.
@@ -86,14 +89,14 @@ A project with none skips this section.
   creates, and ends in PASS or FAIL. A timeout, crash, leak or setup error is a
   FAIL.
 - **Prove each behavior once**, at the lowest level that can show it.
-  Higher levels prove only wiring. Extend tests before adding more.
+  Extend tests first. Higher levels prove wiring only.
 - **A deadline only catches a hang.** Set it to at least 10 times the normal time
   in that build, and start it after setup. One shared helper raises it for
-  slower builds such as race. Test speed only where speed is an acceptance line.
-- **A variant runs only the tests it can change.** Keep tests that need a special
-  build, flag or platform in their own unit. Skip a variant only if the plain
-  run proves the behavior. Give the reason in the skip and never add one to
-  get past a failure. Never skip a test in the only variant that can prove it.
+  slower builds. Test speed only where speed is an acceptance line.
+- **A variant runs only the tests it can change.** Isolate build, flag or
+  platform tests. Skip only if the plain run proves the behavior. Explain
+  skips and never add one to get past a failure.
+  Never skip a test in the only variant that can prove it.
 - **Tests own their state** for parallel runs where supported. Build an
   expensive read-only fixture once and share it.
 - **Use the project's own language and test tools.** Another language, wrapper
@@ -110,7 +113,7 @@ A project with none skips this section.
   authority and follows the
   [verification-attempt gate](milestone.md#verification-attempt-gate). Only class R may end
   UNKNOWN, while a real effect may remain.
-- Classify by possible effects regardless of tool.
+- Classify by possible effects.
 - Required sandboxes, pinned artifacts and product limits stay on. Use the real
   built artifact where a specification asks for qualification. Remove only what
   the run owns, and never download a missing tool or input.
@@ -119,10 +122,9 @@ A project with none skips this section.
 
 Write one line per row check, and one per suite in the milestone check, in the
 status file: command, commit or saved diff hash, PASS or FAIL, time, and log path.
-Keep valid passes. Mark the rest `pending` until done. Under the Python API
-runner, a line from before the run stays and the new one goes below it.
-Only class R may record UNKNOWN. Record the failed milestone check count
-alongside. No attempt history, manifest or ledger. Time is a measurement, not a limit.
+Keep valid passes, others `pending`. Python API runs append below prior lines.
+Only class R may record UNKNOWN. Count failed milestone checks alongside.
+No attempt history, manifest or ledger. Time is a measurement, not a limit.
 
 ## Reviewing against this policy
 

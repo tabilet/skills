@@ -42,7 +42,10 @@ than selecting a new one.
 3. Implement it.
 4. Run the row check named in `tech-stack.md`.
 5. Update the status row and any memory-bank file whose facts changed.
-6. Commit that row's work under the governing commit policy.
+6. Review the verified task diff before committing under the governing policy.
+   Keep a held attempt uncommitted and separate until accepted. Preserve
+   existing commits if a later review raises a hold. Record the hold and
+   handle any follow-up separately.
 
 When a row changes a fact, update its existing entry. For example, if a test
 command changes in `tech-stack.md`, update the command where people look it up,
@@ -195,11 +198,28 @@ API-runner/controller invocation are outside this feature.
 
 When a row is the last unfinished item in its milestone, next runs the milestone
 review in `milestone.md` before continuing. The initial full review is iteration
-1. Under the adopted gate only P1 and higher block: every blocking fix, and any
+1. P1 and higher block by severity. Every blocking fix, and any
 other review change, is verified and followed by a narrowed next iteration over
 the previous blocking findings, the change since the reviewed state and its
-direct consumers. P2 and Lower findings are fixed now when cheap or built upon,
-or carried in the `Open review findings` register. A clean pass is required
+direct consumers. Under the revised gate, carry eligible findings in
+`Open review findings` with owner and rationale. Optional improvements alone
+do not trigger another round. An escalated P2 requires repair or your
+explicit deferral if acceptance, evidence and dependent work remain safe.
+
+Before selecting work, Next checks conditional triggers, including those
+of parent milestones. It skips absent triggers and pauses affected work
+on uncertain evidence. An unstarted row blocked solely for API handoff
+returns to pending for normal selection and verification. Interactive Next
+runs an approved closing milestone even if its dispatch line is missing.
+Only the standalone API loop initiates the handoff.
+
+Next takes one row at a time from the approved closing batch. Leave eligible
+verified attempts awaiting your decision marked `[!]`. Integrated review
+can begin with only those holds left. Task passage and dependent work wait
+for resolution. If a hold blocks unfinished work or would mix changes,
+Next asks for an early decision. Decide on remaining findings together
+after integrated review and before qualification. A disposition
+on unchanged work consumes no iteration. A clean pass is required
 within the approved review limit (default ten), and the counter persists across
 sessions and reviewers. A project that has not adopted the register keeps its
 stricter gate in which P2 also blocks.

@@ -24,6 +24,19 @@ active sources.
 For an adopted chapter inventory, run the bundled `scripts/current_chapters.py
 chapters FILE`. Supply `--opening SAVED` at closure to compare the recorded inventory.
 
+For direct Next, follow the adopted closing batch before selection, even
+without races. Pause final closure if no approved owner exists. Within
+one-row scope and authority, restore an unstarted `[!]` to `[ ]` only if
+verified API handoff is its sole blocker, then apply normal selection.
+This is not a decision hold. Resume verified decision holds separately.
+Review the verified task diff before committing. Leave a held attempt `[!]`
+uncommitted and separable until accepted. Preserve existing commits and
+record later holds without rewriting history. Commit each accepted task
+separately where required. Seek an early decision if a hold strands
+dependents or risks mixing changes.
+Run integrated review when only eligible decision holds remain. Never bypass
+another blocker or qualify with pending decisions.
+
 <!-- shared-execution-start -->
 Before reading project state for this workflow, inspect the root layout. If
 `GOAL.md`, `memory-bank/`, `evolution/`, `docs/history/`, or
@@ -57,7 +70,19 @@ Read `AGENTS.md`, then read the memory bank in the order required by
 `AGENTS.md`.
 
 Read `tabilet/memory-bank/milestone.md` for the status ID pattern, the lane meanings,
-milestone priority, and dependencies. Inspect every active status file for an
+milestone priority, and dependencies. Before selecting or resuming, verify
+conditional triggers in the approved specifications, including parents.
+Skip absent triggers without completing or cancelling rows. Pause on unknown
+or stale evidence. Never bypass an existing claim. The standalone API
+loop skips excluded lanes and preserves dispatch declarations and existing
+handoffs. Only the standalone API loop may hand off an unmarked closer.
+It requires adoption of the interactive closing batch in `milestone.md`.
+In that case the API loop blocks just the selected row `[!]` with Notes
+beginning `API handoff:` and explains why. Interactive Next runs the
+approved closer even without a dispatch line and never hands it back.
+Race qualification alone never establishes adoption.
+
+Inspect every active status file for an
 existing `[~]` row. If more than one general row is in progress, stop and report
 the conflict. If one exists, resume exactly it. Otherwise check the recorded
 milestone review and closure state before selecting new work. Resume an

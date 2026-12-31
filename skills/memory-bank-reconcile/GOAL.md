@@ -1117,8 +1117,10 @@ Before the first milestone:
    requirements and human-approved grants using the authorization contract;
    materialize the request and approval context before execution.
 8. Where the project has adopted integrated closure review, resolve its approved
-   owner, contributing milestones and acceptance scope. If no integration
-   milestone is planned, the last milestone owns that review. Order its closure
+   owner, contributing milestones and acceptance scope. The last milestone
+   reviews by default if no integration milestone is planned. Review fallback
+   never assigns Stage completion. Under batching, pause stage closure
+   for planning if no owner is approved. Order integrated review
    after every contributor, preserving approved dependencies and strict order;
    surface a conflict instead of silently changing that order. Before the first
    contributing task, capture or recover the integrated-review baseline using
@@ -1183,8 +1185,8 @@ authorizes concurrent execution:
 3. **Authoritative Review Gate**: The single authoritative bounded review-fix
    gate (iterations 1–10) runs in the lease on the diff after rebasing onto the
    captured integration branch, recording its full reviewed baseline and
-   iteration counter in the lease's status notes. Under `task`, verified rows
-   produce task commits. Under `milestone`, rows remain uncommitted until they
+   iteration counter in the lease's status notes. Under `task`, commit only
+   reviewed, accepted rows. Under `milestone`, rows remain uncommitted until they
    are all verified, then one unpublished aggregate checkpoint carries the
    implementation for rebasing and review. Review fixes amend that checkpoint;
    its review counter never resets. When the review passes, the lease runs the
@@ -1260,17 +1262,17 @@ no active writer, a merged branch and a clean worktree; never force removal.
 
 ### 1. Reconcile Before Starting
 
-- Re-read the current status and relevant project sources; earlier milestones
-  may have changed them.
-- Confirm dependencies, triggers, required assets, and external inputs.
-- Identify missing final-acceptance inputs, capabilities and authority early
-  through permitted inspection. Prepare concrete approval scope while independent
-  authorized work continues. Keep deferred verification with its named owner and
-  gate, preserving dependencies, intermediate acceptance and action limits. Use
-  existing records.
-- Inspect current implementation and tests before assuming a task is missing.
-- Rewrite obsolete pending tasks before implementation. Do not redo existing
-  work merely because an older plan described it differently.
+- Re-read project sources and status. Check dependencies, triggers, assets
+  and inputs. Inspect implementation and tests before revising obsolete
+  pending tasks. Never redo delivered work.
+- Follow the approved Stage completion specification even without races.
+  Apply the adopted batch procedure before selection. Restore an unstarted
+  `[!]` row to `[ ]` only for a verified sole API handoff. Resume decision
+  holds separately. Preserve planning authority and limits.
+- Inspect final acceptance readiness early within authority. Prepare
+  needed approval scope while independent authorized work continues. Keep
+  deferred checks with named owners and gates in existing records. Preserve
+  dependencies, intermediate acceptance and limits.
 - If one general row is already in progress, resume exactly that row. Otherwise
   set only the current dependency-ready task to the project's in-progress state.
   Never leave more than one general row in progress across the active ledger
@@ -1278,22 +1280,17 @@ no active writer, a merged branch and a clean worktree; never force removal.
 
 ### 2. Implement Task Units
 
-- Treat each project-defined task row or checklist item as an implementation
-  and review unit.
+- Implement and review each task row or checklist item as a unit.
 - Preserve public interfaces, schemas, state formats, cache/storage contracts,
   configuration, CLI/HTTP behavior, and deployment compatibility unless the
   milestone explicitly changes them.
-- When retiring an implementation, preserve meaningful success and failure
-  coverage for retained behavior through its successor. Distinguish executed
-  behavior, mocks, compile-only checks and deferred integration proof; claim
-  only what the evidence demonstrates.
-- Change related repositories in the same task only when project ownership and
-  the goal scope include them.
-- Update code-adjacent documentation and project memory/status sources in the
-  same change as behavior, data, tooling, or operator-workflow changes.
-  In concurrent leases, the child updates owned code and status sources and
-  returns shared-memory proposals; only the owner writes shared memory, including
-  during milestone closure in a lease.
+- Preserve meaningful success and failure coverage through replacements.
+  Distinguish runtime proof, mocks, compilation and deferred integration.
+- Change related repositories only within task ownership and goal scope.
+- Update adjacent docs and project memory/status with behavior, data,
+  tooling and operator changes. In leases children edit owned code and
+  status and return proposals. Only the owner writes shared memory,
+  including at closure.
 - For a defect or remediation row, prefer a command that goes red on the
   reported symptom before fixing it, then record the same command going green.
   Reproduce only when safely possible within current authority and budget.
@@ -1340,9 +1337,8 @@ no active writer, a merged branch and a clean worktree; never force removal.
   related repository changed by the milestone.
 - Before accepting an integrated stage or multi-milestone goal outcome, complete
   its planned integrated closure review under the owning milestone's existing
-  bounded gate and the project's integrated-closure rules. If no integration
-  milestone is planned, the stage or goal's last milestone owns this review;
-  plan its closure after all contributing milestones.
+  bounded gate. If no integration milestone is planned, the stage or goal's
+  last milestone owns this review only. Never infer Stage completion.
 - Carry a non-blocking finding forward only in the project's open review
   findings register with its fix owner and rationale. A finding that is blocking
   under the governing gate cannot be carried forward.
@@ -1507,8 +1503,7 @@ Use the project's documented severity definitions when they exist. Otherwise:
   not rise to P1.
 - **Lower** is non-blocking cleanup, clarity or optional hardening.
 
-**Blocking** means P1 and any project severity above P1. P2 and Lower never
-block on their own.
+P1 and higher block by severity. Holds independently prevent passage.
 
 When the project's own severity definitions make P2 blocking, or it has no open
 review findings register, that stricter gate applies (P2 blocks and every
@@ -1521,20 +1516,51 @@ blocks retirement and starts another full review. An interactive review pass
 does not replace it, and the controller does not read the open review findings
 register, so milestones it runs keep P2 blocking.
 
-A task review covers that task's diff (its own commit when commits are per
-task) and passes with no blocking finding. For a one-task milestone, one review
-may satisfy both task and whole-milestone review only when it covers the complete
-milestone scope and acceptance, its row check has passed, and all independence,
-model and reviewed-state requirements are met. Record it once as the milestone's
-initial iteration. The milestone check still follows it. Later fixes retain the
-normal verification and review requirements. The initial deep-review pass is
-iteration 1. In each iteration:
+Keep existing project rules until explicit adoption. Apply the following
+dispositions only where adopted.
 
-1. Read the persisted review count and findings before starting. Record the
-   current iteration as started before review; an interrupted pass resumes that
-   iteration, never resets to 1.
-   Record observed review start and end times in existing review notes when
-   available; unknown boundaries remain unknown.
+<!-- BEGIN SHARED review-disposition -->
+The execution owner chooses the disposition in the iteration that found it.
+Below the limit, fix blockers. Assess each new P2 separately. Carry it only
+if acceptance holds and repair can precede dependent use. Otherwise fix now.
+With rounds left the executor may fix a local, cheap, in-scope P2 now.
+Count live use of public APIs, contracts, persisted
+schemas, ledgers, wire formats and tests encoding the defect as reliance.
+At the limit, record any P2 unsafe to carry and hold for human direction.
+Treat non-blocking P3 as Lower. Only Lower may be
+declined with a one-line reason before carry-forward. Never start a round
+for optional improvements alone.
+During required repairs include only related low-risk, low-cost extras.
+Count the additional verification and re-review. Carry the rest with owner
+and rationale in Open review findings. Fix before dependent use.
+
+Escalate an unresolved carried P2 at its fixing task's review or stage close,
+never merely on an earlier re-review. Recheck safety before dependent use.
+It stays P2 but blocks autonomous completion. Never carry it again. Within
+authority and remaining rounds the executor may repair it without waiting.
+Require repair or explicit human deferral
+per ID with approval source, impact, reason and follow-up. Defer only with
+intact acceptance and evidence and safe dependent work. Deferral cannot
+waive P1 or higher, mandatory checks or stricter rules. Even at the review
+limit, a decision on the unchanged reviewed state costs no iteration.
+Require a recorded disposition for every finding before passing. Pending
+decisions require `[!]` with IDs and resume condition even below the limit.
+After approval, clear only the matching hold and resume that gate.
+Further fixes require an available round.
+<!-- END SHARED review-disposition -->
+
+Review the verified task diff before any per-task commit.
+A task passes only without blockers, holds or unresolved escalations.
+Hold affected work and dependents until resolution.
+For a one-task milestone, combine reviews only if the review covers all work
+and acceptance, its row check has passed, and all independence, model and
+reviewed-state requirements are met. Record it once as the milestone's initial
+iteration. Run the milestone check after the gate passes. Verify and review
+later fixes. The initial deep-review pass is iteration 1.
+
+1. Read persisted findings and count. Record the iteration start before
+   review and resume interruptions at that number. Record observed start
+   and end times in review notes. Unknown boundaries remain unknown.
    - **Iteration 1** pins the milestone's base commit and inspects the
      full diff against it, including staged, unstaged and relevant untracked
      work under the selected commit policy. An empty implementation diff does
@@ -1567,77 +1593,49 @@ iteration 1. In each iteration:
      combine lenses or run batches within available host capacity. Do not close
      the gate until every lens and required acceptance evidence is covered, apart
      from results `pending` from the milestone check.
-2. Classify and record the findings. Persist the iteration number and findings
-   in the current status notes or equivalent active goal state before applying
-   fixes, so a continuation cannot reset the counter. The gate passes only under
-   the pass condition below, after steps 3 and 4.
-3. Handle each P2 and Lower finding in turn. Choose to **fix now** when the fix
-   is local, cheap and in scope, or when later work builds on the defect (a
-   contract or interface, a persisted format such as a schema, ledger or wire
-   format, a public API, or tests encoding the behavior); to **carry** it in the
-   project's open review findings register; or, for Lower only, to **decline**
-   with a one-line rationale. The execution owner chooses the disposition in
-   the iteration that found it. When judging whether a fix is cheap, count the
-   additional verification and re-review it would require.
-4. Any change made in response to a review, blocking or not, is verified and
-   reviewed by a later iteration before closure. Recording findings,
-   dispositions, review counters, reviewed state, register rows and owner notes
-   is not a review change; code, test, configuration and substantive
-   documentation changes are. An iteration with only non-blocking findings ends
-   one of two ways: (a) carry or decline them without changing code, and the
-   gate passes; or (b) apply the fix-now changes, run the row check and run the
-   next iteration over those changes, which counts toward the limit.
-5. When blocking findings exist and the current iteration is below the approved
-   review limit, fix every blocking finding in the current milestone and run the
-   row check before beginning the next iteration.
+2. Persist the iteration number and findings by severity in status notes or
+   equivalent active goal state before repairs. Apply the adopted dispositions.
+3. Below the limit, fix blockers in this milestone. Any change made in
+   response to a review, blocking or not, requires a row check and later
+   review iteration. Recording findings, dispositions, review counters,
+   reviewed state, register rows and owner notes is not a review change.
+   Code, tests, configuration and substantive documentation are.
 
-The gate passes with no blocking finding in scope, every earlier blocking
-finding fixed, and no unreviewed review change. Its pass is provisional until the
-milestone check passes on the reviewed state, before downstream reconciliation. A
-fix for a failure there is a review change: the next iteration reviews only that
-fix. If no iteration is left, record the failure as the blocker under the stop
-rule below and ask for user direction.
-A carried P2 still unfixed when its fix owner's review, or a later iteration,
-examines it becomes blocking.
+Require all blockers fixed, no holds, no pending escalation and no unreviewed review
+change. At stage completion resolve residuals together by human decision
+before qualification under the adopted batch procedure. A pass is provisional
+until the milestone check passes on that state before downstream reconciliation.
+Review only a check failure's fix next. With no iteration left, record the
+failure as a blocker and ask for direction.
 
-Run at most `REVIEW_MAX_ITERATIONS` iterations (default 10); a session or reviewer change does not reset the
-counter. On the final allowed iteration make no further review change: carry
-every non-blocking finding, and one that later work builds on names that work as
-its fix owner, which fixes it before building on it. If a blocking finding
-remains, the gate fails: do not start another automatic fix-review cycle, leave
-the milestone incomplete, record the remaining findings using the project's
-blocked-status mechanism, and report the iteration limit as the blocker. Do not
-begin downstream reconciliation; further attempts require explicit user
-direction.
+Run at most `REVIEW_MAX_ITERATIONS` iterations (default 10), and
+a session or reviewer change does not reset the counter. On the final allowed iteration
+make no further review change. Carry eligible findings. If later work depends on a fix,
+name it as fix owner. If a blocker, escalation or missing disposition remains, do not start another
+automatic fix-review cycle. Leave the milestone incomplete. Record remaining
+findings and the limit under the project's blocked-status mechanism and ask
+for direction. Do not begin downstream reconciliation before the gate passes.
 
 ### 4. Reconcile Downstream Work
 
 Before advancing:
 
-1. Open every pending status listed for the completed source in
-   `DOWNSTREAM_IMPACTS`, plus additional affected consumers discovered during
-   implementation or review.
-2. Update dependencies, assumptions, tasks, acceptance criteria,
-   compatibility/migration notes, verification, rollout, and rollback
-   expectations to match the implementation that now exists.
-3. Remove or rewrite obsolete work. If an earlier milestone implemented a later
-   task, record lineage; do not mark the later milestone complete unless all of
-   its acceptance criteria are satisfied.
-4. Add newly discovered work to an existing pending owner when it fits. Create
-   a new milestone/status ID only when project conventions allow it and the work
-   is a distinct review unit.
-5. Keep intentionally deferred work in the project's deferral/backlog source
-   until its documented trigger is satisfied. Do not reserve an ID unless the
-   project convention requires it.
-6. Update the project roadmap when dependencies or remaining order change.
-7. Recompute the dependency graph and remaining order or priority. Continue automatically
-   when the revised work remains within the goal's product scope and authority.
+1. Check pending `DOWNSTREAM_IMPACTS` and newly discovered consumers.
+2. Reconcile dependencies, assumptions, tasks, acceptance, compatibility,
+   migration, verification, rollout and rollback with delivered behavior.
+3. Rewrite or remove obsolete pending work. Credit earlier implementations
+   with lineage. Require full acceptance before marking a milestone complete.
+4. Fit discoveries to pending owners. Create distinct review units only
+   where project conventions permit.
+5. Keep deferrals in the project's backlog until triggered. Reserve IDs only
+   if required by convention.
+6. Update the roadmap for changed dependencies or order.
+7. Recompute the dependency graph and remaining order or priority. Continue
+   automatically within product scope and authority.
 
-Pending status rows are planning baselines until their implementation starts
-and are expected to evolve. Completed, cancelled, and closed-historical rows
-should change only for factual correction, explicit ownership transfer, or
-lineage clarification. Closed-historical rows are never retried and do not
-block their accepted successors.
+Pending rows evolve until started. Change completed, cancelled or historical
+rows only for factual corrections, explicit ownership transfer or lineage.
+Never retry closed historical rows or let them block accepted successors.
 
 After downstream reconciliation, follow the project's documented retirement
 procedure when it has adopted one. Consolidate durable knowledge, retain full
@@ -1697,15 +1695,20 @@ blocked-state rules.
 
 Conditional milestones are skipped when their trigger is absent. They remain
 pending and do not prevent completion of a goal that explicitly marked them
-conditional. A required pending milestone prevents overall goal completion.
+conditional. Recheck triggers at stage close. An absent trigger satisfies
+only the stage ordering edge, never a required prerequisite.
+A required pending milestone prevents overall goal completion.
 
 ## Commit And External-Mutation Policy
 
 `COMMIT_POLICY` values:
 
 - `none` (default): do not create commits.
-- `task`: create one focused commit per completed project-defined task unit
-  after its verification passes.
+- `task`: commit each completed unit separately after verification and task
+  review. Keep held attempts uncommitted and separable. Never include them
+  in another task's commit. Seek an early decision before overlap. Commit
+  separately only after acceptance. If already committed, preserve history,
+  record the `[!]` hold and follow up separately.
 - `milestone`: create one finalized commit containing implementation and closure
   after each milestone closes. In Tier 1 only, an unpublished aggregate
   checkpoint may be created and amended for rebasing and review as authorized

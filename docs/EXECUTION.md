@@ -62,11 +62,11 @@ It:
 - discovers every `tabilet/memory-bank/status-<LANE><NN>.md` lane file and reports each
   lane's actionable, in-progress, blocked, and closed-historical row counts to
   the model,
-- resumes the sole `[~]` in-progress row when one exists and stops before the
-  API call if the active ledger contains more than one,
-- stops when no actionable rows remain in any lane,
-- warns about blocked rows, and stops for human review when only blocked rows
-  remain,
+- resumes the sole eligible `[~]` in-progress row and pauses on an excluded
+  claim, or stops before the API call for multiple claims,
+- excludes interactive closing milestones, API handoffs and inactive
+  conditionals before provider dispatch and checks the resulting transition,
+- warns about blocked rows and stops when no eligible work remains,
 - refuses actionable work until the user acknowledges that model commands run
   in an unsandboxed host shell,
 - passes a minimal environment to shell commands and requires explicit opt-in
@@ -134,6 +134,73 @@ When task rows are terminal but milestone review or closure was interrupted,
 finish that closure in an agent session using the project procedure. The API
 runner gates on actionable rows and cannot execute a closure-only recovery run;
 its no-work exit is not evidence that the review passed.
+
+For v2.38.0 planning, record the applicable declaration on its own line
+under the milestone's `## M01 - Title` heading in `milestone.md`, substituting
+the actual ID. An amendment uses its own file. Keep trigger evidence separate.
+
+| Declaration | Standalone runner behavior |
+|---|---|
+| `**Stage completion.** interactive` | Reserve the whole milestone for interactive Goal or Next. |
+| `**Conditional trigger.** absent` | Skip the pending milestone without changing its rows. |
+| `**Conditional trigger.** met` | Allow normal selection subject to evidence and dependencies. |
+| `**Conditional trigger.** unknown` | Hold for interactive resolution, as for conflicting declarations. |
+
+The runner accepts a period or colon inside or outside the bold label,
+a list marker, nested list content, capitalization differences, backticks
+around the value and a trailing period. Code examples and comments do not
+declare scheduling. The first word after the **Stage completion** label
+must be `interactive` to reserve the milestone. Other uses, including
+an empty label above a list or a description of an interactive test,
+produce a warning and keep their existing schedule.
+
+Unclear conditional values, extra text after `interactive`, or multiple
+dispatch declarations hold the lane with a file and line number.
+An H2 starts a new section. If a heading inside `## M01` starts with another
+active milestone ID, such as `### M02 - Closing`, a following declaration
+holds both possible owners until the heading is corrected. A heading like
+`### P95 latency` has no effect unless P95 is an active milestone. Indented
+list comments and fenced examples do not create owners. Outside a valid section,
+a declaration under `### M01` or `## M01: Title` holds the named lane.
+A declaration with no identifiable owner stops the loop before dispatch.
+Repeated `## M01` headings hold the lane only with a dispatch declaration.
+Retirement still requires a unique specification.
+
+**Use `## M02 - Closing` for a root milestone.** Put the plain ID immediately
+after `## `. Nested headings such as `### Milestone M02 - Closing` and
+`### **M02** - Closing` are unsupported. A declaration under either heading
+can apply to the preceding milestone, leaving M02 eligible for unattended
+execution.
+
+The loop checks these lines before each run. Amendments inherit parent
+exclusions. Other eligible work can run unless an excluded row already owns
+the ledger. If only absent triggers remain, the loop exits 0. If interactive
+work or blocked rows remain with no eligible work, it exits 3. Neither exit
+proves stage acceptance.
+
+The post-commit gate stops with exit 8 if a run changes an excluded row,
+adds, changes or removes an active dispatch declaration, or clears an API
+handoff. Moving a declaration down the file without changing its owner or
+text is harmless. Valid retirement may remove the retiring specification.
+The runner leaves the commit in place. Inspect and correct any unauthorized
+change before restarting.
+
+Refresh trigger evidence and declarations through approved planning before
+unattended use. The runner cannot evaluate arbitrary conditions or infer
+them from a goal's `?` suffix. Undeclared legacy lanes keep their previous
+scheduling. Only the standalone API loop may hand off an unmarked closer
+when the project has adopted the interactive closing batch in `milestone.md`.
+Race qualification alone is insufficient. Block the selected existing row
+with Notes beginning `API handoff:`. On a blocked row the label excludes
+the lane when it starts the note, a new sentence or a new line after
+`<br>`, `<br/>` or `<br />`. Case, Markdown emphasis
+and backticks can vary. A mention inside a sentence, such as
+`Blocked on the partner API handoff: contract unsigned`, leaves other
+pending rows eligible. Never add a separate blocked row
+in an API run. Interactive Next runs the approved closer directly.
+Interactive Goal or Next restores an unstarted row to pending only when the
+handoff is its sole blocker. Preserve the evidence and verify it normally.
+
 Routine retirement needs no separate `memory-bank-archive` run; context snapshots
 remain a different workflow. The API runner still requires a commit per run.
 The file contract and retrieval workflow are documented in
@@ -269,12 +336,12 @@ control back to a human.
 | `0` | No actionable rows remain, including a valid all-retired project. |
 | `1` | An unexpected internal harness failure occurred. |
 | `2` | `LLM_MODEL` is unset, `LLM_PROVIDER` is not `openai`/`anthropic`, or `LLM_PROMPT_CACHE`/`LLM_PROMPT_CACHE_TTL` has an unsupported value. |
-| `3` | Only blocked rows remain. A human needs to unblock them. |
+| `3` | An ownerless dispatch declaration, an excluded claim or only blocked or interactive work remains. |
 | `4` | The worktree was dirty before a run. Commit or stash first. |
 | `5` | The agent left uncommitted changes. |
 | `6` | The agent made no commit. Stops a spin loop. |
 | `7` | `MAX_RUNS` was reached. |
-| `8` | The committed result violated the one-row transition or retirement preservation contract, or left required project instructions unavailable. |
+| `8` | The committed result violated dispatch, one-row transition or retirement preservation rules, or left required project instructions unavailable. |
 | `9` | The agent rewrote history or moved away from the original branch. |
 | `10` | No `AGENTS.md` in the target repository. |
 | `11` | Missing or invalid status/history state: unavailable required instructions, no memory bank, a milestone without its status record, no active or valid retired milestones, or inconsistent retirement records/index. Missing `AGENTS.md` at startup uses `10`. Unrecognized review wording in a literal retired record is a printed warning, not this exit; see [historical record compatibility](history-corrections.md). |

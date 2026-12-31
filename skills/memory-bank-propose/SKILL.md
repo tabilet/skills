@@ -129,6 +129,61 @@ them. Never add work or split a coherent milestone just to hit a task count.
 Follow the project's adopted race schedule. Switching an existing project
 to **Risk-based race** requires explicit Upgrade adoption.
 
+Apply the following where the project adopted stage completion with batched repairs.
+
+<!-- BEGIN SHARED stage-completion -->
+For the approved final horizon, including an implicit stage, reuse a suitable
+final integration milestone or plan a normal closing milestone. It is
+unconditional, depends on every other milestone in the stage and owns
+integrated review and qualification. Even without races, record **Stage
+completion** in its acceptance and verification with the batch, human
+decision and checks. Run this milestone through interactive Goal or Next
+outside API and controller horizons. Put `**Stage completion.** interactive`
+on its own specification line. The standalone runner excludes the milestone.
+Only interactive Goal or Next may restore an unstarted `[!]` row to `[ ]`
+after verifying API handoff is its sole blocker. Retain evidence and apply
+normal selection and checks. Handoff never counts as a verified attempt.
+
+In each conditional specification record `**Conditional trigger.** absent`,
+`met` or `unknown` on its own line with evidence separately. Recheck and
+refresh under planning authority before dispatch. Skip absent triggers,
+pause unknowns and never infer authority from this field.
+Recheck conditional triggers before closure. A documented absent trigger
+satisfies only the stage ordering edge. Leave that milestone pending.
+Required prerequisites and triggered milestones still need acceptance.
+Never infer closure from partial plans. If final work lacks an approved
+owner, pause closure for planning.
+Transfer ownership by approved replanning if cancelled, replaced or followed
+by more stage work.
+
+Before selecting the first closing task, reconcile Open review findings
+once. Verify fixes and obsolescence with evidence. Under corrective planning
+group remaining repairs into one batch in that milestone. Give each unowned
+open P2 a task. Keep ordinary task checks and reviews. Plan eligible rows
+for repair or explicit human disposition. After green checks and task review
+leave an eligible unresolved attempt `[!]` by finding ID, pending decision.
+If a hold blocks unfinished dependents or changes cannot stay separate,
+seek the human decision immediately. Keep dependents stopped until safe.
+Start integrated review when only these decision holds remain, never with
+other unfinished work. Never claim a fix or pass unmet requirements.
+
+After integrated review and before qualification, present all open residuals
+including escalated P2s together for one human decision. Show each ID,
+impact, reason to defer and follow-up. Record each approval source. Mark a
+held task `[+]` only when its approved terms are met, recording any deferral.
+Silence leaves the finding open and blocks qualification. Repair requests retain
+review limits. Never automatically create another milestone for optional
+findings. On resume reuse the batch and decisions. Submit new or changed
+risks for decision before closure.
+<!-- END SHARED stage-completion -->
+
+In Tabilet controller planning, exclude interactive closers and inactive
+conditionals from the executable horizon. If no executable milestone
+remains, including a sole closing milestone, use the `stop` tool with
+reason `insufficient_evidence` and explain that no controller horizon
+is available. Direct the user to interactive planning and Goal or Next.
+Never propose an empty horizon or invent work to fill it.
+
 <!-- BEGIN SHARED race-planning -->
 For Risk-based race, preserve stricter checks.
 In the Slow list record the approved schedule, selection, commands and prior
@@ -148,13 +203,18 @@ completion.
 
 Apply the adopted test policy. Concurrency impact is plausible when a
 supported path through the change or its consumers could alter shared access,
-ordering, lifetimes or cancellation. Include tests and dependencies.
+synchronization, ordering, lifetimes or cancellation. Include tests and dependencies.
 Package reachability alone does not imply impact. An independent release
 ships or deploys the milestone's result for use before stage completion.
 Record the reasons and due scope in verification. Plan affected races for
 plausible concurrency impact and a fresh instrumented regression for race
 fixes. Keep named watches and earlier acceptance proof with their owners.
-Require full races for independent releases or uncertain scope. Never add
+Require full races for independent releases and explicit full gates. Keep
+the prior early-run triggers until explicit adoption of the revision.
+Under the revised schedule, investigate uncertainty first. For any other early
+full run the executor must first document the concrete concurrency risk,
+blocked downstream work and why targeted races cannot resolve it. Existing
+authority suffices. Stop affected work if safety remains unclear. Never add
 a race suite to apply this rule.
 <!-- END SHARED race-planning -->
 

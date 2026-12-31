@@ -119,7 +119,9 @@ class GoalInstructionContracts(unittest.TestCase):
             (policy, "Honor all watches and acceptance", "Defer all watches and acceptance"),
             (policy, "affected units and consumers", "edited units only"),
             (policy, "a fresh instrumented regression", "an ordinary test"),
-            (policy, "all races if unsure or releasing before stage close", "targeted coverage for releases"),
+            (policy, "Run full races early for independent releases or explicit full gates", "Skip release races"),
+            (policy, "Uncertainty alone never suffices", "Run all races if unsure"),
+            (policy, "why targeted races cannot resolve it", "general reassurance"),
             (policy, "fresh without exclusions across all required variants, even those never run",
                      "with cached results for previously run variants only"),
             (profile, "per variant: project tags plus due, authorized suite tags", "for the default build"),
@@ -237,6 +239,13 @@ class GoalInstructionContracts(unittest.TestCase):
     def test_stale_verification_instructions_fail_beside_current_rules(self):
         checks = repository_checks
         cases = (
+            (checks.TEST_POLICY_FILE, "## Writing tests", "Run all races if unsure."),
+            ("skills/memory-bank-propose/SKILL.md", "<!-- END SHARED race-planning -->",
+             "Require full races for independent releases or uncertain scope."),
+            ("GOAL.md", "<!-- END SHARED review-disposition -->",
+             "A carried P2 still unfixed when a later iteration examines it becomes blocking."),
+            ("template/tabilet/memory-bank/milestone.md", "<!-- END SHARED stage-completion -->",
+             "Automatically defer unresolved findings after the review limit."),
             ("docs/next.md", "## Corrective prerequisites", "Next reruns only what the fix affects."),
             ("docs/zh/next.md", "## 修复前置条件", "然后只重新运行受修复影响的部分。"),
             ("template/tabilet/memory-bank/milestone.md", "**Safe capacity refusals.**",
@@ -289,6 +298,37 @@ class GoalInstructionContracts(unittest.TestCase):
                                mutated if name == path else read(name)):
             errors = checks.test_policy_and_convergent_review_gate()
         self.assertTrue(any(path in error for error in errors), errors)
+
+    def test_pending_escalation_and_missing_disposition_prevent_closure(self):
+        milestone = "template/tabilet/memory-bank/milestone.md"
+        for path in ("GOAL.md", milestone):
+            with self.subTest(path=path):
+                self.assert_review_contract_rejects(path, "no pending escalation and")
+                self.assert_review_contract_rejects(path, "blocker, escalation or missing disposition remains", "blocker remains")
+                self.assert_review_contract_rejects(path, "A task passes only without blockers, holds or unresolved escalations",
+                                                    "A task passes only without blockers")
+        self.assert_review_contract_rejects(milestone, "or explicitly deferred by a human")
+        self.assert_review_contract_rejects(milestone, "`open (escalated)`")
+        self.assert_review_contract_rejects(milestone, "For a new decision after rows close, record a `[!]` review row")
+        self.assert_review_contract_rejects(milestone, "standalone API runner block the selected existing row instead")
+        self.assert_review_contract_rejects("skills/memory-bank-goal/references/subagents.md",
+                                            "Only the human may defer findings", "The owner may defer findings")
+        self.assert_review_contract_rejects(milestone, "At stage close resolve [residuals](#open-review-findings) before qualification")
+        self.assert_review_contract_rejects("GOAL.md", "Apply the following dispositions only where adopted")
+
+    def test_review_precedes_commit_and_handoff_requires_adoption(self):
+        for path in ("GOAL.md", "template/tabilet/memory-bank/milestone.md"):
+            self.assert_review_contract_rejects(path, "Review the verified task diff before any per-task commit",
+                                                "Review the completed task commit")
+        self.assert_review_contract_rejects("GOAL.md", "If already committed, preserve history")
+        self.assert_review_contract_rejects("skills/memory-bank-next/SKILL.md",
+                                           "Leave a held attempt `[!]` uncommitted and separable until accepted")
+        self.assert_review_contract_rejects("skills/memory-bank-next/SKILL.md",
+                                           "It requires adoption of the interactive closing batch in `milestone.md`")
+        self.assert_review_contract_rejects("skills/memory-bank-next/SKILL.md",
+                                           "Only the standalone API loop may hand off an unmarked closer")
+        self.assert_review_contract_rejects("skills/memory-bank-next/SKILL.md",
+                                           "Interactive Next runs the approved closer even without a dispatch line")
 
     def test_first_repair_requires_a_supported_contrast_and_allows_existing_evidence(self):
         path = "template/tabilet/memory-bank/milestone.md"

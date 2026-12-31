@@ -1495,6 +1495,13 @@ SHARED_PLANNING_BLOCKS = {
         "skills/memory-bank-reconcile/references/plan-update.md",
         "skills/memory-bank-upgrade/SKILL.md",
     ),
+    "review-disposition": (
+        "GOAL.md", "template/tabilet/memory-bank/milestone.md", "skills/memory-bank-init/SKILL.md",
+    ),
+    "stage-completion": (
+        "template/tabilet/memory-bank/milestone.md", "skills/memory-bank-init/SKILL.md",
+        "skills/memory-bank-propose/SKILL.md", "skills/memory-bank-reconcile/SKILL.md",
+    ),
     "race-planning": (
         "skills/memory-bank-init/SKILL.md",
         "skills/memory-bank-propose/SKILL.md",
@@ -1840,7 +1847,7 @@ def milestone_check_text_problems(relative, text):
 # Rules a small edit can reverse. Phrase checks missed such edits in several reviews, so each
 # section is also pinned whole: after reviewing a change, record the fingerprint the failure prints.
 PINNED_RULE_SECTIONS = {
-    ("template/tabilet/memory-bank/test-policy.md", "# ", "## Project specifics"): "49c2ef6355a27581",
+    ("template/tabilet/memory-bank/test-policy.md", "# ", "## Project specifics"): "8ad8e20e13f56ecb",
     ("template/tabilet/memory-bank/status-M01.md", "Write one line per row check", "Resumes, compaction"): "1c31d26e4a14be3d",
     ("skills/memory-bank-init/references/testing-profiles.md", "- `golight`:", "- `rustlight`:"): "2cb3b4c0fcabb758",
 }
@@ -4557,9 +4564,13 @@ VERIFICATION_SECTIONS = {
         "only with explicit Slow list adoption and an approved milestone owning **Stage completion**",
         "Otherwise keep prior coverage", "Honor all watches and acceptance",
         "record scope and reasons in verification", "Reassess the reviewed change and fixes",
-        "Run races on affected units and consumers for plausible concurrency impact",
+        "Run races on affected units and consumers for plausible changes to shared access, synchronization, "
+        "ordering, lifetimes or cancellation", "Reachability alone is insufficient",
         "Race fixes require a fresh instrumented regression",
-        "Run all races if unsure or releasing before stage close", "Other ordinary changes need no routine races",
+        "No routine races without plausible impact", "Run full races early for independent releases or explicit full gates",
+        "Otherwise investigate first. Uncertainty alone never suffices",
+        "only within authority after documenting the concrete risk, downstream work it blocks and why targeted races cannot resolve it",
+        "Pause unsafe work",
         "**Stage completion** runs full races fresh without exclusions across all required variants, even those never run",
         "Group compatible units within approved failure stops",
         "only for measured memory or timing needs or approved constraints",
@@ -4603,7 +4614,11 @@ VERIFICATION_SECTIONS = {
     ("template/tabilet/memory-bank/tech-stack.md", "- **Stage qualification**", "- **Time limits**"): (
         "Closing milestone, Stage completion race variants", "end-to-end command with real pinned artifacts"),
     ("skills/memory-bank-upgrade/SKILL.md", "Offer the stock test policy", "- On every adoption or repeat run,"): (
-        "offer Risk-based race separately",
+        "offer Risk-based race separately", "explicit adoption of batched stage repairs with human P2 disposition",
+        "the revised early full race rule, even for prior adopters",
+        "Preserve old rules until approved, including uncertainty triggers",
+        "Unless the race revision is approved, retain prior early-run text verbatim even for unmodified stock",
+        "Record the effective triggers in the Slow list",
         "Keep prior coverage unless the owner explicitly adopts it in the Slow list and an approved, unconditional "
         "milestone owns Stage completion and depends on every other milestone in the stage.",
         "On repeat runs recheck ownership, fallback, variants and closing acceptance",
@@ -4614,8 +4629,23 @@ VERIFICATION_SECTIONS = {
         "In `tech-stack.md` check `Build cache`, `Result cache`, `Always-run tests` and the verification environment preflight",
         "In `milestone.md` check `Verification discrepancies` including policy review",
         "`Milestone check`, review order, closure reuse of the result and the safe capacity refusal rule",
+        "Compare `Review dispositions` and the stage-completion block under `Open review findings`",
         "Check the status-file preamble for one check record per suite",
         "A project missing required behavior is not already compatible, so a repeat run is not a no-op for it"),
+    ("skills/memory-bank-upgrade/SKILL.md", "- On review adoption", "- Includes a compatibility assessment"): (
+        "merge `Review dispositions` and the stage-completion block under `Open review findings` with their links and review procedure",
+        "Otherwise preserve the old review sections and targets as a unit",
+        "Keep closing batches outside API and controller horizons", "Never infer deferral approval",
+        "Include pre-commit task review and held-attempt rules in status preambles"),
+    ("skills/memory-bank-upgrade/SKILL.md", "## Inspect and compare", "Offer the retirement preview"): (
+        "On review adoption verify the installed runner's `--help` lists `dispatch-declarations-v1`",
+        "Missing or unverified support blocks API use pending reinstall and recheck"),
+    ("template/tabilet/memory-bank/status-M01.md", "Each table row is a commit unit", "For substantial discoveries"): (
+        "except for repair suspension above and interactive review holds",
+        "review the verified task diff before committing",
+        "Keep a held attempt `[!]` uncommitted and separate from other commits until accepted",
+        "Preserve existing commits and record later holds without rewriting history",
+        "The API runner still commits each run"),
     ("skills/memory-bank-upgrade/SKILL.md", "- Retires the older gate machinery", "Moves `Row checks`"): (
         "only on approved adoption", "carries their commands into `Fast suite`, `Full suite`, `Slow list`, "
         "`Build cache`, `Result cache`, `Always-run tests` and `Time limits`"),
@@ -4652,7 +4682,63 @@ VERIFICATION_SECTIONS = {
     ("docs/zh/upgrade.md", "Upgrade 会核对现行指令", "已有旧版策略的项目"): (
         "Upgrade 向项目所有者报告启动脚本需要的修复，脚本保持原样",),
 }
+for _path in SCOPE_PLANNING_REFERENCES:
+    VERIFICATION_SECTIONS[_path, "<!-- BEGIN SHARED scope-control-planning -->", "<!-- BEGIN SHARED repair-design -->"] = (
+        "If no integration milestone is planned, the last milestone reviews all contributors",
+        "Batches require an explicit stage owner")
+for _path in SHARED_PLANNING_BLOCKS["review-disposition"]:
+    VERIFICATION_SECTIONS[_path, "<!-- BEGIN SHARED review-disposition -->", "<!-- END SHARED review-disposition -->"] = (
+        "The execution owner chooses the disposition in the iteration that found it",
+        "Assess each new P2 separately", "Carry it only if acceptance holds and repair can precede dependent use",
+        "With rounds left the executor may fix a local, cheap, in-scope P2 now",
+        "Count live use of public APIs, contracts, persisted schemas, ledgers, wire formats and tests encoding the defect as reliance",
+        "At the limit, record any P2 unsafe to carry and hold for human direction",
+        "Require a recorded disposition for every finding before passing",
+        "Pending decisions require `[!]` with IDs and resume condition even below the limit",
+        "Treat non-blocking P3 as Lower", "Only Lower may be declined with a one-line reason before carry-forward",
+        "Never start a round for optional improvements alone", "only related low-risk, low-cost extras",
+        "Count the additional verification and re-review", "Fix before dependent use",
+        "Escalate an unresolved carried P2 at its fixing task's review or stage close, never merely on an earlier re-review",
+        "Within authority and remaining rounds the executor may repair it without waiting",
+        "It stays P2 but blocks autonomous completion. Never carry it again",
+        "Require repair or explicit human deferral per ID with approval source, impact, reason and follow-up",
+        "Defer only with intact acceptance and evidence and safe dependent work",
+        "Deferral cannot waive P1 or higher, mandatory checks or stricter rules",
+        "Even at the review limit, a decision on the unchanged reviewed state costs no iteration",
+        "After approval, clear only the matching hold and resume that gate. Further fixes require an available round")
+for _path in SHARED_PLANNING_BLOCKS["stage-completion"]:
+    VERIFICATION_SECTIONS[_path, "<!-- BEGIN SHARED stage-completion -->", "<!-- END SHARED stage-completion -->"] = (
+        "including an implicit stage", "reuse a suitable final integration milestone or plan a normal closing milestone",
+        "unconditional, depends on every other milestone in the stage and owns integrated review and qualification",
+        "Even without races, record **Stage completion** in its acceptance and verification",
+        "interactive Goal or Next outside API and controller horizons",
+        "Put `**Stage completion.** interactive` on its own specification line",
+        "Only interactive Goal or Next may restore an unstarted `[!]` row to `[ ]` after verifying API handoff is its sole blocker",
+        "Handoff never counts as a verified attempt",
+        "In each conditional specification record `**Conditional trigger.** absent`, `met` or `unknown`",
+        "Skip absent triggers, pause unknowns",
+        "Recheck conditional triggers before closure", "A documented absent trigger satisfies only the stage ordering edge",
+        "Leave that milestone pending", "Required prerequisites and triggered milestones still need acceptance",
+        "If final work lacks an approved owner, pause closure for planning",
+        "Never infer closure from partial plans", "Transfer ownership by approved replanning",
+        "Before selecting the first closing task, reconcile Open review findings once",
+        "Under corrective planning group remaining repairs into one batch", "Give each unowned open P2 a task",
+        "Keep ordinary task checks and reviews", "Never claim a fix or pass unmet requirements",
+        "Plan eligible rows for repair or explicit human disposition",
+        "After green checks and task review leave an eligible unresolved attempt `[!]` by finding ID",
+        "If a hold blocks unfinished dependents or changes cannot stay separate, seek the human decision immediately",
+        "Keep dependents stopped until safe",
+        "Start integrated review when only these decision holds remain, never with other unfinished work",
+        "Mark a held task `[+]` only when its approved terms are met, recording any deferral",
+        "After integrated review and before qualification, present all open residuals including escalated P2s together for one human decision",
+        "Record each approval source", "Silence leaves the finding open and blocks qualification",
+        "Never automatically create another milestone for optional findings",
+        "On resume reuse the batch and decisions", "Submit new or changed risks for decision before closure")
 for _path in SHARED_PLANNING_BLOCKS["race-planning"]:
+    VERIFICATION_SECTIONS[_path, "<!-- END SHARED stage-completion -->", "<!-- BEGIN SHARED race-planning -->"] = (
+        "exclude interactive closers and inactive conditionals from the executable horizon",
+        "including a sole closing milestone, use the `stop` tool with reason `insufficient_evidence`",
+        "Never propose an empty horizon or invent work to fill it")
     VERIFICATION_SECTIONS[_path, "<!-- END SHARED milestone-sizing -->", "<!-- BEGIN SHARED race-planning -->"] = (
         ("Only for projects with race suites, propose **Risk-based race** by default", "show the schedule and fallback for approval")
         if _path == "skills/memory-bank-init/SKILL.md" else
@@ -4668,7 +4754,10 @@ for _path in SHARED_PLANNING_BLOCKS["race-planning"]:
         "If cancelled, replaced or followed by more work in the stage, transfer the obligation by approved replanning",
         "Unresolved coverage blocks stage completion", "Package reachability alone does not imply impact",
         "Plan affected races for plausible concurrency impact and a fresh instrumented regression for race fixes",
-        "Keep named watches and earlier acceptance proof with their owners", "Require full races for independent releases",
+        "Keep named watches and earlier acceptance proof with their owners", "Require full races for independent releases and explicit full gates",
+        "Keep the prior early-run triggers until explicit adoption of the revision",
+        "investigate uncertainty first", "executor must first document the concrete concurrency risk, blocked downstream work "
+        "and why targeted races cannot resolve it", "Existing authority suffices",
         "Never add a race suite to apply this rule")
 for _path in SHARED_PLANNING_BLOCKS["verification-environment-preflight"]:
     VERIFICATION_SECTIONS[_path, PREFLIGHT_START, PREFLIGHT_END] = (
@@ -4685,6 +4774,10 @@ for _path in SHARED_PLANNING_BLOCKS["verification-environment-preflight"]:
 
 # Catch superseded instructions even when the replacement remains beside them.
 STALE_VERIFICATION_RULES = {
+    "## Slow suites": "Run all races if unsure",
+    "<!-- BEGIN SHARED race-planning -->": "or uncertain scope",
+    "<!-- BEGIN SHARED review-disposition -->": "examines it becomes blocking",
+    "<!-- BEGIN SHARED stage-completion -->": "automatically defer",
     "## Expensive checks": "reruns only what the fix affects",
     "## 昂贵检查": "只重新运行受修复影响的部分",
     "<!-- END SHARED scope-control-planning -->": "Record exclusions and reasons in the Out of scope register",
@@ -4810,8 +4903,11 @@ def test_policy_and_convergent_review_gate():
         "Iteration 2 and later", "Do not sweep the whole milestone again",
         "Record each iteration's reviewed state", "the full `HEAD` commit ID",
         "review the full milestone diff instead", "no unreviewed review change",
-        "(a) carry or decline them without changing code", "(b) apply",
-        "make no further review change", "A carried P2 still unfixed",
+        "Require all blockers fixed, no holds, no pending escalation and no unreviewed review change",
+        "Review the verified task diff before any per-task commit",
+        "A task passes only without blockers, holds or unresolved escalations",
+        "Hold affected work and dependents until resolution",
+        "make no further review change", "blocker, escalation or missing disposition remains",
         "When the project's own severity definitions make P2 blocking",
         "no open review findings register",
         "The optional `tabilet` controller applies its own deterministic gate",
@@ -4819,7 +4915,7 @@ def test_policy_and_convergent_review_gate():
         "Any change made in response to a review, blocking or not",
         "Recording findings, dispositions, review counters, reviewed state, register rows and owner notes is not a review change",
         "A class O check never uses this gate", "reservations, budget and stop conditions bind",
-        "local, cheap and in scope, or when later work builds on the defect",
+        "requires a row check and later review iteration",
         "fix now", "carry", "decline", "test-policy compliance",
         "For a one-task milestone", "its row check has passed",
         "all independence, model and reviewed-state requirements are met",
@@ -4909,10 +5005,10 @@ def test_policy_and_convergent_review_gate():
             "every suite that used those exclusions earlier in the stage, covering all the units and build options of those runs",
             "Select relevant units from each build's dependency graph with project options",
             "Include units unique to required variants", "even if it starts no concurrent work",
-            "Under the Python API runner, a line from before the run stays and the new one goes below it",
+            "Python API runs append below prior lines",
             "Never skip a test in the only variant that can prove it",
             "never a wrapper, controller or helper",
-            "A project with none skips this section",
+            "Skip if none",
             "Never replace discovery with a manual list or keep a result ledger", "Keep tests with hidden inputs fresh even on a hit",
             "When a slow suite keeps finding product defects, move the part that finds them into the fast suite",
             "the milestone that completes a stage runs its whole milestone check once from scratch",
@@ -4964,6 +5060,10 @@ def test_policy_and_convergent_review_gate():
             "`Diagnosis before repair`", "create no separate ledger",
             "tabilet/memory-bank/test-policy.md", "TEST_POLICY: <resolved path or none>",
             "Open review findings", "keeps P2 blocking",
+            "interactive task review before commit and keep held attempts uncommitted and separate until accepted",
+            "Write a milestone review procedure with a bounded review-fix gate in `milestone.md`",
+            "Include the disposition and stage completion rules from SKILL.md",
+            "Pass only with no blocker, hold, pending escalation or unreviewed change",
             "`Safe capacity refusals` and `Advisory records` paragraphs, which a project's own severity",
             "`Project levels: none`",
             "`capacity limit` note, and its execution-path",
@@ -4977,6 +5077,8 @@ def test_policy_and_convergent_review_gate():
             "inspect uncertain delivery before retrying", "Unresolved owner questions",
             "Quote changed verification rules with their scope and approval source",
             "scopes the iteration as the governing gate", "resolved `TEST_POLICY`",
+            "The coordinator presents escalations and stage residuals to the human",
+            "Only the human may defer findings",
             "(P1, P2, Lower)", "review changes remain unreviewed", "register updates"),
         "skills/memory-bank-upgrade/SKILL.md": (
             "Show changed gates, ownership, performance dispositions and protocol identity",
@@ -4993,8 +5095,8 @@ def test_policy_and_convergent_review_gate():
             "prescribes a method the test policy forbids", "frozen records stay as they are",
             "except an individually approved method-only rewrite of a pending row or pending specification",
             "except individually approved method-only rewrites of pending rows and specifications",
-            "replaces it with the bundled text and keeps its `Project specifics`",
-            "Lists each rule the project changed and asks which to keep",
+            "Merge approved bundled rules into older stock `test-policy.md` and keep `Project specifics`",
+            "List each rule the project changed and ask which to keep",
             "is not already compatible, so a repeat run is not a no-op",
             "Moves `Row checks`, `Required gates` and `Stage qualification` out of an older `Project specifics`",
             "When the two files disagree, show both and ask which to keep",
@@ -5091,8 +5193,12 @@ def test_policy_and_convergent_review_gate():
             "derive bounded cases from the invariant", "lack a precondition earlier cases assumed",
             "remaining violations within the ordinary review scope"),
         (milestone, "## Open review findings", "## Candidate Directions"): (
-            "the first later active task that touches the code, or `unassigned`",),
+            "the first later active task that touches the code, or `unassigned`",
+            "`open (escalated)`", "Keep impact, reason and follow-up in Finding after retirement",
+            "Horizon closure means accepting the approved closing milestone",
+            "Horizon closure requires every row fixed, obsolete with evidence or explicitly deferred by a human",),
         (milestone, "## Integrated closure review", "## Milestone review procedure"): (
+            "Never infer Stage completion", "pause stage closure for planning if no owner is approved",
             "Before the first contributing task", "full HEAD commit",
             "initial staged and unstaged diff and relevant untracked file contents, with hashes",
             "Without Git, retain a snapshot", "hashed manifest",
@@ -5105,20 +5211,47 @@ def test_policy_and_convergent_review_gate():
             "Use the owning milestone's existing severity rules, review counter and limit",
         ),
         (milestone, "## Milestone review procedure", "\n## "): (
-            "The execution owner chooses the disposition in the iteration that found it",
-            "count the additional verification and re-review", "or when later work builds on the defect",
-            "its fix owner's review, or a later iteration, examines it becomes blocking",
+            "For a new decision after rows close, record a `[!]` review row",
+            "standalone API runner block the selected existing row instead",
+            "Apply [Review dispositions](#review-dispositions)",
+            "At stage close resolve [residuals](#open-review-findings) before qualification",
             "For the designated integrated-review owner, iteration 1 also performs",
             "[Integrated closure review](#integrated-closure-review)",
             "recorded contributing scope and starting/final states",
             "keep this within the same iteration and limit"),
+        ("GOAL.md", "### 1. Reconcile Before Starting", "### 2. Implement Task Units"): (
+            "Restore an unstarted `[!]` row to `[ ]` only for a verified sole API handoff",
+            "Resume decision holds separately"),
+        ("GOAL.md", "## Commit And External-Mutation Policy", "## Completion Report"): (
+            "Keep held attempts uncommitted and separable", "Never include them in another task's commit",
+            "after verification and task review", "Seek an early decision before overlap",
+            "Commit separately only after acceptance", "If already committed, preserve history, record the `[!]` hold"),
+        ("skills/memory-bank-next/SKILL.md", "## Interactive invocation", "<!-- shared-execution-start -->"): (
+            "restore an unstarted `[!]` to `[ ]` only if verified API handoff is its sole blocker",
+            "Review the verified task diff before committing",
+            "Leave a held attempt `[!]` uncommitted and separable until accepted",
+            "Preserve existing commits and record later holds without rewriting history",
+            "Seek an early decision if a hold strands dependents"),
+        ("skills/memory-bank-next/SKILL.md", "<!-- shared-execution-start -->", "<!-- shared-execution-end -->"): (
+            "verify conditional triggers in the approved specifications, including parents",
+            "Skip absent triggers without completing or cancelling rows",
+            "skips excluded lanes and preserves dispatch declarations and existing handoffs",
+            "Only the standalone API loop may hand off an unmarked closer",
+            "It requires adoption of the interactive closing batch in `milestone.md`",
+            "Interactive Next runs the approved closer even without a dispatch line and never hands it back",
+            "Race qualification alone never establishes adoption", "Notes beginning `API handoff:`"),
         ("GOAL.md", "## Initialization", "## Milestone Loop"): (
             "resolve its approved owner, contributing milestones and acceptance scope",
-            "Order its closure after every contributor",
+            "Order integrated review after every contributor",
+            "Review fallback never assigns Stage completion", "pause stage closure for planning if no owner is approved",
             "Before the first contributing task, capture or recover the integrated-review baseline",
             "Reuse it on resume and child dispatch", "`COMMIT_POLICY: none`",
             "full-implementation review fallback"),
+        ("GOAL.md", "### 3. Verify And Deep-Review", "### Test Policy Resolution"): (
+            "the stage or goal's last milestone owns this review only. Never infer Stage completion",),
         ("GOAL.md", "#### Bounded Review-Fix Gate", "## Commit And External-Mutation Policy"): (
+            "Apply the following dispositions only where adopted",
+            "At stage completion resolve residuals together by human decision before qualification",
             "For the designated integrated-review owner, iteration 1 also covers",
             "Its own milestone base alone is insufficient",
             "within this same iteration and limit",

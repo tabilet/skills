@@ -307,6 +307,17 @@ class PlanningTests(unittest.TestCase):
         self.assertEqual(19, stopped.exception.code)
         self.assertEqual(0, fake.calls)
 
+    def test_only_interactive_closer_stops_with_no_empty_controller_proposal(self):
+        message = "No controller horizon. Use interactive Init and Goal or Next for the closing milestone."
+        fake = FakeCore([{"tool": "stop", "reason": "insufficient_evidence", "message": message}])
+        result = planning.run_planning_session(
+            fake, self.args(), self.project, "init", "One milestone, with the closing batch.", self.installed)
+        self.assertEqual({"status": "stopped", "reason": "insufficient_evidence", "message": message}, result)
+        self.assertEqual([], list(self.project.iterdir()))
+        prompt = " ".join(fake.messages[0][0]["content"].split())
+        self.assertIn("including a sole closing milestone, use the `stop` tool", prompt)
+        self.assertIn("Never propose an empty horizon or invent work to fill it", prompt)
+
     def test_archive_gate_is_terminal_without_proposal_or_write(self):
         fake = FakeCore([{
             "tool": "stop", "reason": "archive_required",

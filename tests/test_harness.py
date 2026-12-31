@@ -1463,6 +1463,374 @@ class HarnessIntegrationTests(unittest.TestCase):
         self.assertEqual(blocked_proc.returncode, 3)
         self.assertEqual(historical_proc.returncode, 0)
 
+    def test_pending_disposition_blocks_selected_api_row_without_adding_a_row(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            bank = repo / "tabilet/memory-bank"
+            status = bank / "status-M01.md"
+            with (bank / "milestone.md").open("a") as stream:
+                stream.write(
+                    "\n## Open review findings\n\nLast used ID: FND-01\n\n"
+                    "| ID | Finding | Severity | Origin | Fix owner | Disposition |\n"
+                    "|---|---|---|---|---|---|\n"
+                    "| FND-01 | Example | P2 | M01 round 1 | M01.1 | open (escalated) |\n"
+                )
+            original = status.read_text()
+            before = harness.row_snapshot(repo)
+            note = "FND-01 awaiting human disposition. Resume interactively."
+            status.write_text(original.replace(marker("[ ]"), marker("[!]")).replace("Keep this note.", note))
+            self.assertEqual([], harness.validate_row_transition(before, harness.row_snapshot(repo)))
+            proc = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(tmp))
+            self.assertEqual(3, proc.returncode, proc.stderr)
+            self.assertIn("Only blocked", proc.stderr)
+
+            # The existing one-row API contract rejects adding a separate blocked row.
+            status.write_text(original.replace(marker("[ ]"), marker("[+]"))
+                              + f"| Decision | {marker('[!]')} | {note} |\n")
+            problems = harness.validate_row_transition(before, harness.row_snapshot(repo))
+            self.assertTrue(any("new status row is not pending" in p for p in problems), problems)
+
+    def test_standalone_dispatch_excludes_closing_and_absent_lanes_before_provider(self):
+        with tempfile.TemporaryDirectory() as tmp, fake_api([]) as (base, api):
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            bank = repo / "tabilet/memory-bank"
+            milestone = bank / "milestone.md"
+            status = bank / "status-M01.md"
+            spec = milestone.read_text()
+            pending = status.read_text() + "".join(
+                f"| Task {i} | {marker('[ ]')} | More work |\n" for i in range(2, 8))
+            cases = (
+                ("**Stage completion.** interactive", pending, 3, "interactive stage completion"),
+                ("", pending.replace(marker("[ ]") + " | Keep this note.",
+                                     marker("[!]") + " | API handoff: finish interactively"), 3, "API handoff"),
+                ("**Conditional trigger.** absent", pending, 0, "absent trigger"),
+                ("**Conditional trigger.** absent", pending.replace("[ ]", "[~]", 1), 3, "absent trigger"),
+                ("**Conditional trigger.** unknown", pending, 3, "unresolved trigger"),
+                ("**Conditional trigger.** met\n**Conditional trigger.** absent", pending, 3, "unresolved trigger"),
+            )
+            for declaration, rows, expected, reason in cases:
+                with self.subTest(declaration=declaration, reason=reason, expected=expected):
+                    milestone.write_text(spec + declaration + "\n")
+                    status.write_text(rows)
+                    self.assertEqual(0, harness.lane_summary(repo)[0]["actionable"])
+                    result = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT,
+                                 env=self.harness_env(tmp, LLM_API_BASE=base, MAX_RUNS="20"))
+                    self.assertEqual(expected, result.returncode, result.stderr)
+                    self.assertIn(reason, result.stderr)
+                    self.assertEqual(rows, status.read_text())
+            self.assertEqual([], api.requests)
+
+    def test_dispatch_declarations_tolerate_markdown_but_hold_unknown_values(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            path = repo / "tabilet/memory-bank/milestone.md"
+            heading = "# Milestones\n\n## M01 - Close\n\n"
+            cases = (
+                ("**Stage completion.** interactive.", 3, "interactive stage completion"),
+                ("**Stage completion:** interactive", 3, "interactive stage completion"),
+                ("**Stage completion**: interactive", 3, "interactive stage completion"),
+                ("**Stage completion**. interactive", 3, "interactive stage completion"),
+                ("**Stage completion.** Run every race variant fresh in the milestone check.",
+                 14, "milestone.md:5: ignoring legacy Stage completion label"),
+                ("- Dispatch:\n    - **Stage completion.** interactive", 3, "interactive stage completion"),
+                ("1. Scope\n    **Conditional trigger.** absent", 0, "absent trigger"),
+                ("- Scope\n    1. Details\n        **Conditional trigger**: absent", 0, "absent trigger"),
+                ("- Example\n\n      **Stage completion.** interactive", 14, "Actionable work"),
+                ("- Example\n    ```\n    **Stage completion.** interactive\n    ```", 14, "Actionable work"),
+                ("    **Stage completion.** interactive", 14, "Actionable work"),
+                ("**Conditional trigger:** absent", 0, "absent trigger"),
+                ("**Conditional trigger**. absent", 0, "absent trigger"),
+                ("**Conditional trigger**: never", 3, "milestone.md:5"),
+                ("- **Stage completion.** interactive", 3, "interactive stage completion"),
+                ("**Stage completion.** `interactive`", 3, "interactive stage completion"),
+                ("**Stage completion.** Interactive", 3, "interactive stage completion"),
+                ("* **STAGE COMPLETION.** `Interactive`.", 3, "interactive stage completion"),
+                ("- **Conditional trigger.** absent", 0, "absent trigger"),
+                ("**Conditional trigger.** absent.", 0, "absent trigger"),
+                ("1. **Conditional trigger.** `Absent`.", 0, "absent trigger"),
+                ("+ **Conditional trigger.** `Met`.", 14, "Actionable work"),
+                ("**Stage completion.** interactive. Owns the corrective batch.", 3, "milestone.md:5"),
+                ("**Stage completion:** interactive, owns the batch", 3, "milestone.md:5"),
+                ("**Conditional trigger.** `met", 3, "milestone.md:5"),
+                ("- **Conditional trigger.** met if approved", 3, "milestone.md:5"),
+                ("**Conditional trigger.** met\n- **Conditional trigger.** absent", 3, "milestone.md:6"),
+            )
+            for declaration, expected, diagnostic in cases:
+                with self.subTest(declaration=declaration):
+                    path.write_text(heading + declaration + "\n")
+                    proc = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(tmp))
+                    # Exit 14 proves eligibility without authorizing a shell or a provider call.
+                    self.assertEqual(expected, proc.returncode, proc.stderr)
+                    self.assertIn(diagnostic, proc.stderr)
+
+    def test_legacy_stage_labels_warn_without_claiming_a_lane(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            path = repo / "tabilet/memory-bank/milestone.md"
+            for field in (
+                "**Stage completion.**\n\n- Run all races",
+                "**Stage completion:**\n- Run all races",
+                "- **Stage completion.**",
+                "**Stage completion.** Run all races, including the interactive shell suite.",
+                "**Stage completion.** Full non-interactive race suite passes.",
+                "**Stage completion.** races",
+                "**Stage completion.** automatic",
+            ):
+                with self.subTest(field=field):
+                    path.write_text("## M01 - Work\n" + field + "\n")
+                    proc = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(tmp))
+                    self.assertEqual(14, proc.returncode, proc.stderr)
+                    self.assertIn("milestone.md:2: ignoring legacy Stage completion label", proc.stderr)
+
+    def test_dispatch_boundaries_match_root_specifications(self):
+        with tempfile.TemporaryDirectory() as tmp, fake_api([]) as (base, api):
+            repo = make_repo(pathlib.Path(tmp) / "repo", marker("[+]"))
+            bank = repo / "tabilet/memory-bank"
+            (bank / "status-M02.md").write_text("| Close | `[ ]` | Stage |\n")
+            for title, body in (
+                ("# M01 to M02 roadmap", ""),
+                ("# Plan", "### M01 handoff\n\n#### Dispatch"),
+                ("# Plan", "- Run:\n    # full suite\n    make test"),
+                ("# Plan", "- Run:\n    ## M01 example\n    make test"),
+            ):
+                with self.subTest(title=title, body=body):
+                    path = bank / "milestone.md"
+                    path.write_text(f"{title}\n## M01 - Work\n## M02 - Closing\n{body}\n"
+                                    "**Stage completion.** interactive\n")
+                    self.assertIn("**Stage completion.** interactive",
+                                  harness.root_specifications(path.read_text())["status-M02.md"])
+                    proc = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT,
+                               env=self.harness_env(tmp, LLM_API_BASE=base))
+                    self.assertEqual(3, proc.returncode, proc.stderr)
+                    self.assertIn("Excluded status-M02.md", proc.stderr)
+                    self.assertNotIn("needs an active", proc.stderr)
+            self.assertEqual([], api.requests)
+
+    def test_conflicting_heading_cannot_release_either_possible_closer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            bank = repo / "tabilet/memory-bank"
+            (bank / "status-M02.md").write_text("| Close | `[ ]` | Stage |\n")
+            for heading in ("### M02 - Closing", "# M02 - Closing", "##\tM02 - Closing",
+                            "### M02 handoff\n#### Dispatch",
+                            "- Run:\n  ```sh\n  make test\n\n## M02 - Closing"):
+                (bank / "milestone.md").write_text(
+                    f"## M01 - Work\n{heading}\n**Stage completion.** interactive\n")
+                for state in ("[+]", "[ ]"):
+                    with self.subTest(heading=heading, state=state):
+                        (bank / "status-M01.md").write_text(f"| Work | {marker(state)} | note |\n")
+                        lanes = harness.lane_summary(repo)
+                        self.assertEqual(0, sum(lane["actionable"] for lane in lanes))
+                        proc = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(tmp))
+                        self.assertEqual(3, proc.returncode, proc.stderr)
+                        self.assertIn("Excluded status-M02.md", proc.stderr)
+                        self.assertIn("milestone.md:", proc.stderr)
+                        if state == "[ ]":
+                            self.assertIn("Excluded status-M01.md", proc.stderr)
+
+    def test_dispatch_heading_hints_stay_in_their_section_and_ignore_examples(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            bank = repo / "tabilet/memory-bank"
+            (bank / "status-M02.md").write_text("| Close | `[ ]` | Stage |\n")
+            (bank / "milestone.md").write_text(
+                "# M01 to M02 roadmap\n## M01 - Work\n### M02 handoff\n"
+                "## M02 - Closing\n- Run:\n    # M01 example\n    make test\n"
+                "\n```md\n### M01 example\n```\n<!--\n# M01 hidden\n-->\n"
+                "**Stage completion.** interactive\n")
+            lanes = {lane["file"]: lane for lane in harness.lane_summary(repo)}
+            self.assertEqual(1, lanes["status-M01.md"]["actionable"])
+            self.assertEqual("interactive stage completion", lanes["status-M02.md"]["excluded"])
+
+    def test_heading_with_no_active_lane_does_not_override_dispatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            path = repo / "tabilet/memory-bank/milestone.md"
+            for heading in ("### P95 latency", "### M02 follow-up"):
+                for trigger, expected in (("met", 14), ("absent", 0)):
+                    with self.subTest(heading=heading, trigger=trigger):
+                        path.write_text(f"## M01 - Work\n{heading}\n**Conditional trigger.** {trigger}\n")
+                        proc = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(tmp))
+                        self.assertEqual(expected, proc.returncode, proc.stderr)
+                        self.assertNotIn("ambiguous declaration", proc.stderr)
+
+    def test_handoff_label_can_start_a_new_line_in_a_table_cell(self):
+        for separator in ("<br>", "<BR/>", "<br /> "):
+            with self.subTest(separator=separator):
+                self.assertTrue(harness.api_handoff_note(f"Prior note{separator}**API handoff:** closer"))
+                self.assertFalse(harness.api_handoff_note(f"Prior note{separator}Not an API handoff: pending"))
+
+    def test_unlabelled_notes_do_not_create_handoffs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            path = repo / "tabilet/memory-bank/status-M01.md"
+            pending = path.read_text()
+            for note in ("No API handoff", "Pending API handoff approval", "OtherAPI handoff: pending",
+                         "Blocked on the partner API handoff: contract unsigned",
+                         "Not an API handoff: needs a credential"):
+                with self.subTest(note=note):
+                    self.assertFalse(harness.api_handoff_note(note))
+                    path.write_text(pending + f"| Other | `[!]` | {note} |\n")
+                    self.assertEqual(1, harness.lane_summary(repo)[0]["actionable"])
+
+    def test_handoff_label_in_blocked_notes_stops_the_next_paid_run(self):
+        for note in ("**API handoff:** closer", "`API handoff:` closer", "API Handoff: closer",
+                     "Earlier note. API handoff: closer", "Earlier note. **API handoff**: closer",
+                     "Earlier note.<br>API handoff: closer", "已检查。API handoff: closer"):
+            with self.subTest(note=note), tempfile.TemporaryDirectory() as tmp:
+                repo = make_repo(pathlib.Path(tmp) / "repo")
+                path = repo / "tabilet/memory-bank/status-M01.md"
+                with path.open("a") as stream:
+                    stream.write("| Second | `[ ]` | Pending |\n")
+                run("git", "commit", "-qam", "plan", cwd=repo)
+                cmd = ("sed -i 's/\\[ \\]` | Keep this note\\./[!]` | " + note +
+                       "/' tabilet/memory-bank/status-M01.md && git commit -qam handoff")
+                replies = [(200, {}, openai_response(json.dumps({"tool": "run_shell", "cmd": cmd}))),
+                           (200, {}, openai_response('{"final":"blocked"}'))]
+                with fake_api(replies) as (base, api):
+                    proc = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(
+                        tmp, MAX_RUNS="5", LLM_API_BASE=base, ALLOW_UNSANDBOXED_SHELL="1"))
+                    self.assertEqual(3, proc.returncode, proc.stderr)
+                    self.assertEqual(2, len(api.requests))
+                    self.assertIn("Excluded status-M01.md from API execution: API handoff", proc.stderr)
+                    self.assertIn("| Second | `[ ]`", path.read_text())
+
+    def test_dispatch_ambiguity_requires_a_visible_field_and_does_not_relax_retirement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            path = repo / "tabilet/memory-bank/milestone.md"
+            for first, second, expected in (
+                ("spec", "more notes", 14),
+                ("```\n**Stage completion.** interactive\n```", "<!--\n**Conditional trigger.** absent\n-->", 14),
+                ("**Stage completion.** interactive", "notes", 3),
+                ("notes", "- **Conditional trigger.** met", 3),
+                ("**Conditional trigger.** absent", "notes", 3),
+            ):
+                with self.subTest(first=first, second=second):
+                    path.write_text(f"## M01 - Close\n{first}\n## M01 - Close notes\n{second}\n")
+                    snapshot = harness.row_snapshot(repo)
+                    self.assertIsNone(snapshot["specifications"]["status-M01.md"])
+                    proc = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(tmp))
+                    self.assertEqual(expected, proc.returncode, proc.stderr)
+                    if expected == 3:
+                        self.assertIn("ambiguous specification", proc.stderr)
+                        self.assertIn("milestone.md:", proc.stderr)
+
+            path.write_text("### M01 - Close\n**Stage completion.** interactive\n")
+            proc = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(tmp))
+            self.assertEqual(3, proc.returncode, proc.stderr)
+            self.assertIn("milestone.md:2", proc.stderr)
+            self.assertIn("## M01", proc.stderr)
+            self.assertEqual({}, harness.root_specifications(path.read_text()))
+
+    def test_dispatch_requires_an_owner_for_visible_declarations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            path = repo / "tabilet/memory-bank/milestone.md"
+            for heading in ("## M01: Closing", "## M01 - Close\n## Verification", "# Overview"):
+                with self.subTest(heading=heading):
+                    path.write_text(heading + "\n**Stage completion.** interactive\n")
+                    proc = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(tmp))
+                    self.assertEqual(3, proc.returncode, proc.stderr)
+                    self.assertIn(f"milestone.md:{len(heading.splitlines()) + 1}", proc.stderr)
+
+    def test_installed_runner_can_advertise_dispatch_support_without_a_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            proc = run(sys.executable, str(HARNESS), "--help", cwd=pathlib.Path(tmp), env=self.harness_env(tmp))
+            self.assertEqual(0, proc.returncode, proc.stderr)
+            self.assertIn("dispatch-declarations-v1", proc.stdout)
+
+    def test_api_cannot_change_dispatch_for_the_next_run(self):
+        cases = (
+            ("**Stage completion.** interactive", "/Stage completion/d", 8),
+            ("**Conditional trigger:** absent", "s/absent/met/", 8),
+            ("**Conditional trigger.** unknown", "s/unknown/met/", 8),
+            ("**Stage completion.** interactive", "1i New preface", 3),
+        )
+        for declaration, edit, expected in cases:
+            command = ("sed -i 's/\\[ \\]/[+]/' tabilet/memory-bank/status-M01.md && "
+                       f"sed -i '{edit}' tabilet/memory-bank/milestone.md && git commit -qam 'one task'")
+            responses = [(200, {}, openai_response(json.dumps({"tool": "run_shell", "cmd": command}))),
+                         (200, {}, openai_response('{"final":"done"}'))]
+            with self.subTest(edit=edit), tempfile.TemporaryDirectory() as tmp, fake_api(responses) as (base, api):
+                repo = make_repo(pathlib.Path(tmp) / "repo")
+                bank = repo / "tabilet/memory-bank"
+                with (bank / "milestone.md").open("a") as stream:
+                    stream.write(f"## M02 - Waiting\n{declaration}\n")
+                pending = bank / "status-M02.md"
+                pending.write_text("| Work | `[ ]` | waiting |\n")
+                run("git", "add", ".", cwd=repo)
+                run("git", "commit", "-qm", "plan", cwd=repo)
+                proc = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(
+                    tmp, LLM_API_BASE=base, MAX_RUNS="5", ALLOW_UNSANDBOXED_SHELL="1"))
+                self.assertEqual(expected, proc.returncode, proc.stderr)
+                self.assertEqual(2, len(api.requests))
+                self.assertIn(marker("[ ]"), pending.read_text())
+                if expected == 8:
+                    self.assertIn("changed a dispatch declaration: status-M02.md", proc.stderr)
+
+    def test_dispatch_diagnostics_are_scoped_to_the_declaring_file_and_section(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            bank = repo / "tabilet/memory-bank"
+            (bank / "milestone.md").write_text(
+                "# Plan\n### M02 - Misplaced\n- **Conditional trigger.** met\n"
+                "## M01 - Work\n**Conditional trigger.** met\n"
+                "## M03 - Other\n- **Stage completion.** Interactive.\n")
+            for name in ("M02", "M03"):
+                (bank / f"status-{name}.md").write_text("| Work | `[ ]` | waiting |\n")
+            (bank / "amend-M01-01.md").write_text(
+                "## M01-01 - Repair\nParent: M01\n**Conditional trigger.** maybe\n| Fix | `[ ]` | needed |\n")
+            lanes = {lane["file"]: lane for lane in harness.lane_summary(repo)}
+            self.assertEqual(1, lanes["status-M01.md"]["actionable"])
+            self.assertIn("milestone.md:3", lanes["status-M02.md"]["excluded"])
+            self.assertEqual("interactive stage completion", lanes["status-M03.md"]["excluded"])
+            self.assertIn("amend-M01-01.md:3", lanes["amend-M01-01.md"]["excluded"])
+
+    def test_standalone_exclusions_are_scoped_and_respect_existing_claim(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = make_repo(pathlib.Path(tmp) / "repo")
+            bank = repo / "tabilet/memory-bank"
+            with (bank / "milestone.md").open("a") as stream:
+                stream.write("**Conditional trigger.** met\n"
+                             "```\n**Conditional trigger.** absent\n```\n"
+                             "<!--\n**Stage completion.** interactive\n-->\n"
+                             "## M02 - Closing\n**Stage completion.** interactive\n")
+            (bank / "status-M02.md").write_text("| Close | `[~]` | claimed |\n")
+            (bank / "amend-M02-01.md").write_text(
+                "## M02-01 - Repair\nParent: M02\n| Fix | `[ ]` | needed |\n")
+            lanes = {lane["file"]: lane for lane in harness.lane_summary(repo)}
+            self.assertEqual(1, lanes["status-M01.md"]["actionable"])
+            self.assertEqual(0, lanes["status-M02.md"]["actionable"])
+            self.assertEqual(0, lanes["amend-M02-01.md"]["actionable"])
+            result = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(tmp))
+            self.assertEqual(3, result.returncode, result.stderr)
+
+    def test_api_dispatches_only_eligible_work_and_stops_at_closing_lane(self):
+        for selected, expected in (("M01", 3), ("M02", 8), ("M03", 8)):
+            command = (f"sed -i 's/\\[ \\]/[+]/' tabilet/memory-bank/status-{selected}.md && "
+                       "git commit -qam 'one task'")
+            responses = [(200, {}, openai_response(json.dumps({"tool": "run_shell", "cmd": command}))),
+                         (200, {}, openai_response('{"final":"done"}'))]
+            with self.subTest(selected=selected), tempfile.TemporaryDirectory() as tmp, fake_api(responses) as (base, api):
+                repo = make_repo(pathlib.Path(tmp) / "repo")
+                bank = repo / "tabilet/memory-bank"
+                with (bank / "milestone.md").open("a") as stream:
+                    stream.write("## M02 - Conditional\n**Conditional trigger.** absent\n"
+                                 "## M03 - Closing\n**Stage completion.** interactive\n")
+                for name in ("M02", "M03"):
+                    (bank / f"status-{name}.md").write_text("| Work | `[ ]` | waiting |\n")
+                run("git", "add", ".", cwd=repo)
+                run("git", "commit", "-qm", "plan", cwd=repo)
+                result = run(sys.executable, str(HARNESS), str(repo), cwd=ROOT, env=self.harness_env(
+                    tmp, LLM_API_BASE=base, MAX_RUNS="20", ALLOW_UNSANDBOXED_SHELL="1"))
+                self.assertEqual(expected, result.returncode, result.stderr)
+                self.assertEqual(2, len(api.requests))
+                if expected == 8:
+                    self.assertIn("API transition in excluded lane", result.stderr)
+                else:
+                    self.assertIn("interactive stage completion", result.stderr)
+
     def test_multiple_in_progress_rows_stop_before_shell_or_api(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = make_repo(pathlib.Path(tmp) / "repo", marker("[~]"))

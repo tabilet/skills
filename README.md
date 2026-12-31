@@ -739,12 +739,22 @@ reaches `[+]` only after required checks pass.
 At milestone closure, run the whole-milestone review, then the milestone check:
 the full suite and every slow suite due, once. With [risk-based race scheduling](docs/goal.md#test-policy-and-real-effect-checks),
 the approved closing milestone runs the complete race suite fresh with full
-instrumentation. Earlier checks follow the project's approved schedule.
+instrumentation. Under the revised schedule, earlier race checks target
+affected units and consumers. Full runs before closure require an independent
+release, an explicit requirement or a documented downstream blocker that
+targeted races cannot resolve.
 
-After each blocking (P1 or higher) fix or other review change, the
-next iteration reviews only the prior blocking findings, the change since the
-reviewed state and its direct consumers; P2 and Lower findings are fixed now or
-carried in the `Open review findings` register. A
+After each blocking fix or other review change, the next iteration reviews
+only the prior blocking findings, the change since the reviewed state and its
+direct consumers. Fix local, inexpensive P2s within the remaining review limit
+or carry eligible P2 and Lower findings in the
+`Open review findings` register. Optional improvements alone need no new round.
+
+Under the revised gate, run the closing milestone interactively through
+Goal or Next. Keep it outside the API loop and controller horizon. It groups
+outstanding repairs before integrated review. You decide on any residual findings together before
+qualification. An escalated P2 requires repair or your explicit deferral.
+Deferral cannot waive acceptance, mandatory checks or stricter rules. A
 clean review is required within `REVIEW_MAX_ITERATIONS` (default 10); a higher
 interactive limit requires explicit approval, stricter project limits still apply,
 and the Python API ceiling remains 10. Unresolved blocking findings at the limit
@@ -1084,7 +1094,9 @@ run. See the [API-only setup](docs/installation.md#api-only-workflow) and
 
 The standalone API harness runs a model through a JSON command protocol and
 checks Git and task transitions between runs. It resumes an existing in-progress
-row, validates retired history, and stops when no actionable work remains. It is
+row when eligible, validates retired history, and stops when no actionable
+work remains. Reinstall the runner and record the [dispatch declarations](docs/EXECUTION.md)
+to exclude interactive closing milestones and inactive conditionals. It is
 not a sandbox. The [execution reference](docs/EXECUTION.md)
 covers the runner and controller; the [model evaluation guide](docs/MODEL_EVAL.md)
 describes measuring outcomes across models.

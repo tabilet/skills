@@ -106,6 +106,20 @@ Init groups related work into coherent milestones, typically 6–10 tasks or
 more. Dependencies, risk, independent delivery or verification costs can
 justify smaller milestones.
 
+Under the revised review rules, reuse a suitable final integration milestone
+or plan an ordinary closing milestone for the final horizon, even with one
+implicit stage. It depends on all other stage milestones and owns the
+corrective batch, integrated review, human disposition and qualification.
+Name **Stage completion** in its acceptance and verification even without
+races. Use interactive Goal or Next for it. At closure, an untriggered
+conditional stays pending and satisfies only stage ordering. Required
+prerequisites still need acceptance.
+
+For standalone scheduling, put `**Stage completion.** interactive` on its
+own line in the closing specification. For a conditional milestone write
+`**Conditional trigger.** absent`, replacing `absent` with `met` or `unknown`
+as appropriate. Keep the evidence separate and refresh it before dispatch.
+
 For projects with race suites, Init proposes [risk-based race scheduling](goal.md#test-policy-and-real-effect-checks).
 The final milestone depends on every other milestone in the stage and owns
 **Stage completion** in its acceptance and verification. If only part of

@@ -193,6 +193,11 @@ model selection does not require OpenAI or provider-specific configuration.
     `COMMIT_POLICY: none` — the protocol's default — means no commits at all.
     That is correct behavior, not a conflict.
 
+With `task`, verify and review the task diff before committing. A held
+attempt stays uncommitted and separate until accepted. If a later review
+finds an issue in committed work, keep the commit, record the `[!]` hold
+and make any authorized follow-up separately.
+
 Write `task` when you want the usual per-row commits, or `none` when you want
 the changes left uncommitted. Use `milestone` to commit implementation and
 closure together. For concurrent leases, the protocol defines the unpublished
@@ -523,13 +528,21 @@ still run where promised.
 | Ordinary change with no plausible concurrency impact | No routine race run |
 | Plausible concurrency impact | Affected units and consumers |
 | Race defect repair | Affected coverage plus a fresh instrumented regression |
-| Uncertain impact or scope, or an independent release | All applicable races |
+| Uncertain impact or scope | Investigate the changed paths and their consumers first |
+| Independent release or explicit full coverage requirement | All applicable races |
+| Documented downstream blocker that targeted races cannot resolve | Full run within existing authority |
 | **Stage completion** | Complete, fresh, fully instrumented race suite |
 
 An independent release ships or deploys a milestone's result for use before
 stage completion. Concurrency impact is plausible when a supported path through
-the change or its consumers could alter shared access, ordering, lifetimes or
-cancellation. If you cannot establish the scope, run all applicable races.
+the change or its consumers could alter shared access, synchronization,
+ordering, lifetimes or cancellation.
+
+Under the revised schedule, uncertainty alone never triggers a full run.
+Before an exceptional early run, record the concrete risk, the downstream
+work it blocks and why targeted races cannot resolve it. The executor may
+then run within existing authority. Pause affected work if safe continuation
+remains unclear. Projects keep their previous schedule until explicit adoption.
 
 For example, changing a label in a concurrent package alone need not trigger
 a race run. Changing when a worker releases shared state can affect its callers.
@@ -625,12 +638,59 @@ required checks and reproduction limits in force.
 The bounded review-fix gate converges instead of re-sweeping. Iteration 1 reviews
 the whole milestone. Later iterations review only the previous blocking findings,
 every change since the reviewed state, and the direct consumers of that change,
-and each iteration records its reviewed state. Only P1 (and anything above it)
-blocks. P2 and Lower findings are fixed now when cheap or built upon, or carried
-in the milestone file's `Open review findings` register with a fix owner, and
-Lower findings may be declined with a rationale. Every review fix is itself
-reviewed, and the final allowed iteration changes nothing: it carries the
-non-blocking findings. A project that has not adopted the register keeps its
+and each iteration records its reviewed state. P1 and higher block by severity.
+Every fix requires verification and a later review. On the last allowed
+iteration make no further changes.
+
+Assess each P2 separately. With review rounds left, the executor can fix
+a local, inexpensive P2 within scope. Count verification and re-review
+when assessing cost. Carry it only if acceptance
+holds and repair can precede dependent use. Check for live consumers,
+public contracts, persisted data, wire formats and tests already relying
+on the behavior. At the review limit, record an unsafe-to-carry P2 and
+stop for direction. Every finding needs a disposition. Name the first later
+task touching the code, or `unassigned`, and explain why it can wait in
+`Open review findings`. You may decline a Lower suggestion with a one-line
+reason before carrying it. Include related inexpensive, low-risk improvements
+in required repairs. Optional improvements alone never trigger another round.
+
+A carried P2 escalates if still open at its fixing task's review or stage
+close. Seeing it during an earlier re-review does not escalate it. For
+example, if M01 fixes a blocker and assigns a separate P2 to M02, reviewing
+the blocker fix in M01 leaves that P2 with M02. The executor can repair
+an escalation within existing authority and remaining rounds.
+The task cannot pass and dependent work waits. Mark the disposition
+`open (escalated)`. Record pending decisions as `[!]` with finding IDs
+and the condition for resuming, even below the review limit.
+You can require repair or explicitly defer it if acceptance and evidence
+remain intact and dependent work can proceed safely. Your decision on the
+unchanged reviewed state consumes no iteration, even at the limit. A further
+repair needs an available review round.
+
+Use interactive Goal or Next for the approved closing milestone, even
+without race suites. If the final plan has no closing owner, pause closure
+for planning. The last milestone can inherit integrated review alone.
+A conditional with a documented absent trigger stays pending.
+It satisfies only the stage ordering requirement.
+
+The closing milestone groups outstanding repairs into one batch with ordinary
+task checks and reviews. If a task permits human disposition and only that
+decision remains after green checks and task review, leave it `[!]`.
+If the hold blocks unfinished dependent work or risks mixing changes,
+ask for that decision immediately. With `COMMIT_POLICY: task`, keep the held
+attempt uncommitted and separate from later commits. Commit it separately
+only after acceptance. Integrated review can start with just verified
+decision holds left. Only mark the row
+`[+]` once its approved terms are met. Record the deferral without claiming
+the defect was fixed. After integrated review and before qualification,
+you receive one list of residuals, including escalated P2s, with impact,
+reason and follow-up. Each deferral needs your explicit approval by ID.
+Keep the approval source, impact, reason and follow-up in the register
+after retirement. Silence leaves the finding open. No deferral waives a blocker, required
+check or stricter rule. New optional suggestions do not automatically create
+another milestone.
+
+A project that has not adopted the register keeps its
 stricter gate in which P2 also blocks. Milestones run by the optional `tabilet`
 controller keep P2 blocking, because the controller runs its own full review and
 does not read the register.

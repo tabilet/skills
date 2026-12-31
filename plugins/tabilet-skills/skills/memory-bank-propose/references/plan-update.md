@@ -342,11 +342,11 @@ standards and assign the required evidence to the relevant milestone owners.
 
 <!-- BEGIN SHARED scope-control-planning -->
 Apply stock integrated-closure, durable-state-exit, repair-sizing and
-performance-disposition rules in relevant specs. Plan owners, dependencies
-and evidence without duplicating gates or weakening acceptance. If no integration
-milestone is planned, the last stage or goal milestone owns integrated closure
-after all contributors. Unless overridden, revise the proposal for the same class
-of consumer or reader gap found again in a later review round. No stock size threshold.
+performance-disposition rules. Plan owners, dependencies and proof once
+without weakening acceptance. If no integration milestone is planned, the
+last milestone reviews all contributors. Batches require an explicit stage
+owner. Unless overridden, replan for the same class of consumer or reader
+gap found again in a later review round. No stock size threshold.
 
 <!-- BEGIN SHARED repair-design -->
 For substantive repairs, identify the acceptance rule and failed assumption.

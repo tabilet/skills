@@ -235,10 +235,13 @@ follows your adopted journal rules. Upgrade reports launcher fixes to the projec
 owner and leaves scripts untouched. An unqualified test runs fresh even when its
 build can be reused.
 
-A project that already has an older policy is offered the current one as a single
-decision. Upgrade replaces `test-policy.md` with the bundled text and keeps your
-`Project specifics`, then lists each rule the project changed and asks which to
-keep. It moves the commands in `tech-stack.md` into the new entries (fast suite,
+For an older policy, Upgrade merges approved changes into `test-policy.md`
+and keeps your `Project specifics`. If you decline the revised race rule,
+it retains the previous early-run text verbatim, even for unmodified stock.
+The Slow list records the effective triggers. For example, v2.37.0 projects
+that retain full races on uncertainty still run them. Upgrade lists each
+rule the project changed and asks which to keep. It moves the commands in
+`tech-stack.md` into the new entries (fast suite,
 full suite, slow list, build and result caches, always-run tests and time limits), and removes
 what version 2.32.0 retired: required-gate recovery with its failure keys and waiter
 ceilings, the risk-scaled verification contract, the instrumented budget factor, the
@@ -247,6 +250,23 @@ gate maintenance threshold and the execution cadence rule. Commands kept in an o
 asks which to keep. An approved project
 contract or an owner-set limit is shown to you, never dropped silently. Old counters
 and waiter records stay as written.
+
+Version 2.38.0 offers two explicit choices, including for prior adopters.
+The review update compares and merges `Review dispositions`, the stage
+completion rules under `Open review findings`, and their procedure and links
+together. If declined, the existing review sections stay intact. Closing
+batches require interactive Goal or Next. Upgrade flags missing ownership
+for planning without changing tasks.
+
+If the project uses the standalone API runner, Upgrade checks the actual
+installed executable with `tackle-memory-bank-api-loop --help`. Look for
+`dispatch-declarations-v1`. If support is missing or unverified, reinstall
+the runner and check again before using the API workflow. Updating the skills
+does not update the executable.
+
+The race update restricts discretionary full runs to
+documented downstream blockers that targeted tests cannot resolve.
+Keep existing rules for either change you decline.
 
 [Risk-based race scheduling](goal.md#test-policy-and-real-effect-checks)
 requires a separate choice. Updating the policy or the installed skills

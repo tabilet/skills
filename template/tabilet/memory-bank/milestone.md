@@ -1,39 +1,26 @@
 # Milestones
 
-Milestones are listed in priority order. Each item lists scope and acceptance
-criteria. Per-item completion state lives in one status file per milestone,
-named by the status ID pattern below.
+List milestones by priority with scope, acceptance and one status file each.
+Review each before advancing, once all rows are terminal or only the
+[stage decision holds](#open-review-findings) remain. Completed `[+]`,
+cancelled `[X]`, and closed-historical `[-]` rows are non-actionable.
+In particular, every `[-]` row must name its accepted successor.
 
-Each milestone section is a review unit: after no `[ ]`, `[~]`, or `[!]` rows
-remain in its matching status file, run a deep code review and a milestone
-review against the milestone acceptance criteria before moving to the next
-milestone. Completed `[+]`, cancelled `[X]`, and closed-historical `[-]` rows are
-non-actionable; every `[-]` row must name its accepted successor. Review-driven
-fixes should be verified and committed before work starts on the next milestone.
-Do not create an extra milestone commit when the review produces no changes.
+For multiple milestones the goal protocol bundled with the skills is one
+optional protocol. A project addendum in `tabilet/GOAL.md` may narrow it.
 
-The review procedure below covers one milestone. To run several in order, with
-dependency and downstream reconciliation between them, the memory-bank goal
-protocol bundled with the skills is one optional protocol for that; any
-equivalent works just as well. An optional `tabilet/GOAL.md` addendum narrows
-that protocol for this project and never restates it.
+`tabilet/stages.md` records stable `STG-` IDs, current stage and later ideas.
+Give each active milestone specification its stage ID. An absent stages file
+means one implicit stage. Stage labels do not determine task readiness or
+prove milestone acceptance.
 
-When `tabilet/stages.md` exists, it records stable `STG-` IDs, the current
-stage, and provisional later ideas. Give each active milestone specification
-its stage ID. An absent stages file means one implicit stage. Stage labels do
-not determine task readiness or prove milestone acceptance.
+Use `## <ID> - [Milestone name]` for root specifications here. Only H2
+is indexed. Child specifications follow their own file rules.
 
-Write each root milestone specification in this file as a level-2 heading,
-`## <ID> - [Milestone name]`. The audit index reads no other heading level as a
-specification, so a `###` section is not found. Child specifications are
-separate files and follow their own rule below.
-
-Each active milestone specification defines scope, acceptance criteria, and
-optional boundaries and parallel safety: `Depends on`, `Downstream impacts`,
-`Write set`, `Contracts read`, and `Parallel-safe` (defaulting to `no`). A
-milestone is parallel-safe only when unordered against other active work, its
-write set is disjoint, and its inputs are frozen. Parallel safety never prunes
-downstream impact reconciliation.
+Each active specification lists scope, acceptance, optional boundaries,
+`Depends on`, `Downstream impacts`, `Write set`, `Contracts read`, and
+`Parallel-safe` (default `no`). Parallel work requires unordered milestones,
+disjoint writes and frozen inputs. Preserve downstream reconciliation.
 
 A milestone introducing a durable non-terminal state lists its legal exits,
 authorized actors, supporting interfaces or documented handoffs, and the
@@ -51,21 +38,18 @@ Never lower a target silently. These are prose dispositions, not status markers.
 
 ## Milestone families
 
-Keep the original delivery outcome stable. Small directly related fixes stay in
-the current task. Substantial required repairs belong in amendment records;
-optional features, broader coverage and environment conveniences belong in
-option records. An amendment must identify the original unmet requirement,
-evidence and why a simpler implementation or verification route cannot meet it.
-External testing-tool repair is optional unless the owner explicitly promotes
-it, even under `CORRECTIVE_PLANNING: auto`. Mocks cannot prove unexecuted real
-acceptance. Missing original requirements need repair or an owner disposition.
+Preserve the delivery outcome. Keep small related fixes in the task.
+Use amendments for substantial required repairs. Name the unmet requirement,
+evidence and why simpler implementation or verification cannot satisfy it.
+Optional features, broader coverage and conveniences are options. External
+testing-tool repair requires explicit promotion even under
+`CORRECTIVE_PLANNING: auto`. Mocks cannot prove unexecuted real acceptance.
+Repair missing requirements or obtain owner disposition.
 
-Each child owns its specification, task table and review in one file. Begin it
-with `## M53-01 - [Title]` and one `Parent: M53` declaration; ordinary bold and
-trailing whitespace are accepted. Subsections such as `## Tasks` are allowed.
-Keep concise parent/roadmap links instead of duplicate specifications. Child
-format and numbering are defined in [Status ID Pattern](#status-id-pattern).
-An initial option may be a short finding without task rows.
+Each child file owns specification, tasks and review. Start with
+`## M53-01 - [Title]` and one `Parent: M53` (bold and trailing whitespace
+allowed). Permit subsections like `## Tasks`. Link from parent and roadmap.
+See [Status ID Pattern](#status-id-pattern). Options may start rowless.
 
 Required amendments block the parent's acceptance; options do not. Preserve
 completed work and review counters. Record deferred acceptance as `[!]` with
@@ -73,23 +57,18 @@ its amendment and resumption condition. `Parent:` does not mean a dependency
 on the completed parent. A child's review never replaces the parent's review.
 Keep detailed state in the owning file and Git history, not dated AGENTS prose.
 
-For multi-milestone sequencing, family ordering and `OPTION_POLICY`, follow the
-selected goal protocol (the stock `GOAL.md` is bundled with the skills). Explicit
-owner selection is required for options; `ignore` leaves them deferred throughout
-the goal. These policies supply no extra action authority or budget. Next stays
-within its selected task. A claimed option still counts toward the one-row
-ownership rule even when the unscoped runner cannot execute it.
+Follow the selected protocol for family ordering and `OPTION_POLICY`.
+Options require owner selection. `ignore` defers them throughout the goal.
+No policy adds authority or budget. Next stays within its task. A claimed
+option owns the single row even if the standalone runner cannot execute it.
 
-Retire child records under their original filename, preserving complete source,
-Parent and permanent identity. Source status and Source specification both name
-the original child file. The selected closing row may change to completed;
-earlier rows and specification prose must survive. Required amendment reviews
-and acceptance must pass before parent retirement. A declined rowless option
-can retire as cancelled or explicitly superseded with its owner Disposition,
-Review `not applicable` and Review iterations `0`; no implementation row is
-needed to withdraw a proposal. Supersession names a bare ID, record filename or
-Markdown link to the successor, which must satisfy retained obligations.
-Reclassification requires an explicit owner decision and a fresh identity.
+Retire children with complete source, Parent and ID. Both Source fields
+name the original child file. Only the selected closing row may change to
+completed. Require amendment acceptance and review before parent retirement.
+Retire declined rowless options as cancelled or explicitly superseded with
+owner Disposition, Review `not applicable` and Review iterations `0`.
+Name successors retaining all obligations by ID, filename or Markdown link.
+Reclassification needs an explicit owner decision and fresh ID.
 
 ## Authorization requirements
 
@@ -265,14 +244,11 @@ specification and status file together before including its row above:
 
 ## Requested changes after initialization
 
-For stage work, `memory-bank-propose --stages` requests creation or revision of
-the optional `tabilet/stages.md` overview. `--stage STG-01` selects an existing
-stage; the request must say when milestones should be planned. Equivalent
-plain-English references are valid. Later-stage ideas may have only an ID,
-tentative name, and brief intent. Additional context can be proposed later,
-without assigning milestone IDs or task rows now. Stage IDs stay stable across
-renames and reorderings and are never reused. Do not advance stages or schedule
-later work merely because the current milestone closes.
+Use `memory-bank-propose --stages` for the optional `tabilet/stages.md`
+or `--stage STG-01` for an existing stage. Plain English works too.
+Request milestones explicitly. Later ideas need only a stable ID, tentative
+name and intent. Never reuse IDs, change them on rename or reorder, or
+advance stages or schedule later work automatically.
 
 For execution environment and authorization policy, `--environment dangerous`,
 `--environment sandbox` (default when omitted), or `--environment least` sets the
@@ -286,24 +262,19 @@ default to `project`. Preserve explicit choices, existing omissions and denials.
 Record mandatory isolation and assignment boundaries in the owning specification.
 Workspace membership alone gives no write access. No selector grants permission.
 
-For a requested feature, candidate promotion, or change to future direction,
-inspect the current plan and implementation first. Record user intent separately
-from observed facts and unresolved assumptions. If a pending milestone already
-owns a small change, propose the smallest row and acceptance update that fits.
-Otherwise propose a dependency-closed milestone with an unused permanent ID.
-A candidate's trigger prompts a new decision and approval; promotion is never
-automatic. Schedule by approved priority and dependencies, not review finding
-severity. Reconcile affected downstream acceptance and optional launch input.
+For requested changes inspect plans and implementation. Separate intent
+from evidence and assumptions. Prefer small updates to matching pending
+rows and acceptance, else propose dependency-closed work with fresh IDs.
+Candidate triggers require approval before promotion. Schedule by approved
+priority and dependencies, not review finding severity.
 
-Present one complete proposal with intended outcome, owner rows, acceptance,
-verification, dependencies, downstream effects, and exact file actions. Write
-planning changes only after approval and a fresh check of affected files,
-worktree changes, and active and retired IDs. Preserve non-pending outcomes,
-review counters, local policy, and frozen history. Record target behavior here
-and in pending status rows until implemented; current architecture describes
-only what the repository establishes as fact. Planning does not implement or
-accept the requested behavior. Use `memory-bank-propose` where installed, or
-follow this procedure directly with another agent.
+Use `memory-bank-propose` or follow this procedure directly. Present one
+proposal covering outcome, rows, acceptance, checks, dependencies, downstream
+acceptance, launch updates and exact file actions. Recheck affected files,
+worktree and active/history IDs before approved writes. Preserve non-pending
+outcomes, counters, local policy and frozen history. Keep plans in pending
+specifications and rows until implemented. Architecture records facts only.
+Planning neither implements nor accepts work.
 
 <!-- BEGIN SHARED early-consumer-check -->
 When a planned change affects shared behavior that expensive downstream checks
@@ -358,9 +329,8 @@ milestone remains active until its normal closure and retirement disposition.
 
 ## Open review findings
 
-Non-blocking review findings carried past their milestone's review gate. This
-register is approved planning state, never retired with a milestone, and not a
-review copy: one line per finding.
+Keep one row per carried finding as approved planning state across retirements.
+Include the carry reason in Finding and qualify cross-package IDs by package.
 
 Last used ID: none
 
@@ -373,9 +343,9 @@ Last used ID: none
   `unassigned`. That row's notes say "fixes FND-03", and its review records
   fixed, obsolete or still open. A finding follows its code. The originating
   review notes say "carried as FND-03"; that milestone may close and retire.
-- Disposition: `open`, `fixed in <commit or task row>`, `obsolete: <evidence>`,
-  or `deferred by human: <approval source>`; never the last without that
-  approval.
+- Disposition: `open`, `open (escalated)`, `fixed in <commit or task row>`,
+  `obsolete: <evidence>`, or `deferred by human: <approval source>` only with
+  approval. Keep impact, reason and follow-up in Finding after retirement.
 - A `capacity limit` row is Lower. It keeps fix owner `unassigned` unless later work
   builds on it, and then the fix-now and fix-owner rules for non-blocking findings
   apply as usual. It never turns blocking when examined and needs no corrective
@@ -383,12 +353,57 @@ Last used ID: none
   at horizon closure.
 - In concurrent leases, children return register updates; only the goal owner
   writes them.
-- Horizon closure (the last active milestone of the current stage, or of the
-  project without stages) requires every row fixed, obsolete or deferred.
-  Before then, give every unowned open P2 a corrective row under the
-  corrective planning policy. At every milestone closure, not only horizon
-  closure, remove fixed and obsolete rows (lineage stays in the fixing task's
-  status record); keep open and deferred rows and the last used ID.
+- Horizon closure means accepting the approved closing milestone, including
+  for an implicit stage. Horizon closure requires every row fixed, obsolete
+  with evidence or explicitly deferred by a human. At every milestone closure,
+  not only horizon closure, remove fixed and obsolete rows. Preserve lineage in
+  task notes. Keep open and deferred rows and the last used ID.
+
+<!-- BEGIN SHARED stage-completion -->
+For the approved final horizon, including an implicit stage, reuse a suitable
+final integration milestone or plan a normal closing milestone. It is
+unconditional, depends on every other milestone in the stage and owns
+integrated review and qualification. Even without races, record **Stage
+completion** in its acceptance and verification with the batch, human
+decision and checks. Run this milestone through interactive Goal or Next
+outside API and controller horizons. Put `**Stage completion.** interactive`
+on its own specification line. The standalone runner excludes the milestone.
+Only interactive Goal or Next may restore an unstarted `[!]` row to `[ ]`
+after verifying API handoff is its sole blocker. Retain evidence and apply
+normal selection and checks. Handoff never counts as a verified attempt.
+
+In each conditional specification record `**Conditional trigger.** absent`,
+`met` or `unknown` on its own line with evidence separately. Recheck and
+refresh under planning authority before dispatch. Skip absent triggers,
+pause unknowns and never infer authority from this field.
+Recheck conditional triggers before closure. A documented absent trigger
+satisfies only the stage ordering edge. Leave that milestone pending.
+Required prerequisites and triggered milestones still need acceptance.
+Never infer closure from partial plans. If final work lacks an approved
+owner, pause closure for planning.
+Transfer ownership by approved replanning if cancelled, replaced or followed
+by more stage work.
+
+Before selecting the first closing task, reconcile Open review findings
+once. Verify fixes and obsolescence with evidence. Under corrective planning
+group remaining repairs into one batch in that milestone. Give each unowned
+open P2 a task. Keep ordinary task checks and reviews. Plan eligible rows
+for repair or explicit human disposition. After green checks and task review
+leave an eligible unresolved attempt `[!]` by finding ID, pending decision.
+If a hold blocks unfinished dependents or changes cannot stay separate,
+seek the human decision immediately. Keep dependents stopped until safe.
+Start integrated review when only these decision holds remain, never with
+other unfinished work. Never claim a fix or pass unmet requirements.
+
+After integrated review and before qualification, present all open residuals
+including escalated P2s together for one human decision. Show each ID,
+impact, reason to defer and follow-up. Record each approval source. Mark a
+held task `[+]` only when its approved terms are met, recording any deferral.
+Silence leaves the finding open and blocks qualification. Repair requests retain
+review limits. Never automatically create another milestone for optional
+findings. On resume reuse the batch and decisions. Submit new or changed
+risks for decision before closure.
+<!-- END SHARED stage-completion -->
 
 ## Candidate Directions
 
@@ -455,7 +470,7 @@ these defaults:
 | Priority | Context | Typical examples | Gate effect |
 |---|---|---|---|
 | P1 | The milestone is unsafe or invalid to close because a severe defect threatens acceptance, correctness, security/privacy, data integrity, or a public compatibility contract. | An exploitable access-control failure; data corruption or loss; a breaking public API or migration; the primary acceptance outcome does not work; required tests or operator documentation leave an acceptance line unproven. | Blocking. Fix and review again. |
-| P2 | A material but more bounded defect affects supported behavior, reliability, compatibility, operations, or required evidence. | A supported scenario returns the wrong result; a downstream consumer regresses; recovery or failure handling is broken; operator documentation is materially incomplete. | Not blocking under the adopted gate: fix now when cheap or built upon; otherwise carry in [Open review findings](#open-review-findings). |
+| P2 | A material but more bounded defect affects supported behavior, reliability, compatibility, operations, or required evidence. | A supported scenario returns the wrong result; a downstream consumer regresses; recovery or failure handling is broken; operator documentation is materially incomplete. | Not blocking by severity. Apply review dispositions below. |
 | Lower | The finding is non-blocking cleanup, clarity, or optional hardening under the project's severity scheme. | Cosmetic wording; local readability; a speculative improvement outside acceptance. | Fix, carry or decline with rationale. |
 
 Any project-defined severity more urgent than P1 also blocks, so **blocking**
@@ -730,8 +745,8 @@ or minutes per run. For a row whose acceptance depends on one:
 
 The approved plan names the integrated-review owner, contributing milestones
 and acceptance scope. If no integration milestone is planned, the stage or
-goal's last milestone owns this review. This section defines that milestone's
-review; the selected execution protocol owns cross-milestone sequencing.
+goal's last milestone owns this review only. Never infer Stage completion.
+Under batching, pause stage closure for planning if no owner is approved.
 
 Before the first contributing task, the execution owner records the scope,
 contributor IDs and starting state in existing goal state or the review owner's
@@ -768,17 +783,49 @@ milestone's existing severity rules, review counter and limit; fixes require
 subsequent review. This does not reopen frozen records or create an additional
 unbounded gate.
 
+## Review dispositions
+
+<!-- BEGIN SHARED review-disposition -->
+The execution owner chooses the disposition in the iteration that found it.
+Below the limit, fix blockers. Assess each new P2 separately. Carry it only
+if acceptance holds and repair can precede dependent use. Otherwise fix now.
+With rounds left the executor may fix a local, cheap, in-scope P2 now.
+Count live use of public APIs, contracts, persisted
+schemas, ledgers, wire formats and tests encoding the defect as reliance.
+At the limit, record any P2 unsafe to carry and hold for human direction.
+Treat non-blocking P3 as Lower. Only Lower may be
+declined with a one-line reason before carry-forward. Never start a round
+for optional improvements alone.
+During required repairs include only related low-risk, low-cost extras.
+Count the additional verification and re-review. Carry the rest with owner
+and rationale in Open review findings. Fix before dependent use.
+
+Escalate an unresolved carried P2 at its fixing task's review or stage close,
+never merely on an earlier re-review. Recheck safety before dependent use.
+It stays P2 but blocks autonomous completion. Never carry it again. Within
+authority and remaining rounds the executor may repair it without waiting.
+Require repair or explicit human deferral
+per ID with approval source, impact, reason and follow-up. Defer only with
+intact acceptance and evidence and safe dependent work. Deferral cannot
+waive P1 or higher, mandatory checks or stricter rules. Even at the review
+limit, a decision on the unchanged reviewed state costs no iteration.
+Require a recorded disposition for every finding before passing. Pending
+decisions require `[!]` with IDs and resume condition even below the limit.
+After approval, clear only the matching hold and resume that gate.
+Further fixes require an available round.
+<!-- END SHARED review-disposition -->
+
 ## Milestone review procedure
 
-When the last open row in a milestone's status file closes as `[+]`, `[X]`, or
-`[-]` during an agent session, perform the review before ending the turn and
-before moving to the next milestone. A `[-]` row counts as closed only when its
-notes identify the consumed attempt or supersession and its accepted successor:
+Review before ending the turn that closes the last row or leaves only
+eligible stage decision holds. Withhold passage until all holds clear.
+For a new decision after rows close, record a `[!]` review row. Under the
+standalone API runner block the selected existing row instead. Resume the
+recorded gate interactively, preserving the count and prior outcomes.
 
-1. Re-read the milestone scope and acceptance criteria here. Confirm the code or
-   docs meet the acceptance line; do not rely on the status file alone.
-2. Before the review, every row needs only a green row check. The full suite and
-   everything slow wait for the milestone check at the end of step 3.
+1. Check implementation against scope and acceptance beyond status claims.
+2. Before the review, every row needs only a green row check. Full and slow
+   suites wait until after review.
 3. Run a bounded deep-review and fix gate using the review finding severity
    context above.
    - The initial deep-review pass is iteration 1. Read the persisted count and
@@ -802,13 +849,8 @@ notes identify the consumed attempt or supersession and its accepted successor:
      `MODEL_POLICY`, follow the Goal/Next bundled model-policy reference for
      fresh read-only whole-milestone reviewers; the owner alone records results
      and fixes under `DEFAULT`. Absence preserves host model settings.
-   - Record the iteration number and findings in the current status notes so a
-     continuation cannot reset the counter. Record observed review start and end
-     times here when available; unknown boundaries remain unknown. The gate
-     passes only under the pass condition below. When blocking findings exist
-     and the current iteration is below the approved review limit, fix every
-     blocking finding in the current milestone, run the row check, and begin the
-     next iteration.
+   - Record the iteration number and findings in status notes before fixes.
+     Record observed start and end times. Unknown boundaries remain unknown.
    - Iteration 2 and later review only each blocking finding of the previous
      iteration (is it fixed?), every change since the state the previous
      iteration reviewed, including non-blocking fixes, and the direct
@@ -818,60 +860,47 @@ notes identify the consumed attempt or supersession and its accepted successor:
      uncommitted work is in scope, a saved copy of the reviewed diff and its
      hash in ignored scratch. If that state cannot be reconstructed, review the
      full milestone diff instead. This holds under every commit policy.
-   - A task review covers that task's diff (its own commit when commits are per
-     task) and passes with no blocking finding.
-     For a one-task milestone, one review may satisfy both task and
-     whole-milestone review only when it covers the complete milestone scope and
-     acceptance, its row check has passed, and all independence, model and
-     reviewed-state requirements are met. Record it once as the milestone's
-     initial iteration. The milestone check still follows it. Later fixes retain
-     the normal verification and review requirements.
-   - P2 and Lower findings never block on their own. For each one, choose to
-     fix now when the fix is local, cheap and in scope, or when later work
-     builds on the defect (a contract or interface, a persisted format such as
-     a schema, ledger or wire format, a public API, or tests encoding the
-     behavior); to carry it in [Open review findings](#open-review-findings); or,
-     for Lower only, to decline with a one-line rationale.
-     The execution owner chooses the disposition in the iteration that found it.
-     When judging whether a fix is cheap, count the additional verification and
-     re-review it would require.
-   - Any change made in response to a review, blocking or not, is verified and
-     reviewed by a later iteration before closure. Recording findings,
-     dispositions, review counters, reviewed state, register rows and owner
-     notes is not a review change; code, test, configuration and substantive
-     documentation changes are. An iteration with only non-blocking findings
-     ends one of two ways: (a) carry or decline them without changing code, and
-     the gate passes; or (b) apply fix-now changes, run the row check and run
-     the next iteration over those changes, which counts toward the limit.
-   - The gate passes with no blocking finding in scope, every earlier blocking
-     finding fixed, and no unreviewed review change. Its pass is provisional
-     until the milestone check passes.
-   - When the gate passes, run the [milestone check](#milestone-check) on the
-     reviewed state, before step 4. It covers every required command, affected
-     consumers, and any applicable compatibility, migration, rollback, security,
-     concurrency, or failure paths. A fix for a failure is a review change: the
-     next iteration reviews only that fix. If no iteration is left, record the
-     failure as the blocker under the stop rule below and ask for user direction.
-   - A carried P2 still unfixed when its fix owner's review, or a later
-     iteration, examines it becomes blocking.
+   - Review the verified task diff before any per-task commit.
+     A task passes only without blockers, holds or unresolved escalations.
+     Hold affected work and dependents until resolution.
+     For a one-task milestone, combine reviews only if the review covers all
+     work and acceptance, its row check has passed, and all independence,
+     model and reviewed-state requirements are met. Record it once as the
+     milestone's initial iteration. Run the milestone check after the gate
+     passes. Verify and review later fixes.
+   - Apply [Review dispositions](#review-dispositions). Below the limit,
+     fix blockers in this milestone. Any change made in response to a review,
+     blocking or not, requires a row check and later review iteration.
+     Recording findings, dispositions, review counters, reviewed state,
+     register rows and owner notes is not a review change. Code, tests,
+     configuration and substantive documentation are.
+   - At stage close resolve [residuals](#open-review-findings) before qualification.
+     Require all blockers fixed, no holds, no pending escalation and no
+     unreviewed review change for passage. Its pass is provisional until the milestone
+     check passes.
+   - On that reviewed state run the [milestone check](#milestone-check)
+     before step 4. Cover required commands, affected consumers and applicable
+     compatibility, migration, rollback, security, concurrency and failure paths.
+     Review only a check failure's fix next. With no round left, record the
+     blocker and ask for direction.
    - Resolve `REVIEW_MAX_ITERATIONS` from the human-approved interactive request,
      default 10, independently of commit policy. It must be a positive integer.
      Project caps use `REVIEW_MAX_ITERATIONS` in `tech-stack.md` verification
      standards; milestone caps use that field in the owning specification.
      Use the minimum applicable cap. Legacy fixed-cap prose remains binding
-     until explicit human adoption; surface conflicts before dispatch. Persist the effective limit, approval source and counter; resumes,
+     until explicit human adoption. Surface conflicts before dispatch.
+     Persist the effective limit, approval source and counter. Resumes,
      repairs and policy changes never reset them. Only explicit human approval
-     can raise the ceiling; an extension preserves iterations already consumed.
+     can raise the ceiling. An extension preserves iterations already consumed.
      Python API execution retains its existing limit of 10.
-   - Run at most `REVIEW_MAX_ITERATIONS` iterations (default 10); a session or reviewer change does not reset the
-     counter. On the final allowed iteration make no further review change;
-     carry every non-blocking finding, and one that later work builds on names
-     that work as its fix owner, which fixes it before building on it. If a
-     blocking finding remains, add `[!]` review rows recording the remaining
-     findings and iteration-limit blocker. Do not start another automatic
-     fix-review cycle or move downstream; stop and ask for user direction.
-   - Carry a non-blocking finding forward only in the open review findings
-     register, with its fix owner and rationale.
+   - Run at most `REVIEW_MAX_ITERATIONS` iterations (default 10), and
+     a session or reviewer change does not reset the counter. On the final
+     allowed iteration make no further review change. Carry eligible findings,
+     naming dependent work as fix owner. If a blocker, escalation or missing
+     disposition remains, record findings and the limit on `[!]` review rows
+     (standalone API uses its selected row).
+     Do not start another automatic fix-review cycle or move downstream.
+     Stop and ask for user direction.
 4. Reconcile the memory bank. Update `product.md` if the milestone changed
    product scope, domain terminology, concept relationships, or business
    invariants. Update `architecture.md` or `tech-stack.md` if it changed
@@ -914,30 +943,21 @@ notes identify the consumed attempt or supersession and its accepted successor:
 
 ## Long-term memory and retirement
 
-This project retires a milestone automatically after closure. “Automatically”
-means the agent performs this procedure during the milestone review workflow
-above, including when using `memory-bank-next` or `memory-bank-goal`. There is
-no background process or separate archive invocation. Individual completed,
-cancelled, or closed-historical rows remain in their active status file until
-the whole milestone qualifies; unresolved work or missing closure evidence
-keeps it active. Terminal rows alone do not prove acceptance.
+Retire automatically during closure, including Next and Goal. No background
+process or archive run is needed. Keep all rows active until the milestone
+qualifies. Terminal rows alone do not prove acceptance.
 
-Existing projects adopt this contract explicitly, with a compatible API runner
-if used; upgrading installed skills alone does not merge project instructions
-or move files. An explicit cleanup request may retire older closed milestones
-only when their closure evidence is available, either a recorded review under
-this contract or the legacy closure described below.
+Existing projects explicitly adopt retirement with a compatible API runner
+if used. Installation alone never migrates projects. Explicit cleanup may
+retire older closed milestones with recorded review or legacy closure proof.
 
 ### Consolidate before retiring
 
-Keep current facts in product, architecture, and stack documents. Maintain
-[lessons.md](lessons.md) for applicable lessons and decision rationale with
-evidence links; merge duplicates and avoid a chronological session log. Maintain
-relevant lessons during ordinary work, not only at closure, and keep them active
-while applicable even after their supporting milestone retires. This removes
-accumulated history from active context, not a fixed number of tokens or files;
-genuinely active work and useful knowledge can still grow.
-Apply the retention rule in `lessons.md` when reconciling a bug fix.
+Keep facts in product, architecture and stack documents. Maintain applicable
+[lessons](lessons.md) and rationale with evidence during rows and closure.
+Merge duplicates, avoid session logs and retain useful knowledge after
+retirement without quotas. Apply the retention rule in `lessons.md` when
+reconciling a bug fix.
 
 <!-- BEGIN SHARED routine-current-facts -->
 On each row, find the affected fact in its owning document or registered

@@ -163,7 +163,7 @@ The sub-agent performs the standard milestone loop:
    the assigned execution owner consolidates results under `DEFAULT`. When the
    gate passes, runs the milestone check once on the reviewed state.
 4. Obeys the resolved `COMMIT_POLICY`: `none` creates no commits, `task` commits
-   verified rows, and a sequential `milestone` handoff leaves its implementation
+   verified, reviewed and accepted rows, and a sequential `milestone` handoff leaves its implementation
    uncommitted for the owner to include with closure in one milestone commit.
 
 ### Return & Consolidation
@@ -240,7 +240,9 @@ In each iteration of the bounded review-fix gate:
    For an integrated closure review, quote the five governing integrated-closure
    lenses in the brief and supply the approved cross-milestone scope, baseline,
    final integrated state and owning review counter. If no integration milestone
-   is planned, the stage or goal's last milestone owns that review.
+   is planned, the stage or goal's last milestone owns that review
+   only. Never infer Stage completion. Under batching, pause stage closure
+   for planning if the stage owner is missing.
    Use the baseline captured before the first contributing task, including its
    saved initial diff and relevant untracked contents or unversioned snapshot.
    Reuse it across resumes; when it cannot be reconstructed, disclose the gap
@@ -251,12 +253,14 @@ In each iteration of the bounded review-fix gate:
    request, project policy or selected `MODEL_POLICY` requires them.
 2. Each reviewer produces classified findings (P1, P2, Lower).
 3. The owner records all findings in **one** iteration report in the milestone
-   status notes, grouped by lens so one lens cannot hide another. Severity, not
-   the lens, decides the gate.
+   status notes, grouped by lens so one lens cannot hide another. Apply
+   the governing severity and disposition rules.
 4. The counter advances by **exactly one** per iteration.
-5. If blocking findings exist, or review changes remain unreviewed, and the
-   iteration is below the approved review limit, the owner applies the fixes,
-   verifies, and triggers the next iteration pass. Lease children return
+5. The coordinator presents escalations and stage residuals to the human
+   before qualification and records each decision and approval source.
+   Only the human may defer findings. Below the approved review limit,
+   if blocking findings exist or review changes remain unreviewed, the owner
+   fixes blockers, verifies changes and triggers the next iteration. Lease children return
    register updates for carried findings; only the owner writes the open
    review findings register. With `MODEL_POLICY`,
    consolidation and fixes use `DEFAULT`; each next whole review uses fresh
@@ -350,8 +354,8 @@ All conditions must be satisfied, or execution automatically falls back to Tier 
    only inside its assigned status file.
 2. **Isolated Implementation**:
    The lease implements tasks row-by-row, keeping at most one `[~]` row in
-   progress within its lease status file. Under `task`, it commits each verified
-   row. Under `milestone`, it keeps rows uncommitted until all are verified, then
+   progress within its lease status file. Under `task`, commit only after verification,
+   task review and acceptance. Never mix held work into another commit. Under `milestone`, it keeps rows uncommitted until all are verified, then
    creates one unpublished aggregate checkpoint for rebasing and review.
    Leases use isolated verification resources (ports, database names, temporary
    caches), and return proposed shared-memory changes under the same child brief.

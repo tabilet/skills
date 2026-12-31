@@ -47,8 +47,13 @@ describes. Preserve review counts and frozen history.
 
 Each table row is a commit unit: after changing its state, verify the change,
 update the memory bank/docs, and make a scoped `git commit` before starting the
-next row, except the scoped repair suspension bookkeeping above. A `[-]` row's
-notes must record the consumed attempt or supersession
+next row, except for repair suspension above and interactive review holds.
+For interactive work review the verified task diff before committing.
+Keep a held attempt `[!]`
+uncommitted and separate from other commits until accepted. Seek an early
+decision before overlap. Preserve existing commits and record later holds
+without rewriting history. The API runner still commits each run.
+A `[-]` row's notes must record the consumed attempt or supersession
 and identify its accepted successor. If two rows are inseparable, redefine them
 as one row before starting rather than closing several rows in one commit.
 During a goal run, the resolved `COMMIT_POLICY` governs instead; `none` means
