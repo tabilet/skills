@@ -119,7 +119,7 @@ for supported hosts. Project files remain provider-independent.
 <a id="11-install-the-seven-skills"></a>
 ### 1.2 Install for your agent
 
-Claude Code, Codex, Muse, and `agy` (Google Antigravity) read the same `SKILL.md` format
+Claude Code, Codex, Muse, OpenCode, and `agy` (Google Antigravity) read the same `SKILL.md` format
 **and the same manifest**. DSH loads the same complete directories through its
 filesystem skill loader; see [DSH installation](#14-dsh-installation).
 
@@ -174,6 +174,24 @@ both names. To pin a version instead, replace
 `latest/download/tabilet-skills.tgz` with
 `download/v<version>/tabilet-skills-<version>.tgz`.
 
+**OpenCode:** OpenCode is not a plugin install: it discovers plain skill
+folders in its native global directory, `~/.config/opencode/skills/`.
+Download the archive to a temporary directory, extract the seven skills
+there, and remove the temporary directory afterwards, which also removes
+the downloaded tarball. Re-run the same command to update; it overwrites
+the existing skill folders:
+
+```bash
+tmp=$(mktemp -d); curl -fsSL https://github.com/tabilet/skills/archive/refs/heads/main.tar.gz -o "$tmp/pkg.tgz" && mkdir -p ~/.config/opencode/skills && tar -xzf "$tmp/pkg.tgz" --strip-components=2 -C ~/.config/opencode/skills 'skills-main/skills' && rm -rf "$tmp"
+```
+
+Restart OpenCode after installing or updating, then invoke a skill by name
+in your prompt, such as `memory-bank-init`. OpenCode also discovers the
+shared `~/.agents/skills/` directory (see
+[plain files installation](#13-plain-files-installation)): use that if you
+want one copy shared with Codex and `agy`, and use
+`~/.config/opencode/skills/` if you want the skills isolated to OpenCode.
+
 Plugin installation stores skills and bundled Python sources in the agent's
 plugin cache. The optional Python tools in `~/.local/bin` are installed
 separately: follow the [toolkit instructions](#optional-sqlite-audit-and-lookup)
@@ -191,6 +209,7 @@ skill invocation](https://developers.openai.com/plugins/build/skills), and
 | Codex plugin | `$memory-bank:memory-bank-archive` | `$memory-bank:memory-bank-init` | `$memory-bank:memory-bank-propose` | `$memory-bank:memory-bank-upgrade` | `$memory-bank:memory-bank-reconcile` | `$memory-bank:memory-bank-next` | `$memory-bank:memory-bank-goal` |
 | agy plugin | `/memory-bank:memory-bank-archive` | `/memory-bank:memory-bank-init` | `/memory-bank:memory-bank-propose` | `/memory-bank:memory-bank-upgrade` | `/memory-bank:memory-bank-reconcile` | `/memory-bank:memory-bank-next` | `/memory-bank:memory-bank-goal` |
 | DSH filesystem | `/memory-bank-archive` | `/memory-bank-init` | `/memory-bank-propose` | `/memory-bank-upgrade` | `/memory-bank-reconcile` | `/memory-bank-next` | `/memory-bank-goal` |
+| OpenCode filesystem | `memory-bank-archive` | `memory-bank-init` | `memory-bank-propose` | `memory-bank-upgrade` | `memory-bank-reconcile` | `memory-bank-next` | `memory-bank-goal` |
 
 Plain English also works across all agents. After installing, run
 `memory-bank-init` for a new or small existing project. A large existing package
@@ -219,7 +238,10 @@ curl -fsSL https://github.com/tabilet/skills/archive/refs/heads/main.tar.gz \
 Plain-file skills are unnamespaced: `/memory-bank-archive` and
 `/memory-bank-init` in Claude Code and agy, `$memory-bank-archive` and
 `$memory-bank-init` in Codex, with the same pattern for `upgrade`, `propose`, `reconcile`, `next`, and
-`goal`. `agy` also scans project-local skills in `.agents/skills/`.
+`goal`. `agy` and OpenCode also scan project-local skills in `.agents/skills/`;
+OpenCode also discovers the shared `~/.agents/skills/` above, or its native
+`~/.config/opencode/skills/` from [§1.2](#12-install-for-your-agent), where the
+skills are invoked by name in the prompt rather than as slash commands.
 
 To pin a published version, replace `refs/heads/main` with its tag path and
 match the archive's directory name. For tag `v1.3.0`, those are
@@ -278,6 +300,8 @@ after updating the skills.
   Re-run the [agy installation command](#12-install-for-your-agent) to pull the latest version from GitHub.
 - **Muse:**
   Re-run the [Muse installation command](#12-install-for-your-agent). It first removes the existing `tabilet-skills` install and then installs the latest release bundle, which is also how Muse updates; there is no separate marketplace refresh for this bundle. Verify with `muse plugins list`.
+- **OpenCode:**
+  Re-run the [OpenCode installation command](#12-install-for-your-agent). It overwrites the skill folders in `~/.config/opencode/skills/`; restart OpenCode to load the updated skills.
 - **DSH:**
   Follow [update or removal](docs/DSH.md#update-or-remove) to update the companion package or replace the filesystem bundles under `$DSH_HOME/skills` with complete folders from the new release.
 - **Plain-file installs:**
@@ -335,6 +359,11 @@ authoritative documentation and manual task tracking.
   muse plugins remove tabilet-skills
   ```
   Verify with `muse plugins list`.
+- **OpenCode:**
+  ```bash
+  rm -rf ~/.config/opencode/skills/memory-bank-*
+  ```
+  *(Delete only the `memory-bank-*` directories; leave any other skills in that folder.)*
 - **DSH:**
   ```bash
   dsh plugin --profile web remove tabilet-skills
