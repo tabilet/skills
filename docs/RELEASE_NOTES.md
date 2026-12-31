@@ -1,3 +1,41 @@
+# memory-bank v2.38.0
+
+Optional suggestions alone no longer trigger another review round. The
+closing milestone groups outstanding repairs before final qualification.
+
+- **Review findings.** Carry eligible findings with a reason and fix owner.
+  A carried P2 still unresolved at its fixing task’s review or stage close
+  stops autonomous completion. You can require repair or explicitly defer
+  it by ID if acceptance and evidence remain intact and dependent work is
+  safe. A decision on unchanged work consumes no review iteration, even at
+  the limit. Required checks and stricter gates still apply.
+- **Stage completion.** Reuse a suitable final integration milestone or plan
+  an ordinary closing milestone. Each corrective task gets normal checks and
+  review. Decide on residual findings together after integrated review and
+  before qualification. Remaining open findings prevent closure. Use
+  interactive Goal or Next for this milestone. The controller does not
+  enforce disposition of carried findings. Resolve a hold early when it
+  blocks unfinished work or prevents keeping changes separate.
+- **Standalone scheduling.** Reinstall the runner for pre-dispatch exclusion
+  of interactive closing work and inactive conditionals. Approved planning
+  records the [dispatch declarations](EXECUTION.md) in active specifications.
+  Existing handoffs need interactive recovery. The post-commit gate stops
+  on changes to active declarations. Verify `dispatch-declarations-v1` in
+  the installed runner's `--help` output. The controller relies on planning
+  instructions and human review of its horizon for these exclusions.
+- **Race scheduling.** Target affected units and consumers. Race repairs need
+  a fresh instrumented regression. Keep required watches, full coverage at
+  independent releases and explicit gates, and fresh full coverage at stage
+  completion. For any other early full run, document the concurrency risk,
+  the work it blocks and why targeted tests cannot resolve it.
+
+Existing projects choose the new review and race rules separately through
+Upgrade. Existing plans, in-flight gates and controller rules stay in force.
+
+The stock `GOAL.md` fingerprint is now
+`c83021eca1d828b0a00442cdd2dc857f75bf6457551b181e0e5b7a9d543bb508`.
+Recheck protocol identity before resuming an approved run.
+
 # memory-bank v2.37.0
 
 Planning now groups related work into coherent milestones without a task cap,
