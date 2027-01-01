@@ -28,6 +28,7 @@ or `memory-bank-next`):
 python3 -I "<bundle>/scripts/working_memory.py" build --milestone <ID> --project .
 python3 -I "<bundle>/scripts/working_memory.py" --check --milestone <ID> --project .
 python3 -I "<bundle>/scripts/working_memory.py" outline --milestone <ID> --project .
+python3 -I "<bundle>/scripts/working_memory.py" outline --milestone <ID> --emit-manifest --project .
 ```
 
 - **Tier 1 (`source_bytes <= 400000`):** Copies core startup files verbatim.
@@ -35,7 +36,10 @@ python3 -I "<bundle>/scripts/working_memory.py" outline --milestone <ID> --proje
   for `amend-`/`option-` children), manifest-listed `FND-*` rows plus rows whose
   `Fix owner` matches `<ID>`, verification rules, and unrecognized project-local
   sections; replaces boilerplate and excluded sections with pointer stubs
-  (`heading + line range + bytes + source path`).
+  (`heading + line range + bytes + source path`). On `milestone.md`, manifest
+  `primary` sections and spec-linked anchors keep boilerplate sections
+  unless explicitly excluded; a spec link to another milestone's section
+  may still be stubbed unless the manifest lists it as `primary`.
 - **Tier 3 (still `> 400000` after Tier 2):** Keeps the `<ID>` spec, selected
   findings, `test-policy.md`, anchor-linked sections, and manifest `primary`
   sections verbatim, and replaces large non-primary H2/H3 units (`>= 2,048` B)
@@ -44,7 +48,9 @@ python3 -I "<bundle>/scripts/working_memory.py" outline --milestone <ID> --proje
 
 `outline` prints section headings, line ranges, and byte sizes so a manifest
 (`tmp/context-<ID>.manifest.json`) can be authored without reading large
-canonical files in full.
+canonical files in full; `outline --emit-manifest` emits a valid starter
+manifest JSON (pre-marking anchor-linked sections `primary` and listing large
+non-primary sections as `exclude` candidates).
 
 ## Uniform Milestone Lifecycle
 
@@ -56,8 +62,18 @@ canonical files in full.
    never use a stale or partial brief.
 2. **Coding turns:** Start from a fresh context (Tier 0 subagent handoff under
    Goal; recommend `/clear` between milestones in interactive Next). Read
-   `AGENTS.md` + `tmp/context-<ID>.md` + `status-<ID>.md` instead of full
+   `AGENTS.md` + `tmp/context-<ID>.md` + the active `status-<ID>.md` (or
+   `amend-<ID>.md`/`option-<ID>.md`) instead of full
    `product.md`/`architecture.md`/`tech-stack.md`/`lessons.md`/`milestone.md`.
+   For large `status-<ID>.md` (or child) files, coding turns may read via line
+   ranges instead of loading older `## Check record` entries or earlier
+   review-iteration logs in full (keeping full status reads for small files,
+   closure, and reviews). A sliced read must still include the header, the
+   task table (find it by its `| Item | State | Notes |` header row; the
+   stock status file has no `## Tasks` heading), every line recording
+   consumed or withdrawn grants, the review/attempt counters
+   (`Review iterations:` / `Milestone check failures:`), any `pending` or
+   `UNKNOWN` check lines, and the latest check/review section.
    In Tier 1 concurrent leases, each lease builds its own brief in its worktree.
    Run `--check` on resume; regenerate if stale.
 3. **Editing canonical facts:** Read the affected canonical section/file in

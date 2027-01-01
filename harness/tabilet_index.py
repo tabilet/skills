@@ -354,7 +354,7 @@ def parse_document(path,kind,text,digest,corrections=None):
             explicit=None
             for i,header in enumerate(headers):
                 if header.lower() in ('id','task id') and i<len(row['cells']):explicit=row['cells'][i]
-            # Ramen-style Item/State/Notes ledgers keep the permanent task ID
+            # Ledgers with Item/State/Notes columns keep the permanent task ID
             # at the beginning of the item label instead of a separate ID
             # column. Never assign a label naming a different milestone.
             if explicit is None and headers and headers[0].strip().lower() == 'item':

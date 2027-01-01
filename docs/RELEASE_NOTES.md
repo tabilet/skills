@@ -1,16 +1,23 @@
-# Unreleased
+# memory-bank v2.39.0
 
 - **Milestone working-memory briefs.** Goal and interactive Next now bundle
   `scripts/working_memory.py` and `references/working-memory.md` to generate
   disposable, read-only `tmp/context-<ID>.md` briefs with a 400,000-byte soft
   threshold and a 3-tier cascade (passthrough, boilerplate/manifest subtraction
-  with pointer stubs, and non-overlapping H2/H3 index stubs). `--check` verifies
+  with pointer stubs, and non-overlapping H2/H3 index stubs), plus
+  `outline --emit-manifest` to generate a starter manifest. `--check` verifies
   whole-file SHA-256 hashes in under a second; Git-tracked or un-ignored
-  outputs are refused safely with automatic fallback to full canonical reads.
-  Reviewers still inspect canonical files directly, `tmp/context-<ID>.md` and
-  its manifest are deleted at retirement, and `template/AGENTS.md` gains a
-  conditional `Start Here` pointer (adoptable via `memory-bank-upgrade`). The
-  Python API runner and controller keep full reads.
+  outputs are refused, a refused or failed build falls back to full canonical
+  reads, and `memory-bank-init` proposes `/tmp/` in `.gitignore` when missing.
+  Coding turns may slice large `status-<ID>.md` reads to the header, the task table
+  (found by its `| Item | State | Notes |` header row), grant-consumption
+  lines, review/attempt counters, `pending`/`UNKNOWN` checks, and the latest
+  check/review section; reviewers still inspect canonical files
+  directly, `tmp/context-<ID>.md` and its manifest are deleted at retirement,
+  and `template/AGENTS.md` gains a conditional `Start Here` pointer (adoptable
+  via `memory-bank-upgrade`). A goal paused before this release asks for
+  approval of the changed protocol when it resumes. The Python API runner and
+  controller keep full reads.
 
 # memory-bank v2.38.0
 

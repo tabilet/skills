@@ -31,6 +31,8 @@ ROOT_HEADING_PREFIX_RE = re.compile(r"^([A-Z][0-9]{2,})(?:$|\s|-(?!\d)|[–—:]
 STATUS_MARKER_RE = re.compile(r"`\[(?: |\+|~|!|X|-)\]`")
 FND_ID_RE = re.compile(r"\bFND-\d+\b")
 LINK_RE = re.compile(r"(!?\[[^\]]*\]\()([^)\s]+)([^)]*\))")
+URI_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
 EXPLICIT_ID_RE = re.compile(r"\s*\{#([A-Za-z0-9_.:-]+)\}\s*$")
 ATX_HEADING_RE = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$")
 
@@ -80,6 +82,8 @@ class LeafUnit:
     primary: bool = False
     included: bool = True
     stub_reason: str = ""
+    display_line_start: int | None = None
+    display_line_end: int | None = None
 
 
 def _sha256_bytes(data: bytes) -> str:
@@ -101,34 +105,89 @@ def _est_tokens_mid(char_count: int) -> int:
 
 
 def _scan_fences(text: str):
-    """Yield (1-based line_no, raw_line, stripped, indent, inside_or_fence_marker)."""
+    """Yield (1-based line_no, raw_line, stripped, indent, inside_or_fence_marker).
+
+    Fenced-code detection also covers fences indented inside a list item
+    and indented code blocks (4+ spaces past the current block context,
+    after a blank line), which are yielded with the marker set (finding 2).
+    """
     fence_char = ""
     fence_len = 0
+    fence_col = 0
+    prev_kind = "blank"
+    in_list = False
+    list_content_indent = 0
+    list_marker_re = re.compile(r"^(?:(?:[-+*]|[0-9]{1,9}[.)])[ \t]+)+")
     for line_no, raw in enumerate(text.splitlines(keepends=True), 1):
         line_no_nl = raw.rstrip("\r\n")
-        stripped = line_no_nl.lstrip(" ")
-        indent = len(line_no_nl) - len(stripped)
-        match = re.match(r"(`{3,}|~{3,})(.*)$", stripped) if indent <= 3 else None
-        if match:
-            token, tail = match.group(1), match.group(2)
-            if not fence_char:
-                if token[0] == "~" or "`" not in tail:
-                    fence_char = token[0]
-                    fence_len = len(token)
+        leading = len(line_no_nl) - len(line_no_nl.lstrip(" \t"))
+        # A leading tab counts as 4 columns, as in Markdown tab stops.
+        indent = len(line_no_nl[:leading].expandtabs(4))
+        stripped = line_no_nl[leading:]
+        if fence_char:
+            max_close_indent = 3 if fence_col == 0 else fence_col + 3
+            if indent <= max_close_indent:
+                close_match = re.match(r"^(`{3,}|~{3,})(.*)$", stripped)
+                if (close_match and close_match.group(1)[0] == fence_char
+                        and len(close_match.group(1)) >= fence_len and not close_match.group(2).strip()):
+                    fence_char = ""
+                    fence_len = 0
+                    fence_col = 0
                     yield line_no, raw, stripped, indent, True
+                    prev_kind = "text"
                     continue
-            elif token[0] == fence_char and len(token) >= fence_len and not tail.strip():
-                fence_char = ""
-                fence_len = 0
+            yield line_no, raw, stripped, indent, True
+            prev_kind = "text"
+            continue
+
+        is_blank = stripped == ""
+        list_match = list_marker_re.match(stripped) if not is_blank else None
+        is_list_start = list_match is not None
+        is_heading = not is_blank and indent <= 3 and bool(ATX_HEADING_RE.match(stripped))
+        if is_list_start:
+            in_list = True
+            list_content_indent = indent + (list_match.end() if list_match else 0)
+        elif is_heading or (not is_blank and indent == 0 and prev_kind == "blank"):
+            in_list = False
+            list_content_indent = 0
+
+        prefix_len = list_match.end() if list_match else 0
+        after = stripped[prefix_len:]
+        fence_match = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", after) if not is_blank else None
+        if fence_match:
+            token, tail = fence_match.group(1), fence_match.group(2)
+            valid_fence = token[0] == "~" or "`" not in tail
+            if valid_fence and (indent <= 3 or in_list or prefix_len > 0):
+                fence_char = token[0]
+                fence_len = len(token)
+                fence_col = indent + prefix_len
                 yield line_no, raw, stripped, indent, True
+                prev_kind = "text"
                 continue
-        yield line_no, raw, stripped, indent, bool(fence_char)
+
+        code_threshold = (list_content_indent + 4) if in_list else 4
+        if (
+            not is_blank
+            and indent >= code_threshold
+            and prev_kind in ("blank", "code")
+            and not is_list_start
+        ):
+            yield line_no, raw, stripped, indent, True
+            prev_kind = "code"
+            continue
+
+        yield line_no, raw, stripped, indent, False
+        prev_kind = "blank" if is_blank else "text"
 
 
 def _slugify(title: str) -> str:
-    cleaned = re.sub(r"[`*]", "", title).strip().lower()
+    # Slug from rendered heading text: a link contributes its label and
+    # inline HTML tags contribute nothing (finding 4).
+    cleaned = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", title)
+    cleaned = re.sub(r"<[^>]+>", "", cleaned)
+    cleaned = re.sub(r"[`*]", "", cleaned).strip().lower()
     cleaned = re.sub(r"[^\w\s-]", "", cleaned, flags=re.UNICODE)
-    return re.sub(r"\s+", "-", cleaned.strip("-"))
+    return re.sub(r"\s", "-", cleaned)
 
 
 def parse_headings(text: str) -> tuple[list[Heading], list[str]]:
@@ -297,9 +356,41 @@ def parse_parent_id(child_id: str, child_text: str) -> str:
     return child_id.split("-", 1)[0]
 
 
-def strip_child_mutable_rows(child_text: str) -> str:
-    """Remove mutable task tables and task/check/review sections from a child file."""
-    headings, lines = parse_headings(child_text)
+def _split_table_cells(stripped_line: str) -> list[str]:
+    """Split a Markdown pipe-table row on unescaped `|` delimiters."""
+    s = stripped_line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|") and not s.endswith("\\|"):
+        s = s[:-1]
+    cells: list[str] = []
+    buf: list[str] = []
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        if ch == "\\" and i + 1 < len(s):
+            buf.append(ch)
+            buf.append(s[i + 1])
+            i += 2
+            continue
+        if ch == "|":
+            cells.append("".join(buf).strip())
+            buf = []
+        else:
+            buf.append(ch)
+        i += 1
+    cells.append("".join(buf).strip())
+    return cells
+
+
+def _is_table_row(stripped_line: str) -> bool:
+    s = stripped_line.rstrip()
+    return s.startswith("|") and s.endswith("|") and not s.endswith("\\|") and len(s) >= 2
+
+
+def _strip_child_mutable_rows_with_map(child_text: str, child_rel: str = "child file") -> tuple[str, list[int]]:
+    """Remove mutable rows/sections; return stripped text and stripped-line -> original-line map."""
+    headings, _lines = parse_headings(child_text)
     skip_ranges: list[tuple[int, int]] = []
     for h in headings:
         norm = h.title.strip().lower()
@@ -312,27 +403,63 @@ def strip_child_mutable_rows(child_text: str) -> str:
     def in_skip(ln: int) -> bool:
         return any(s <= ln <= e for s, e in skip_ranges)
 
+    all_rows = list(_scan_fences(child_text))
     kept: list[str] = []
-    in_task_table = False
-    for line_no, raw, stripped, _indent, fenced in _scan_fences(child_text):
+    line_map: list[int] = []
+
+    def _append(chunk: str, orig_line: int) -> None:
+        kept.append(chunk)
+        line_map.extend([orig_line] * len(chunk.splitlines()))
+
+    omitted_any = False
+    i = 0
+    while i < len(all_rows):
+        line_no, raw, stripped, _indent, fenced = all_rows[i]
         if in_skip(line_no):
+            omitted_any = True
+            i += 1
             continue
-        if not fenced:
-            is_table_row = stripped.startswith("|") and stripped.endswith("|")
-            if is_table_row:
-                cells = [c.strip().lower() for c in stripped.strip("|").split("|")]
-                if not in_task_table and ("state" in cells and ("item" in cells or "task" in cells or "id" in cells)):
-                    in_task_table = True
-                    continue
-                if STATUS_MARKER_RE.search(stripped):
-                    in_task_table = True
-                    continue
-                if in_task_table:
-                    continue
+        if not fenced and _is_table_row(stripped):
+            # Buffer contiguous non-fenced table rows and strip ONLY if any row has a status marker.
+            table_block: list[tuple[int, str, str]] = []
+            j = i
+            while j < len(all_rows):
+                ln_j, raw_j, str_j, _ind_j, fen_j = all_rows[j]
+                if in_skip(ln_j) or fen_j or not _is_table_row(str_j):
+                    break
+                table_block.append((ln_j, raw_j, str_j))
+                j += 1
+            has_marker = any(STATUS_MARKER_RE.search(str_j) for _, _, str_j in table_block)
+            if has_marker:
+                omitted_any = True
+                _append(
+                    f"> *Omitted mutable task table from `{child_rel}` "
+                    f"(lines {table_block[0][0]}–{table_block[-1][0]}; read `{child_rel}` directly for live rows).*\n",
+                    table_block[-1][0],
+                )
             else:
-                in_task_table = False
-        kept.append(raw)
-    return "".join(kept)
+                for ln_j, raw_j, _str_j in table_block:
+                    _append(raw_j, ln_j)
+            i = j
+            continue
+        _append(raw, line_no)
+        i += 1
+
+    if skip_ranges:
+        # Note omitted mutable sections at end if not already noted inline.
+        _append(
+            f"\n> *Omitted mutable task/check/review section(s) from `{child_rel}`; "
+            f"read `{child_rel}` directly for live rows, checks, and review notes.*\n",
+            line_map[-1] if line_map else skip_ranges[0][0],
+        )
+    elif omitted_any and not kept:
+        _append(f"> *Omitted mutable task table from `{child_rel}`; read `{child_rel}` directly.*\n", all_rows[0][0] if all_rows else 1)
+    return "".join(kept), line_map
+
+
+def strip_child_mutable_rows(child_text: str, child_rel: str = "child file") -> str:
+    """Remove mutable task tables and task/check/review sections from a child file."""
+    return _strip_child_mutable_rows_with_map(child_text, child_rel)[0]
 
 
 def parse_findings_register(milestone_text: str, headings: list[Heading], lines: list[str]) -> tuple[Heading | None, list[dict[str, Any]], int, int]:
@@ -347,21 +474,42 @@ def parse_findings_register(milestone_text: str, headings: list[Heading], lines:
     table_start = 0
     table_end = 0
     rows: list[dict[str, Any]] = []
-    for line_no, raw, stripped, _indent, fenced in _scan_fences(milestone_text):
-        if line_no < reg.line_start or line_no > reg.section_end:
+    entries = [
+        (line_no, raw, stripped, fenced)
+        for line_no, raw, stripped, _indent, fenced in _scan_fences(milestone_text)
+        if reg.line_start <= line_no <= reg.section_end
+    ]
+
+    def _is_delimiter(cells_list: list[str]) -> bool:
+        return bool(cells_list) and all(re.fullmatch(r":?-{3,}:?", c or "---") for c in cells_list)
+
+    for idx, (line_no, raw, stripped, fenced) in enumerate(entries):
+        is_pipe_row = (not fenced) and stripped.rstrip().startswith("|") and "|" in stripped.rstrip()[1:]
+        if not is_pipe_row:
+            # Blank lines/prose inside the section do not end the findings
+            # table: rows may resume after them (see finding 6).
             continue
-        if fenced or not (stripped.startswith("|") and "|" in stripped[1:]):
-            continue
-        cells = [c.strip() for c in stripped.strip("|").split("|")]
+        cells = _split_table_cells(stripped)
         if not header_cols:
             if any(c.lower() == "id" for c in cells):
                 header_cols = [c.lower() for c in cells]
                 table_start = line_no
                 table_end = line_no
             continue
-        if all(re.fullmatch(r":?-{3,}:?", c or "---") for c in cells):
+        if _is_delimiter(cells):
             table_end = line_no
             continue
+        # A pipe row immediately followed by a delimiter row starts a new
+        # table; the findings table ends before it (finding 6).
+        if idx + 1 < len(entries):
+            _n_no, _n_raw, _n_stripped, _n_fenced = entries[idx + 1]
+            if (
+                (not _n_fenced)
+                and _n_stripped.rstrip().startswith("|")
+                and "|" in _n_stripped.rstrip()[1:]
+                and _is_delimiter(_split_table_cells(_n_stripped))
+            ):
+                break
         table_end = line_no
         row_map = {header_cols[i]: (cells[i] if i < len(cells) else "") for i in range(len(header_cols))}
         row_map["_line"] = line_no
@@ -379,17 +527,122 @@ def fix_owner_matches_milestone(fix_owner: str, milestone_id: str) -> bool:
     return bool(pattern.search(fix_owner))
 
 
+def _transform_outside_inline_code(line: str, fn) -> str:
+    """Apply `fn` only to substrings outside Markdown inline code spans."""
+    if "`" not in line:
+        return fn(line)
+    parts: list[str] = []
+    cursor = 0
+    for match in INLINE_CODE_RE.finditer(line):
+        if match.start() > cursor:
+            parts.append(fn(line[cursor:match.start()]))
+        parts.append(match.group(0))
+        cursor = match.end()
+    if cursor < len(line):
+        parts.append(fn(line[cursor:]))
+    return "".join(parts)
+
+
+def _inline_code_spans(line: str) -> list[tuple[int, int]]:
+    return [(m.start(), m.end()) for m in INLINE_CODE_RE.finditer(line)]
+
+
+def _link_match_in_inline_code(match: re.Match[str], spans: list[tuple[int, int]]) -> bool:
+    return any(start <= match.start() and match.end() <= end for start, end in spans)
+
+
+def _iter_link_matches_outside_inline_code(line: str):
+    """Yield LINK_RE matches on the whole line, skipping any entirely inside a code span.
+
+    A link whose label contains a code span (e.g. [`auth.py`](...)) is not
+    entirely inside a code span, so it is yielded whole (finding 1).
+    """
+    spans = _inline_code_spans(line)
+    for match in LINK_RE.finditer(line):
+        if not _link_match_in_inline_code(match, spans):
+            yield match
+
+
+_INLINE_CODE_RE_DOTALL = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.DOTALL)
+
+
+def _link_matches_in_paragraph(paragraph: str):
+    """Yield link matches in a paragraph (single newlines kept).
+
+    Matches entirely inside an inline code span are skipped; a code span
+    may itself wrap across a single newline inside the paragraph.
+    """
+    spans = [(m.start(), m.end()) for m in _INLINE_CODE_RE_DOTALL.finditer(paragraph)]
+    for match in LINK_RE.finditer(paragraph):
+        if not _link_match_in_inline_code(match, spans):
+            yield match
+
+
+def _paragraph_texts(text: str):
+    """Yield outside-fence paragraphs: maximal runs of non-blank lines."""
+    para: list[str] = []
+    for _ln, raw, _stripped, _indent, fenced in _scan_fences(text):
+        if fenced or raw.strip() == "":
+            if para:
+                yield "".join(para)
+                para = []
+        else:
+            para.append(raw)
+    if para:
+        yield "".join(para)
+
+
+def _transform_link_paragraphs(text: str, transform) -> str:
+    """Apply `transform` to each outside-fence paragraph, verbatim elsewhere."""
+    out: list[str] = []
+    para: list[str] = []
+
+    def flush() -> None:
+        if para:
+            out.append(transform("".join(para)))
+            para.clear()
+
+    for _ln, raw, _stripped, _indent, fenced in _scan_fences(text):
+        if fenced or raw.strip() == "":
+            flush()
+            out.append(raw)
+        else:
+            para.append(raw)
+    flush()
+    return "".join(out)
+
+
+def _angle_link_parts(match: re.Match[str]) -> tuple[str, str, str] | None:
+    """Return (prefix, dest-inside-<>, rest) for an angle-bracket destination."""
+    m = re.match(r"(!?\[[^\]]*\]\(<)([^>]*)(>.*)", match.group(0), flags=re.DOTALL)
+    if not m:
+        return None
+    return m.group(1), m.group(2).replace("\r", "").replace("\n", ""), m.group(3)
+
+
+def _exact_anchor_headings(headings: list[Heading], anchor: str) -> list[Heading]:
+    return [h for h in headings if h.slug.lower() == anchor or (h.explicit_id and h.explicit_id.lower() == anchor)]
+
+
+def _resolve_anchor_suffix(headings: list[Heading], anchor: str) -> Heading | None:
+    """Resolve a GitHub duplicate-heading suffix: `dup-1` is the second `Dup` heading."""
+    m = re.fullmatch(r"(.+)-(\d+)", anchor)
+    if not m:
+        return None
+    base, num = m.group(1), int(m.group(2))
+    matches = [h for h in headings if h.slug.lower() == base]
+    return matches[num] if 1 <= num < len(matches) else None
+
+
 def extract_anchor_targets(spec_text: str, default_rel_path: str) -> dict[str, set[str]]:
     """Collect `#anchor` links from milestone spec prose mapped to source relative path."""
     targets: dict[str, set[str]] = {}
-    for _ln, _raw, stripped, _indent, fenced in _scan_fences(spec_text):
-        if fenced:
-            continue
-        for match in LINK_RE.finditer(stripped):
-            dest = match.group(2)
-            if dest.startswith(("http://", "https://", "mailto:")):
-                continue
-            if "#" not in dest:
+
+    def scan_segment(seg: str) -> str:
+        for match in _link_matches_in_paragraph(seg):
+            angle = _angle_link_parts(match)
+            dest = angle[1] if angle else match.group(2)
+            if URI_SCHEME_RE.match(dest) or "#" not in dest:
                 continue
             path_part, anchor = dest.split("#", 1)
             anchor = anchor.strip()
@@ -399,9 +652,12 @@ def extract_anchor_targets(spec_text: str, default_rel_path: str) -> dict[str, s
                 rel = default_rel_path
             else:
                 base_dir = pathlib.PurePosixPath(default_rel_path).parent
-                norm = posix_normjoin(base_dir, path_part)
-                rel = norm
+                rel = posix_normjoin(base_dir, path_part)
             targets.setdefault(rel, set()).add(anchor.lower())
+        return seg
+
+    for paragraph in _paragraph_texts(spec_text):
+        scan_segment(paragraph)
     return targets
 
 
@@ -422,13 +678,30 @@ def posix_normjoin(base_dir: pathlib.PurePosixPath, rel_target: str) -> str:
 
 
 def rewrite_relative_links(text: str, source_rel: str, output_rel: str) -> str:
-    """Rewrite relative Markdown links outside fences from source_rel dir to output_rel dir."""
+    """Rewrite relative Markdown links outside fences and inline code spans."""
     src_dir = pathlib.PurePosixPath(source_rel).parent
     out_dir = pathlib.PurePosixPath(output_rel).parent
 
     def repl(match: re.Match[str]) -> str:
+        angle = _angle_link_parts(match)
+        if angle is not None:
+            a_prefix, a_dest, a_rest = angle
+            if URI_SCHEME_RE.match(a_dest) or a_dest.startswith(("/", "#")) or not a_dest:
+                return match.group(0)
+            if "#" in a_dest:
+                a_path, a_frag = a_dest.split("#", 1)
+                a_frag = "#" + a_frag
+            else:
+                a_path, a_frag = a_dest, ""
+            if not a_path:
+                return match.group(0)
+            a_target = posix_normjoin(src_dir, a_path)
+            a_rebased = os.path.relpath(a_target, str(out_dir) or ".").replace(os.sep, "/")
+            return f"{a_prefix}{a_rebased}{a_frag}{a_rest}"
         prefix, dest, suffix = match.group(1), match.group(2), match.group(3)
-        if dest.startswith(("http://", "https://", "mailto:", "/", "#")):
+        if dest.startswith("<"):
+            return match.group(0)
+        if URI_SCHEME_RE.match(dest) or dest.startswith(("/", "#")):
             return match.group(0)
         if "#" in dest:
             path_part, frag = dest.split("#", 1)
@@ -441,13 +714,29 @@ def rewrite_relative_links(text: str, source_rel: str, output_rel: str) -> str:
         rebased = os.path.relpath(target_from_root, str(out_dir) or ".").replace(os.sep, "/")
         return f"{prefix}{rebased}{frag}{suffix}"
 
-    out_lines: list[str] = []
-    for _ln, raw, _stripped, _indent, fenced in _scan_fences(text):
-        if fenced:
-            out_lines.append(raw)
-        else:
-            out_lines.append(LINK_RE.sub(repl, raw))
-    return "".join(out_lines)
+    def rewrite_paragraph(paragraph: str) -> str:
+        parts: list[str] = []
+        cursor = 0
+        for match in _link_matches_in_paragraph(paragraph):
+            parts.append(paragraph[cursor:match.start()])
+            parts.append(repl(match))
+            cursor = match.end()
+        parts.append(paragraph[cursor:])
+        return "".join(parts)
+
+    return _transform_link_paragraphs(text, rewrite_paragraph)
+
+
+def _clean_policy_token(raw_val: str) -> str:
+    """Strip surrounding Markdown emphasis/backticks and trailing punctuation."""
+    val = raw_val.strip()
+    m_link = re.fullmatch(r"\[[^\]]*\]\(([^)]+)\)[.,;:]*", val)
+    if m_link:
+        val = m_link.group(1).strip()
+    val = val.strip("*_`")
+    val = val.rstrip(".,;:")
+    val = val.strip("*_`")
+    return val.strip()
 
 
 def resolve_test_policy_path(project_root: pathlib.Path) -> tuple[str | None, bool]:
@@ -459,19 +748,96 @@ def resolve_test_policy_path(project_root: pathlib.Path) -> tuple[str | None, bo
     default_rel = "tabilet/memory-bank/test-policy.md"
     if agents_path.is_file():
         agents_text = agents_path.read_text(encoding="utf-8", errors="replace")
-        for line in agents_text.splitlines():
-            m = re.search(r"\bTEST_POLICY\s*:\s*`?([^\s`]+)`?", line)
+        # Only a line that is itself a declaration counts (finding 5): an
+        # optional list marker, then emphasis/backticks or the label first,
+        # outside fenced/indented code. Prose mentions are ignored. The
+        # stock template sentence "follows the test policy in <path>" also
+        # declares the policy (paragraph-level, path may wrap to next line).
+        declaration_re = re.compile(r"^(?:\*\*|__|\*)?TEST_POLICY(?:\*\*|__|\*)?[ \t]*:[ \t]*(?:\*\*|__|\*)?[ \t]*(.*)$")
+        mention_seen = False
+        paragraph_lines: list[str] = []
+
+        def flush_paragraph() -> str | None:
+            if not paragraph_lines:
+                return None
+            text = " ".join(paragraph_lines)
+            paragraph_lines.clear()
+            found_m = re.search(
+                r"(?i)\bfollows\s+the\s+test\s+policy\s+in\s+(?:`([^`]+)`|\[[^\]]*\]\(([^)]+)\))",
+                text,
+            )
+            if not found_m:
+                return None
+            captured = (found_m.group(1) or found_m.group(2) or "").strip()
+            if captured.startswith("<") and captured.endswith(">"):
+                captured = captured[1:-1].strip()
+            if not captured.lower().endswith(".md"):
+                return None
+            val = _clean_policy_token(captured)
+            if not val:
+                return None
+            if "/" not in val and not (project_root / val).is_file() and (project_root / "tabilet/memory-bank" / val).is_file():
+                val = f"tabilet/memory-bank/{val}"
+            return val
+
+        for _ln, _raw, stripped, _indent, fenced in _scan_fences(agents_text):
+            if fenced:
+                para_found = flush_paragraph()
+                if para_found is not None and para_found != default_rel:
+                    return para_found, True
+                continue
+            if re.search(r"(?i)\btest[ \t_-]*policy\b", stripped):
+                mention_seen = True
+            if stripped == "":
+                para_found = flush_paragraph()
+                if para_found is not None and para_found != default_rel:
+                    return para_found, True
+                continue
+            paragraph_lines.append(stripped)
+            line = stripped
+            while True:
+                list_m = re.match(r"^(?:[-+*]|[0-9]{1,9}[.)])[ \t]+", line)
+                if not list_m:
+                    break
+                line = line[list_m.end():]
+            backtick_m = re.match(r"^(`+)(.+?)\1[.,;:\s]*$", line)
+            candidate = backtick_m.group(2) if backtick_m else line
+            m = declaration_re.match(candidate)
             if m:
-                val = m.group(1).strip()
+                raw_val = m.group(1).strip()
+                if not raw_val:
+                    continue
+                raw_token = raw_val.split()[0]
+                # Preserve complete `[label](target)` if spaces inside link label.
+                m_full_link = re.match(r"(\[[^\]]*\]\([^)]+\)[.,;:]*)", raw_val)
+                val = _clean_policy_token(m_full_link.group(1) if m_full_link else raw_token)
+                if not val:
+                    continue
                 if val.lower() == "none":
-                    return None, False
+                    return None, True
+                if "/" not in val and not (project_root / val).is_file() and (project_root / "tabilet/memory-bank" / val).is_file():
+                    val = f"tabilet/memory-bank/{val}"
                 return val, True
-            if "test policy" in line.lower():
-                m_path = re.search(r"`([^`]*test-policy[^`]*\.md)`|\]\(([^)]*test-policy[^)]*\.md)\)", line)
+            if re.match(r"(?i)^test[ \t]+policy\b", line):
+                m_path = re.search(r"\]\(([^)]*test-policy[^)]*\.md)\)|`([^`]*test-policy[^`]*\.md)`", line)
                 if m_path:
-                    found = (m_path.group(1) or m_path.group(2)).strip()
+                    found = _clean_policy_token(m_path.group(1) or m_path.group(2))
+                    if "/" not in found and not (project_root / found).is_file() and (project_root / "tabilet/memory-bank" / found).is_file():
+                        found = f"tabilet/memory-bank/{found}"
                     if found != default_rel:
                         return found, True
+        para_found = flush_paragraph()
+        if para_found is not None and para_found != default_rel:
+            return para_found, True
+        if (project_root / default_rel).is_file():
+            return default_rel, False
+        if mention_seen:
+            print(
+                "WARNING: AGENTS.md mentions a test policy outside code, but no policy path resolves; "
+                "continuing without a test policy",
+                file=sys.stderr,
+            )
+        return None, False
     if (project_root / default_rel).is_file():
         return default_rel, False
     return None, False
@@ -533,6 +899,17 @@ def _inside(path: pathlib.Path, root: pathlib.Path) -> bool:
     return path == root or root in path.parents
 
 
+def _validate_source_inside_project(project_root: pathlib.Path, rel_path: str, root_real: pathlib.Path | None = None) -> pathlib.Path:
+    """Resolve a source path (symlinks included) and require it inside the project root."""
+    root = root_real or project_root.resolve()
+    cand = pathlib.Path(rel_path)
+    full = cand if cand.is_absolute() else (project_root / cand)
+    resolved = full.resolve()
+    if not _inside(resolved, root):
+        raise BuildError(f"Source path {rel_path!r} resolves outside project root {root}")
+    return resolved
+
+
 def validate_output_path(project_root: pathlib.Path, output_arg: pathlib.Path) -> tuple[pathlib.Path, str]:
     """Validate containment, gitignore, and overwrite-banner safety before writing."""
     root_real = project_root.resolve()
@@ -569,8 +946,8 @@ def atomic_write_text(dest: pathlib.Path, content: str) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=".working-memory-", suffix=".tmp", dir=dest.parent)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(content)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(content.encode("utf-8"))
         os.replace(tmp_name, dest)
     except BaseException:
         try:
@@ -580,8 +957,12 @@ def atomic_write_text(dest: pathlib.Path, content: str) -> None:
         raise
 
 
-def load_manifest(manifest_path: pathlib.Path | None, milestone_id: str) -> tuple[dict[str, Any], str | None]:
-    if manifest_path is None or not manifest_path.is_file():
+def load_manifest(manifest_path: pathlib.Path | None, milestone_id: str, *, required: bool = False) -> tuple[dict[str, Any], str | None]:
+    if manifest_path is None:
+        return {}, None
+    if not manifest_path.is_file():
+        if required:
+            raise BuildError(f"Missing manifest file: {manifest_path}")
         return {}, None
     raw = manifest_path.read_bytes()
     try:
@@ -595,6 +976,26 @@ def load_manifest(manifest_path: pathlib.Path | None, milestone_id: str) -> tupl
         raise BuildError(f"Unsupported manifest schema {schema!r} (expected {MANIFEST_SCHEMA!r})")
     if data.get("milestone") and data["milestone"] != milestone_id:
         raise BuildError(f"Manifest milestone {data['milestone']!r} != requested {milestone_id!r}")
+    files_val = data.get("files")
+    if files_val is not None:
+        if not isinstance(files_val, dict):
+            raise BuildError(f"Manifest {manifest_path}: 'files' must be an object mapping source paths to section selections")
+        for rel_key, cfg_val in files_val.items():
+            if not isinstance(cfg_val, dict):
+                raise BuildError(f"Manifest {manifest_path}: files[{rel_key!r}] must be an object with include/exclude/primary lists")
+            for sel_key in ("include", "exclude", "primary"):
+                if sel_key in cfg_val:
+                    sel_val = cfg_val[sel_key]
+                    if not isinstance(sel_val, list) or not all(isinstance(x, str) for x in sel_val):
+                        raise BuildError(
+                            f"Manifest {manifest_path}: files[{rel_key!r}].{sel_key} must be a list of heading selector strings"
+                        )
+    findings_val = data.get("findings")
+    if findings_val is not None and (not isinstance(findings_val, list) or not all(isinstance(x, str) for x in findings_val)):
+        raise BuildError(f"Manifest {manifest_path}: 'findings' must be a list of finding ID strings")
+    for path_key in ("test_policy", "status_file"):
+        if path_key in data and data[path_key] is not None and not isinstance(data[path_key], str):
+            raise BuildError(f"Manifest {manifest_path}: {path_key!r} must be a string path or null")
     return data, _sha256_bytes(raw)
 
 
@@ -602,8 +1003,8 @@ def discover_sources(
     project_root: pathlib.Path,
     milestone_id: str,
     manifest: dict[str, Any],
-) -> tuple[list[tuple[str, bool]], str]:
-    """Return ordered list of (rel_path, required) and canonical status_file path."""
+) -> tuple[list[tuple[str, bool]], str, str | None]:
+    """Return (ordered [(rel_path, required)], status_file, resolved_test_policy)."""
     required_files = [
         "tabilet/memory-bank/product.md",
         "tabilet/memory-bank/architecture.md",
@@ -612,12 +1013,19 @@ def discover_sources(
     ]
     sources: list[tuple[str, bool]] = [(p, True) for p in required_files]
 
+    resolved_tp: str | None = None
     if "test_policy" in manifest:
         tp = manifest["test_policy"]
-        if tp:
-            sources.insert(3, (tp, True))
+        if tp is None or (isinstance(tp, str) and tp.strip().lower() == "none"):
+            resolved_tp = None
+        elif isinstance(tp, str) and tp.strip():
+            resolved_tp = tp.strip()
+            sources.insert(3, (resolved_tp, True))
+        else:
+            raise BuildError(f"Invalid manifest test_policy value: {tp!r}")
     else:
         tp_rel, tp_declared = resolve_test_policy_path(project_root)
+        resolved_tp = tp_rel
         if tp_rel:
             sources.insert(3, (tp_rel, tp_declared))
 
@@ -645,7 +1053,45 @@ def discover_sources(
         if key not in known:
             sources.append((key, True))
 
-    return sources, status_file
+    # A declared policy that is already a fixed source must not be counted
+    # twice in source_bytes (finding 6).
+    deduped: list[tuple[str, bool]] = []
+    seen_sources: set[str] = set()
+    for rel_path, required_flag in sources:
+        if rel_path in seen_sources:
+            continue
+        seen_sources.add(rel_path)
+        deduped.append((rel_path, required_flag))
+    sources = deduped
+
+    # Every source path (AGENTS.md TEST_POLICY, manifest test_policy/files
+    # keys, fixed layout paths) must stay inside the project (finding 13).
+    root_real = project_root.resolve()
+    for rel_path, _required in sources:
+        _validate_source_inside_project(project_root, rel_path, root_real)
+    _validate_source_inside_project(project_root, status_file, root_real)
+
+    return sources, status_file, resolved_tp
+
+
+def _resolve_parent_spec(
+    ms_rel: str,
+    ms_info: dict[str, Any],
+    parent_id: str,
+    project_root: pathlib.Path | None = None,
+) -> tuple[Heading | None, str | None]:
+    """Resolve active parent H2 or fallback retired parent record path (finding 5)."""
+    pat = milestone_heading_re(parent_id)
+    matches = [h for h in ms_info["headings"] if h.level == 2 and pat.match(h.title)]
+    if len(matches) > 1:
+        lines_list = ", ".join(f"L{h.line_start}" for h in matches)
+        raise BuildError(f"{ms_rel}: multiple H2 headings match {parent_id!r} ({lines_list})")
+    if len(matches) == 1:
+        return matches[0], None
+    retired = f"tabilet/docs/history/status-{parent_id}.md"
+    if project_root is not None and not (project_root / retired).is_file():
+        raise BuildError(f"Parent milestone {parent_id!r} not found in {ms_rel} and no retired record at {retired}")
+    return None, retired
 
 
 def format_stub(rel_path: str, output_rel: str, title: str, start: int, end: int, byte_len: int, char_len: int, note: str = "") -> str:
@@ -656,6 +1102,14 @@ def format_stub(rel_path: str, output_rel: str, title: str, start: int, end: int
     return f"- [{label}]({link_target}#L{start}-L{end}) (lines {start}–{end}, {byte_len:,} B, {_est_tokens_range(char_len)} tok){extra}\n"
 
 
+def _unit_display_start(unit: LeafUnit) -> int:
+    return unit.display_line_start if unit.display_line_start is not None else unit.line_start
+
+
+def _unit_display_end(unit: LeafUnit) -> int:
+    return unit.display_line_end if unit.display_line_end is not None else unit.line_end
+
+
 def _apply_section_selection(
     rel_path: str,
     units: list[LeafUnit],
@@ -664,23 +1118,51 @@ def _apply_section_selection(
     auto_anchors: set[str],
     output_rel: str,
     default_keep_fn=None,
+    selector_fallback_headings: list[Heading] | None = None,
 ) -> None:
     """Apply manifest include/exclude/primary and anchor-primary flags to leaf units."""
     includes = file_cfg.get("include") or []
     excludes = file_cfg.get("exclude") or []
     primaries = file_cfg.get("primary") or []
 
-    include_spans = [match_selector(rel_path, headings, s) for s in includes]
-    exclude_spans = [match_selector(rel_path, headings, s) for s in excludes]
-    primary_spans = [match_selector(rel_path, headings, s) for s in primaries]
+    def _match(sel: str, *, is_exclude: bool) -> Heading | None:
+        try:
+            return match_selector(rel_path, headings, sel)
+        except BuildError:
+            if selector_fallback_headings:
+                fallback_matched = False
+                try:
+                    match_selector(rel_path, selector_fallback_headings, sel)
+                    fallback_matched = True
+                except BuildError:
+                    pass
+                if fallback_matched and is_exclude:
+                    # Heading exists in the original child file but was
+                    # already stripped as mutable; excluding it is satisfied.
+                    return None
+            raise
+
+    include_spans = [h for h in (_match(s, is_exclude=False) for s in includes) if h is not None]
+    exclude_spans = [h for h in (_match(s, is_exclude=True) for s in excludes) if h is not None]
+    primary_spans = [h for h in (_match(s, is_exclude=False) for s in primaries) if h is not None]
 
     def in_spans(unit: LeafUnit, spans: list[Heading]) -> bool:
         return any(h.line_start <= unit.line_start <= h.section_end for h in spans)
 
     for unit in units:
+        if primary_spans and in_spans(unit, primary_spans):
+            unit.primary = True
+        elif unit.heading:
+            slug = unit.heading.slug.lower()
+            eid = (unit.heading.explicit_id or "").lower()
+            if slug in auto_anchors or (eid and eid in auto_anchors):
+                unit.primary = True
+
         if include_spans:
-            unit.included = in_spans(unit, include_spans)
-            if not unit.included:
+            if in_spans(unit, include_spans) or unit.primary:
+                unit.included = True
+            else:
+                unit.included = False
                 unit.stub_reason = "omitted (outside manifest include)"
         elif default_keep_fn is not None:
             keep, reason = default_keep_fn(unit)
@@ -691,14 +1173,7 @@ def _apply_section_selection(
         if exclude_spans and in_spans(unit, exclude_spans):
             unit.included = False
             unit.stub_reason = "omitted (manifest exclude)"
-
-        if primary_spans and in_spans(unit, primary_spans):
-            unit.primary = True
-        elif unit.heading and not (exclude_spans and in_spans(unit, exclude_spans)):
-            slug = unit.heading.slug.lower()
-            eid = (unit.heading.explicit_id or "").lower()
-            if slug in auto_anchors or (eid and eid in auto_anchors):
-                unit.primary = True
+            unit.primary = False
 
 
 def _collapse_excluded_h2_stubs(units: list[LeafUnit], file_cfg: dict[str, Any]) -> list[tuple[str, LeafUnit]]:
@@ -733,6 +1208,8 @@ def _collapse_excluded_h2_stubs(units: list[LeafUnit], file_cfg: dict[str, Any])
                     primary=False,
                     included=False,
                     stub_reason=u.stub_reason,
+                    display_line_start=_unit_display_start(u),
+                    display_line_end=_unit_display_end(units[j - 1]),
                 )
                 items.append(("stub", merged))
                 idx = j
@@ -750,6 +1227,7 @@ def build_brief(
     threshold: int,
     *,
     dry_run: bool = False,
+    manifest_required: bool = False,
 ) -> dict[str, Any]:
     if not MILESTONE_ID_RE.fullmatch(milestone_id):
         raise BuildError(f"Invalid milestone ID {milestone_id!r} (expected e.g. M01, M02, or M53-01)")
@@ -762,59 +1240,107 @@ def build_brief(
     else:
         resolved_out, output_rel = validate_output_path(project_root, output_path)
 
-    manifest, manifest_sha = load_manifest(manifest_path, milestone_id)
-    sources, status_file = discover_sources(project_root, milestone_id, manifest)
+    manifest, manifest_sha = load_manifest(manifest_path, milestone_id, required=manifest_required)
+    sources, status_file, resolved_tp = discover_sources(project_root, milestone_id, manifest)
+
+    child_rel_expected = None
+    if is_child_milestone(milestone_id):
+        child_rel_expected = next(
+            p for p, _ in sources
+            if p.startswith("tabilet/memory-bank/") and (f"amend-{milestone_id}" in p or f"option-{milestone_id}" in p)
+        )
 
     loaded_files: dict[str, dict[str, Any]] = {}
     missing_optional: list[str] = []
     source_bytes = 0
     for rel_path, required in sources:
-        full_path = project_root / rel_path
+        full_path = _validate_source_inside_project(project_root, rel_path)
         if not full_path.is_file():
             if required:
                 raise BuildError(f"Missing required source file: {rel_path}")
             missing_optional.append(rel_path)
             continue
         raw = full_path.read_bytes()
-        text = raw.decode("utf-8")
-        units, headings, lines = build_leaf_units(rel_path, text)
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise BuildError(f"{rel_path}: source is not valid UTF-8 ({exc})") from exc
+        raw_units, _raw_h, _raw_l = build_leaf_units(rel_path, text)
+        child_line_map: list[int] | None = None
+        if rel_path == child_rel_expected:
+            render_text, child_line_map = _strip_child_mutable_rows_with_map(text, rel_path)
+            units, headings, lines = build_leaf_units(rel_path, render_text)
+            for u in units:
+                if child_line_map and 1 <= u.line_start <= len(child_line_map):
+                    u.display_line_start = child_line_map[u.line_start - 1]
+                if child_line_map and 1 <= u.line_end <= len(child_line_map):
+                    u.display_line_end = child_line_map[u.line_end - 1]
+        else:
+            render_text = text
+            units, headings, lines = raw_units, _raw_h, _raw_l
         source_bytes += len(raw)
         loaded_files[rel_path] = {
             "raw": raw,
             "text": text,
+            "render_text": render_text,
             "bytes": len(raw),
             "sha256": _sha256_bytes(raw),
             "lines": lines,
             "headings": headings,
             "units": units,
+            "raw_units": raw_units,
+            "raw_headings": _raw_h,
+            "line_map": child_line_map,
+            "raw_line_count": len(_raw_l),
         }
 
     # Validate milestone specs & findings register up front (structural checks apply in all tiers).
     ms_rel = "tabilet/memory-bank/milestone.md"
     ms_info = loaded_files[ms_rel]
-    child_rel: str | None = None
+    child_rel: str | None = child_rel_expected
     parent_id: str | None = None
+    retired_parent_rel: str | None = None
+    retired_parent_sha: str | None = None
     if is_child_milestone(milestone_id):
-        child_rel = next(p for p, _ in sources if p.startswith("tabilet/memory-bank/") and (f"amend-{milestone_id}" in p or f"option-{milestone_id}" in p))
+        assert child_rel is not None
         parent_id = parse_parent_id(milestone_id, loaded_files[child_rel]["text"])
-        target_h = find_milestone_heading(ms_rel, ms_info["headings"], parent_id)
-        spec_text = loaded_files[child_rel]["text"] + "\n" + "".join(ms_info["lines"][target_h.line_start - 1: target_h.section_end])
+        target_h, retired_parent_rel = _resolve_parent_spec(ms_rel, ms_info, parent_id, project_root)
+        if target_h is not None:
+            spec_text = loaded_files[child_rel]["render_text"] + "\n" + "".join(ms_info["lines"][target_h.line_start - 1: target_h.section_end])
+        else:
+            assert retired_parent_rel is not None
+            rp_file = _validate_source_inside_project(project_root, retired_parent_rel)
+            retired_parent_sha = _sha256_bytes(rp_file.read_bytes()) if rp_file.is_file() else None
+            spec_text = loaded_files[child_rel]["render_text"]
     else:
         target_h = find_milestone_heading(ms_rel, ms_info["headings"], milestone_id)
         spec_text = "".join(ms_info["lines"][target_h.line_start - 1: target_h.section_end])
 
     # Auto-primary anchor detection from target spec (+ parent spec).
     anchor_map = extract_anchor_targets(spec_text, ms_rel)
-    # Propagate anchor targets from H2 to its H3s if an H2 is linked directly.
+    if child_rel:
+        for k, v in extract_anchor_targets(loaded_files[child_rel]["render_text"], child_rel).items():
+            anchor_map.setdefault(k, set()).update(v)
+    anchor_warnings: list[str] = []
     for rel_path, info in loaded_files.items():
         file_anchors = anchor_map.get(rel_path, set())
         if not file_anchors:
             continue
-        for h in info["headings"]:
-            if h.slug.lower() in file_anchors or (h.explicit_id and h.explicit_id.lower() in file_anchors):
-                for u in info["units"]:
-                    if h.line_start <= u.line_start <= h.section_end:
-                        u.primary = True
+        matched_headings: list[Heading] = []
+        for anchor in sorted(file_anchors):
+            exact = _exact_anchor_headings(info["headings"], anchor)
+            if exact:
+                matched_headings.extend(exact)
+                continue
+            suffix_heading = _resolve_anchor_suffix(info["headings"], anchor)
+            if suffix_heading is not None:
+                matched_headings.append(suffix_heading)
+                continue
+            anchor_warnings.append(f"WARNING: Spec anchor #{anchor} does not match any heading in {rel_path}")
+        for h in matched_headings:
+            for u in info["units"]:
+                if h.line_start <= u.line_start <= h.section_end:
+                    u.primary = True
 
     # Findings selection (Must Fix #1).
     reg_heading, reg_rows, reg_tbl_start, reg_tbl_end = parse_findings_register(
@@ -837,6 +1363,7 @@ def build_brief(
 
     # Warn on unselected FND-* IDs appearing in spec prose.
     warnings: list[str] = []
+    warnings.extend(anchor_warnings)
     prose_fnds = sorted({m.group(0) for m in FND_ID_RE.finditer(spec_text)} - selected_fnd_ids)
     if prose_fnds:
         details = []
@@ -854,7 +1381,31 @@ def build_brief(
     for rel_path, cfg in files_cfg.items():
         if rel_path not in loaded_files:
             raise BuildError(f"Manifest references missing source file {rel_path}")
-        headings = loaded_files[rel_path]["headings"]
+        info_v = loaded_files[rel_path]
+        if rel_path == child_rel:
+            # Child selectors validate against original headings: mutable
+            # task/check/review headings are stripped from the render view but
+            # still listed by outline. Excluding a stripped section is
+            # satisfied; including/marking it primary fails in every tier
+            # with the real reason (finding 12).
+            render_headings = info_v["headings"]
+            raw_headings = info_v.get("raw_headings") or render_headings
+            for key in ("include", "exclude", "primary"):
+                for sel in cfg.get(key, []) or []:
+                    try:
+                        match_selector(rel_path, render_headings, sel)
+                        continue
+                    except BuildError:
+                        pass
+                    match_selector(rel_path, raw_headings, sel)
+                    if key != "exclude":
+                        raise BuildError(
+                            f"{rel_path}: selector {sel!r} names a section that is never copied into the brief "
+                            f"because it holds live task state (mutable tasks, checks and review notes are "
+                            f"stripped from child files; read {rel_path} directly)"
+                        )
+            continue
+        headings = info_v["headings"]
         for key in ("include", "exclude", "primary"):
             for sel in cfg.get(key, []) or []:
                 match_selector(rel_path, headings, sel)
@@ -871,7 +1422,7 @@ def build_brief(
     for rel_path, info in loaded_files.items():
         sec_map = {
             f"{u.line_start}-{u.line_end}:{u.title}": u.sha256
-            for u in info["units"]
+            for u in info["raw_units"]
         }
         meta_sources[rel_path] = {
             "sha256": info["sha256"],
@@ -879,7 +1430,7 @@ def build_brief(
             "sections": sec_map,
         }
         table_lines.append(
-            f"| `{rel_path}` | 1–{len(info['lines'])} | `{info['sha256'][:12]}` | {len(sec_map)} |"
+            f"| `{rel_path}` | 1–{info['raw_line_count']} | `{info['sha256'][:12]}` | {len(sec_map)} |"
         )
 
     banner = "\n".join([
@@ -905,13 +1456,26 @@ def build_brief(
         "threshold_bytes": threshold,
         "manifest_path": manifest_rel_or_abs,
         "manifest_sha256": manifest_sha,
+        "manifest_test_policy_set": "test_policy" in manifest,
+        "resolved_test_policy": resolved_tp,
+        "retired_parent": (
+            {"id": parent_id, "path": retired_parent_rel, "sha256": retired_parent_sha}
+            if retired_parent_rel else None
+        ),
         "missing_optional": sorted(missing_optional),
+        "brief_sha256": "0" * 64,
         "sources": meta_sources,
     }
 
-    def assemble(b_val: int, c_val: int, tier_val: str, body_val: str) -> str:
+    def _encode_meta(payload: dict[str, Any]) -> str:
+        raw_json = json.dumps(payload, sort_keys=True)
+        # Escape `<` and `>` so headings or strings containing `-->` never close the HTML comment early.
+        safe_json = raw_json.replace(">", "\\u003e").replace("<", "\\u003c")
+        return f"{META_PREFIX}{safe_json}{META_SUFFIX}"
+
+    def assemble(b_val: int, c_val: int, tier_val: str, body_val: str) -> tuple[str, str]:
         meta_payload["tier"] = tier_val
-        meta_comment = f"{META_PREFIX}{json.dumps(meta_payload, sort_keys=True)}{META_SUFFIX}"
+        meta_payload["brief_sha256"] = "0" * 64
         header = "\n".join([
             banner,
             "",
@@ -929,22 +1493,31 @@ def build_brief(
         ])
         if warnings:
             header += "\n".join(["### Build Warnings", "", *[f"- {w}" for w in warnings], ""])
-        return header + "\n---\n\n" + body_val + "\n" + meta_comment + "\n"
+        prefix = header + "\n---\n\n" + body_val + "\n"
+        meta_payload["brief_sha256"] = _sha256_text(prefix)
+        return prefix, prefix + _encode_meta(meta_payload) + "\n"
 
-    overhead_bytes = len(assemble(999_999, 999_999, "tier3-index-stub", "").encode("utf-8"))
+    _p0, _d0 = assemble(999_999, 999_999, "tier3-index-stub", "")
+    overhead_bytes = len(_d0.encode("utf-8"))
 
     # Tier 1: Passthrough
     tier = "tier1-passthrough"
     rendered_sections: list[str] = []
     if source_bytes <= threshold:
         for rel_path, info in loaded_files.items():
-            body = strip_child_mutable_rows(info["text"]) if rel_path == child_rel else info["text"]
+            body = info["render_text"]
             rewritten = rewrite_relative_links(body, rel_path, output_rel)
             src_dir = pathlib.PurePosixPath(rel_path).parent.as_posix()
+            extra_note = ""
+            if rel_path == child_rel and retired_parent_rel:
+                out_dir = pathlib.PurePosixPath(output_rel).parent
+                rp_link = os.path.relpath(retired_parent_rel, str(out_dir) or ".").replace(os.sep, "/")
+                extra_note = f"> Retired parent `{parent_id}`: see [{retired_parent_rel}]({rp_link}) (frozen history).\n\n"
             rendered_sections.append(
                 f"## Source: `{rel_path}` (full, {info['bytes']:,} B, {_est_tokens_range(len(info['text']))} tok)\n\n"
                 f"> Base path for relative links in this file: `{src_dir}/`\n\n"
-                f"{rewritten.rstrip()}\n"
+                + extra_note
+                + f"{rewritten.rstrip()}\n"
             )
     else:
         # Tier 2: Deterministic subtraction (with Tier 3 fallback if still > threshold)
@@ -953,6 +1526,7 @@ def build_brief(
             milestone_id=milestone_id,
             parent_id=parent_id,
             target_h=target_h,
+            retired_parent_rel=retired_parent_rel,
             child_rel=child_rel,
             reg_heading=reg_heading,
             reg_rows=reg_rows,
@@ -964,13 +1538,14 @@ def build_brief(
             threshold=threshold,
             overhead_bytes=overhead_bytes,
             warnings=warnings,
+            resolved_tp=resolved_tp,
         )
 
     body_text = "\n---\n\n".join(rendered_sections).rstrip() + "\n"
 
-    draft = assemble(0, 0, tier, body_text)
-    for _ in range(2):
-        draft = assemble(len(draft.encode("utf-8")), len(draft), tier, body_text)
+    _p, draft = assemble(0, 0, tier, body_text)
+    for _ in range(3):
+        _p, draft = assemble(len(draft.encode("utf-8")), len(draft), tier, body_text)
 
     if not dry_run:
         atomic_write_text(resolved_out, draft)
@@ -997,7 +1572,8 @@ def _render_tier2_and_tier3(
     loaded_files: dict[str, dict[str, Any]],
     milestone_id: str,
     parent_id: str | None,
-    target_h: Heading,
+    target_h: Heading | None,
+    retired_parent_rel: str | None,
     child_rel: str | None,
     reg_heading: Heading | None,
     reg_rows: list[dict[str, Any]],
@@ -1009,6 +1585,7 @@ def _render_tier2_and_tier3(
     threshold: int,
     overhead_bytes: int,
     warnings: list[str],
+    resolved_tp: str | None = None,
 ) -> tuple[str, list[str]]:
     ms_rel = "tabilet/memory-bank/milestone.md"
     target_or_parent = parent_id or milestone_id
@@ -1021,22 +1598,47 @@ def _render_tier2_and_tier3(
         headings: list[Heading] = info["headings"]
 
         if rel_path == child_rel:
-            for u in units:
-                u.primary = True
-                u.included = True
+            if cfg.get("include"):
+                _apply_section_selection(rel_path, units, headings, cfg, set(), output_rel, selector_fallback_headings=info.get("raw_headings"))
+                for u in units:
+                    if u.included:
+                        u.primary = True
+            else:
+                for u in units:
+                    u.primary = True
+                    u.included = True
+                _apply_section_selection(rel_path, units, headings, cfg, set(), output_rel, selector_fallback_headings=info.get("raw_headings"))
             continue
 
-        if rel_path == "tabilet/memory-bank/test-policy.md" or rel_path.endswith("test-policy.md"):
-            for u in units:
-                u.primary = True
-            _apply_section_selection(rel_path, units, headings, cfg, set(), output_rel)
+        if resolved_tp is not None and rel_path == resolved_tp:
+            if cfg.get("include"):
+                _apply_section_selection(rel_path, units, headings, cfg, set(), output_rel)
+                for u in units:
+                    if u.included:
+                        u.primary = True
+            else:
+                for u in units:
+                    u.primary = True
+                _apply_section_selection(rel_path, units, headings, cfg, set(), output_rel)
             continue
 
         if rel_path == ms_rel:
+            # Mark target spec (and findings register) primary BEFORE include/exclude so
+            # manifest `include` on milestone.md cannot accidentally drop them.
+            for u in units:
+                if target_h is not None and target_h.line_start <= u.line_start <= target_h.section_end:
+                    u.primary = True
+                if reg_heading and reg_heading.line_start <= u.line_start <= reg_heading.section_end:
+                    u.primary = True
+
+            ms_primary_headings = [match_selector(ms_rel, headings, s) for s in (cfg.get("primary") or [])]
+
+            def _in_ms_primary(unit: LeafUnit) -> bool:
+                return any(h.line_start <= unit.line_start <= h.section_end for h in ms_primary_headings)
+
             def ms_default_keep(unit: LeafUnit) -> tuple[bool, str]:
                 if unit.heading is None:
                     return True, ""
-                # Find enclosing H2 for H3 units inside milestone.md.
                 enclosing_h2 = None
                 for h in headings:
                     if h.level == 2 and h.line_start <= unit.line_start <= h.section_end:
@@ -1045,43 +1647,44 @@ def _render_tier2_and_tier3(
                 check_h = enclosing_h2 or unit.heading
                 title_lower = unit.heading.title.strip().lower()
                 enc_lower = check_h.title.strip().lower()
-                if check_h.line_start == target_h.line_start:
+                if target_h is not None and check_h.line_start == target_h.line_start:
                     return True, ""
                 if reg_heading and check_h.line_start == reg_heading.line_start:
                     return True, ""
-                if title_lower in MILESTONE_BOILERPLATE_TITLES or enc_lower in MILESTONE_BOILERPLATE_TITLES:
-                    return False, "omitted (milestone boilerplate)"
+                # Manifest `primary` keeps a section (finding 3). An explicit
+                # manifest exclude still wins in _apply_section_selection.
+                if _in_ms_primary(unit):
+                    return True, ""
                 if check_h.level == 2 and ROOT_HEADING_PREFIX_RE.match(check_h.title) and not target_pat.match(check_h.title):
+                    # A spec link to another milestone's section may stay a
+                    # stub (dependency links are common) unless the manifest
+                    # lists it as primary (handled above).
                     return False, "omitted (other milestone)"
+                if title_lower in MILESTONE_BOILERPLATE_TITLES or enc_lower in MILESTONE_BOILERPLATE_TITLES:
+                    # Spec-linked (anchor-primary) boilerplate is kept.
+                    return (True, "") if unit.primary else (False, "omitted (milestone boilerplate)")
                 return True, ""
 
             _apply_section_selection(rel_path, units, headings, cfg, set(), output_rel, ms_default_keep)
-            # Mark target spec (and findings register) primary so Tier 3 never stubs them.
-            for u in units:
-                if target_h.line_start <= u.line_start <= target_h.section_end:
-                    u.primary = True
-                if reg_heading and reg_heading.line_start <= u.line_start <= reg_heading.section_end:
-                    u.primary = True
             continue
 
         if rel_path == "tabilet/memory-bank/lessons.md":
             # If no manifest config and <= SMALL_LESSONS_BYTES, keep verbatim in Tier 2;
             # if larger without config, keep in Tier 2 so Tier 3 stubs heaviest entries if needed.
-            _apply_section_selection(rel_path, units, headings, cfg, set(), output_rel)
             if not cfg and info["bytes"] <= SMALL_LESSONS_BYTES:
                 for u in units:
                     u.primary = True
+            _apply_section_selection(rel_path, units, headings, cfg, set(), output_rel)
             continue
 
         _apply_section_selection(rel_path, units, headings, cfg, set(), output_rel)
 
     def render_unit(rel_path: str, kind: str, u: LeafUnit) -> str:
         if kind == "stub":
-            return format_stub(rel_path, output_rel, u.title, u.line_start, u.line_end, u.byte_len, len(u.text), u.stub_reason)
+            return format_stub(rel_path, output_rel, u.title, _unit_display_start(u), _unit_display_end(u), u.byte_len, len(u.text), u.stub_reason)
         if rel_path == ms_rel and reg_heading and reg_heading.line_start <= u.line_start <= reg_heading.section_end:
             return _render_filtered_findings_unit(u, reg_rows, reg_tbl_start, reg_tbl_end, selected_fnd_ids, output_rel)
-        text = strip_child_mutable_rows(u.text) if rel_path == child_rel else u.text
-        return rewrite_relative_links(text, rel_path, output_rel).rstrip() + "\n"
+        return rewrite_relative_links(u.text, rel_path, output_rel).rstrip() + "\n"
 
     def build_all_sections() -> tuple[list[str], int]:
         sections: list[str] = []
@@ -1090,6 +1693,10 @@ def _render_tier2_and_tier3(
             cfg = files_cfg.get(rel_path, {})
             items = _collapse_excluded_h2_stubs(info["units"], cfg)
             parts: list[str] = []
+            if rel_path == child_rel and retired_parent_rel:
+                out_dir = pathlib.PurePosixPath(output_rel).parent
+                rp_link = os.path.relpath(retired_parent_rel, str(out_dir) or ".").replace(os.sep, "/")
+                parts.append(f"> Retired parent `{parent_id}`: see [{retired_parent_rel}]({rp_link}) (frozen history).\n")
             for kind, u in items:
                 parts.append(render_unit(rel_path, kind, u))
             src_dir = pathlib.PurePosixPath(rel_path).parent.as_posix()
@@ -1132,7 +1739,7 @@ def _render_tier2_and_tier3(
                         heaviest.append(u)
             heaviest.sort(key=lambda u: u.byte_len, reverse=True)
             top = ", ".join(
-                f"{u.rel_path}#L{u.line_start}-L{u.line_end} ({u.byte_len:,} B, {_est_tokens_range(len(u.text))} tok)"
+                f"{u.rel_path}#L{_unit_display_start(u)}-L{_unit_display_end(u)} ({u.byte_len:,} B, {_est_tokens_range(len(u.text))} tok)"
                 for u in heaviest[:5]
             )
             warnings.append(
@@ -1159,7 +1766,7 @@ def _render_filtered_findings_unit(
     omitted_lines: list[tuple[int, str]] = []
     for offset, raw in enumerate(unit.text.splitlines(keepends=True)):
         ln = unit.line_start + offset
-        if ln in row_lines:
+        if tbl_start <= ln <= tbl_end and ln in row_lines:
             if row_lines[ln] in selected_ids:
                 out_lines.append(raw)
             else:
@@ -1182,7 +1789,13 @@ def _render_filtered_findings_unit(
     return rendered + "\n"
 
 
-def check_brief(project_root: pathlib.Path, brief_path: pathlib.Path, manifest_override: pathlib.Path | None = None, threshold_override: int | None = None) -> tuple[int, str]:
+def check_brief(
+    project_root: pathlib.Path,
+    brief_path: pathlib.Path,
+    manifest_override: pathlib.Path | None = None,
+    threshold_override: int | None = None,
+    expected_milestone: str | None = None,
+) -> tuple[int, str]:
     """Verify freshness of a generated brief against disk in <1s.
 
     Exit codes: 0 = fresh, 1 = stale, 2 = missing or malformed brief.
@@ -1191,7 +1804,7 @@ def check_brief(project_root: pathlib.Path, brief_path: pathlib.Path, manifest_o
     if not resolved.is_file():
         return 2, f"Missing working-memory brief: {brief_path}"
 
-    text = resolved.read_text(encoding="utf-8", errors="replace")
+    text = resolved.read_bytes().decode("utf-8", errors="replace")
     if not text.splitlines() or text.splitlines()[0].strip() != BANNER_FIRST_LINE:
         return 2, f"Invalid working-memory brief (missing generated banner): {brief_path}"
 
@@ -1212,6 +1825,13 @@ def check_brief(project_root: pathlib.Path, brief_path: pathlib.Path, manifest_o
         reasons.append(f"generator version changed ({meta.get('schema')!r} != {GENERATOR_VERSION!r})")
 
     milestone_id = meta.get("milestone", "")
+    if expected_milestone and milestone_id != expected_milestone:
+        reasons.append(f"milestone mismatch (brief is for {milestone_id!r}, requested {expected_milestone!r})")
+
+    recorded_brief_sha = meta.get("brief_sha256")
+    if not recorded_brief_sha or _sha256_text(text[:start_idx]) != recorded_brief_sha:
+        reasons.append("brief content was modified after generation")
+
     recorded_threshold = meta.get("threshold_bytes")
     if threshold_override is not None and recorded_threshold != threshold_override:
         reasons.append(f"threshold changed ({recorded_threshold} -> {threshold_override})")
@@ -1221,7 +1841,7 @@ def check_brief(project_root: pathlib.Path, brief_path: pathlib.Path, manifest_o
     recorded_manifest_sha = meta.get("manifest_sha256")
     default_manifest = project_root / f"tmp/context-{milestone_id}.manifest.json"
     if manifest_override is not None:
-        active_manifest = manifest_override
+        active_manifest = manifest_override if manifest_override.is_absolute() else (project_root / manifest_override)
     elif recorded_manifest_rel:
         rec_p = pathlib.Path(recorded_manifest_rel)
         active_manifest = rec_p if rec_p.is_absolute() else (project_root / rec_p)
@@ -1232,7 +1852,7 @@ def check_brief(project_root: pathlib.Path, brief_path: pathlib.Path, manifest_o
             reasons.append(f"manifest appeared after build: {active_manifest}")
     else:
         if active_manifest is None or not active_manifest.is_file():
-            reasons.append(f"manifest disappeared after build: {recorded_manifest_rel}")
+            reasons.append(f"manifest disappeared after build: {recorded_manifest_rel or active_manifest}")
         else:
             cur_m_sha = _sha256_bytes(active_manifest.read_bytes())
             if cur_m_sha != recorded_manifest_sha:
@@ -1243,7 +1863,7 @@ def check_brief(project_root: pathlib.Path, brief_path: pathlib.Path, manifest_o
         if (project_root / opt_rel).is_file():
             reasons.append(f"optional source appeared after build: {opt_rel}")
 
-    # Check custom test policy resolution drift if applicable.
+    # Validate manifest if present.
     manifest_data = {}
     if active_manifest is not None and active_manifest.is_file():
         try:
@@ -1254,7 +1874,11 @@ def check_brief(project_root: pathlib.Path, brief_path: pathlib.Path, manifest_o
     # Whole-file hash check across all recorded sources, plus section diagnostics.
     recorded_sources: dict[str, Any] = meta.get("sources", {})
     for rel_path, rec in recorded_sources.items():
-        full_path = project_root / rel_path
+        try:
+            full_path = _validate_source_inside_project(project_root, rel_path)
+        except BuildError:
+            reasons.append(f"source outside project root: {rel_path}")
+            continue
         if not full_path.is_file():
             reasons.append(f"source disappeared: {rel_path}")
             continue
@@ -1265,11 +1889,32 @@ def check_brief(project_root: pathlib.Path, brief_path: pathlib.Path, manifest_o
             detail = f" ({'; '.join(sec_notes)})" if sec_notes else ""
             reasons.append(f"source modified: {rel_path}{detail}")
 
-    # Check if test_policy path resolved via AGENTS.md changed.
-    if not manifest_data.get("test_policy"):
-        tp_rel, _ = resolve_test_policy_path(project_root)
-        if tp_rel and tp_rel not in recorded_sources:
-            reasons.append(f"declared test policy appeared or changed: {tp_rel}")
+    # Check retired parent record if recorded.
+    retired_parent = meta.get("retired_parent")
+    if isinstance(retired_parent, dict):
+        rp_rel = retired_parent.get("path", "")
+        rec_rp_sha = retired_parent.get("sha256")
+        try:
+            rp_path = _validate_source_inside_project(project_root, rp_rel) if isinstance(rp_rel, str) and rp_rel else None
+        except BuildError:
+            reasons.append(f"retired parent record outside project root: {rp_rel}")
+            rp_path = None
+        if rp_path is not None:
+            if rec_rp_sha is None:
+                if rp_path.is_file():
+                    reasons.append(f"retired parent record appeared: {retired_parent.get('path')}")
+            elif not rp_path.is_file():
+                reasons.append(f"retired parent record disappeared: {retired_parent.get('path')}")
+            elif _sha256_bytes(rp_path.read_bytes()) != rec_rp_sha:
+                reasons.append(f"retired parent record modified: {retired_parent.get('path')}")
+
+    # Check resolved test_policy drift in both directions (appeared, disappeared/none, changed).
+    if not meta.get("manifest_test_policy_set"):
+        cur_tp_rel, _ = resolve_test_policy_path(project_root)
+        if cur_tp_rel != meta.get("resolved_test_policy"):
+            reasons.append(
+                f"resolved test policy changed ({meta.get('resolved_test_policy')!r} -> {cur_tp_rel!r})"
+            )
 
     if reasons:
         return 1, "STALE working-memory brief:\n- " + "\n- ".join(reasons)
@@ -1321,19 +1966,147 @@ def outline_sources(project_root: pathlib.Path, milestone_id: str | None = None)
             rel = f"tabilet/memory-bank/{prefix}-{milestone_id}.md"
             if (project_root / rel).is_file():
                 candidates.append(rel)
+    tp_rel, _tp_declared = resolve_test_policy_path(project_root)
+    if tp_rel and tp_rel not in candidates:
+        candidates.insert(3, tp_rel)
 
     rows = ["| File | Heading | Lines | Bytes | Est. Tokens |", "| --- | --- | ---: | ---: | ---: |"]
     for rel in candidates:
-        full = project_root / rel
+        full = _validate_source_inside_project(project_root, rel)
         if not full.is_file():
             continue
-        text = full.read_text(encoding="utf-8", errors="replace")
+        text = full.read_bytes().decode("utf-8", errors="replace")
         units, _, _ = build_leaf_units(rel, text)
         for u in units:
             rows.append(
                 f"| `{rel}` | `{u.title}` | L{u.line_start}–L{u.line_end} | {u.byte_len:,} | {_est_tokens_range(len(u.text))} |"
             )
     return "\n".join(rows)
+
+
+def _unique_selector_for_heading(rel_path: str, headings: list[Heading], heading: Heading) -> str | None:
+    """Return heading selector string if unique in rel_path, else None."""
+    candidate = f"{'#' * heading.level} {heading.title}"
+    try:
+        matched = match_selector(rel_path, headings, candidate)
+        if matched.line_start == heading.line_start:
+            return candidate
+    except BuildError:
+        return None
+    return None
+
+
+def emit_starter_manifest(project_root: pathlib.Path, milestone_id: str, exclude_min_bytes: int = 8_192) -> dict[str, Any]:
+    """Generate a valid starter manifest JSON dict for milestone_id without reading full code."""
+    if not MILESTONE_ID_RE.fullmatch(milestone_id):
+        raise BuildError(f"Invalid milestone ID {milestone_id!r} (expected e.g. M01, M02, or M53-01)")
+    sources, status_file, resolved_tp = discover_sources(project_root, milestone_id, {})
+    child_rel: str | None = None
+    if is_child_milestone(milestone_id):
+        child_rel = next(p for p, _ in sources if f"amend-{milestone_id}" in p or f"option-{milestone_id}" in p)
+
+    loaded: dict[str, dict[str, Any]] = {}
+    for rel_path, required in sources:
+        full = _validate_source_inside_project(project_root, rel_path)
+        if not full.is_file():
+            if required:
+                raise BuildError(f"Missing required source file: {rel_path}")
+            continue
+        try:
+            text = full.read_bytes().decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise BuildError(f"{rel_path}: source is not valid UTF-8 ({exc})") from exc
+        render_text = strip_child_mutable_rows(text, rel_path) if rel_path == child_rel else text
+        units, headings, lines = build_leaf_units(rel_path, render_text)
+        loaded[rel_path] = {"text": text, "render_text": render_text, "units": units, "headings": headings, "lines": lines}
+
+    ms_rel = "tabilet/memory-bank/milestone.md"
+    ms_info = loaded[ms_rel]
+    parent_id: str | None = None
+    if is_child_milestone(milestone_id):
+        assert child_rel is not None
+        parent_id = parse_parent_id(milestone_id, loaded[child_rel]["text"])
+        target_h, _retired = _resolve_parent_spec(ms_rel, ms_info, parent_id, project_root)
+        if target_h is not None:
+            spec_text = loaded[child_rel]["render_text"] + "\n" + "".join(ms_info["lines"][target_h.line_start - 1: target_h.section_end])
+        else:
+            spec_text = loaded[child_rel]["render_text"]
+    else:
+        target_h = find_milestone_heading(ms_rel, ms_info["headings"], milestone_id)
+        spec_text = "".join(ms_info["lines"][target_h.line_start - 1: target_h.section_end])
+
+    anchor_map = extract_anchor_targets(spec_text, ms_rel)
+    if child_rel:
+        for k, v in extract_anchor_targets(loaded[child_rel]["render_text"], child_rel).items():
+            anchor_map.setdefault(k, set()).update(v)
+    for rel_path in sorted(anchor_map):
+        if rel_path not in loaded:
+            continue
+        for anchor in sorted(anchor_map[rel_path]):
+            heads = loaded[rel_path]["headings"]
+            if not _exact_anchor_headings(heads, anchor) and _resolve_anchor_suffix(heads, anchor) is None:
+                print(f"WARNING: Spec anchor #{anchor} does not match any heading in {rel_path}", file=sys.stderr)
+    _reg_h, _reg_rows, _s, _e = parse_findings_register(ms_info["text"], ms_info["headings"], ms_info["lines"])
+    # Owner-matched rows are selected at build time by Fix owner, so the
+    # starter lists none: a listed row removed at closure would hard-fail
+    # later builds (finding 10).
+    findings: list[str] = []
+
+    files_cfg: dict[str, Any] = {}
+    for rel_path, info in loaded.items():
+        if rel_path == ms_rel or rel_path == resolved_tp:
+            continue
+        if rel_path == child_rel:
+            continue
+        file_anchors = anchor_map.get(rel_path, set())
+        headings: list[Heading] = info["headings"]
+        primaries: list[str] = []
+        excludes: list[str] = []
+        primary_spans: list[Heading] = []
+        for h in headings:
+            if h.level == 1:
+                continue
+            if h.slug.lower() in file_anchors or (h.explicit_id and h.explicit_id.lower() in file_anchors):
+                primary_spans.append(h)
+                sel = _unique_selector_for_heading(rel_path, headings, h)
+                if sel and sel not in primaries:
+                    primaries.append(sel)
+        for anchor in sorted(file_anchors):
+            if _exact_anchor_headings(headings, anchor):
+                continue
+            suffix_heading = _resolve_anchor_suffix(headings, anchor)
+            if suffix_heading is None or suffix_heading.level == 1:
+                continue
+            if suffix_heading not in primary_spans:
+                primary_spans.append(suffix_heading)
+            sel = _unique_selector_for_heading(rel_path, headings, suffix_heading)
+            if sel and sel not in primaries:
+                primaries.append(sel)
+
+        for u in info["units"]:
+            if not u.heading or u.heading.level == 1 or u.byte_len < exclude_min_bytes:
+                continue
+            if any(u.heading.line_start <= ph.section_end and ph.line_start <= u.heading.section_end for ph in primary_spans):
+                continue
+            sel = _unique_selector_for_heading(rel_path, headings, u.heading)
+            if sel and sel not in excludes and sel not in primaries:
+                excludes.append(sel)
+
+        entry: dict[str, Any] = {}
+        if primaries:
+            entry["primary"] = primaries
+        if excludes:
+            entry["exclude"] = excludes
+        if entry:
+            files_cfg[rel_path] = entry
+
+    return {
+        "schema": MANIFEST_SCHEMA,
+        "milestone": milestone_id,
+        "status_file": status_file,
+        "findings": findings,
+        "files": files_cfg,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1358,6 +2131,8 @@ def main(argv: list[str] | None = None) -> int:
     p_outline = sub.add_parser("outline", help="Print heading/line/byte outline for manifest authoring")
     p_outline.add_argument("--milestone", default=None)
     p_outline.add_argument("--project", type=pathlib.Path, default=pathlib.Path("."))
+    p_outline.add_argument("--emit-manifest", action="store_true", help="Emit a starter manifest JSON to stdout")
+    p_outline.add_argument("--exclude-min-bytes", type=int, default=8_192, help="Size threshold for starter exclude candidates")
 
     # Also support `--check` as a top-level convenience flag matching the plan contract.
     if argv is None:
@@ -1372,7 +2147,22 @@ def main(argv: list[str] | None = None) -> int:
 
     project_root = args.project.resolve()
     if args.command == "outline":
-        print(outline_sources(project_root, args.milestone))
+        if args.emit_manifest:
+            if not args.milestone:
+                print("outline --emit-manifest requires --milestone", file=sys.stderr)
+                return 2
+            try:
+                starter = emit_starter_manifest(project_root, args.milestone, args.exclude_min_bytes)
+            except BuildError as exc:
+                print(f"ERROR: {exc}", file=sys.stderr)
+                return 1
+            print(json.dumps(starter, indent=2))
+            return 0
+        try:
+            print(outline_sources(project_root, args.milestone))
+        except BuildError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
         return 0
 
     if args.command == "check":
@@ -1382,20 +2172,37 @@ def main(argv: list[str] | None = None) -> int:
                 print("check requires --brief or --milestone", file=sys.stderr)
                 return 2
             brief = pathlib.Path(f"tmp/context-{args.milestone}.md")
-        code, msg = check_brief(project_root, brief, args.manifest, args.threshold)
+        manifest_arg = None
+        if args.manifest is not None:
+            manifest_arg = args.manifest if args.manifest.is_absolute() else (project_root / args.manifest)
+        code, msg = check_brief(
+            project_root,
+            brief,
+            manifest_arg,
+            args.threshold,
+            expected_milestone=args.milestone,
+        )
         stream = sys.stdout if code == 0 else sys.stderr
         print(msg, file=stream)
         return code
 
     if args.command == "build":
-        manifest = args.manifest
-        if manifest is None:
+        manifest_explicit = args.manifest is not None
+        if manifest_explicit:
+            manifest = args.manifest if args.manifest.is_absolute() else (project_root / args.manifest)
+        else:
             candidate = project_root / f"tmp/context-{args.milestone}.manifest.json"
-            if candidate.is_file():
-                manifest = candidate
+            manifest = candidate if candidate.is_file() else None
         output = args.output or pathlib.Path(f"tmp/context-{args.milestone}.md")
         try:
-            result = build_brief(project_root, args.milestone, manifest, output, args.threshold)
+            result = build_brief(
+                project_root,
+                args.milestone,
+                manifest,
+                output,
+                args.threshold,
+                manifest_required=manifest_explicit,
+            )
         except BuildError as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 1

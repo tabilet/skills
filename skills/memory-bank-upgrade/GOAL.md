@@ -26,14 +26,13 @@ instructions. Then discover project truth in this order:
 4. Current code, schemas, configuration examples, tests, documentation, and
    worktree state.
 
-When the skill supplies a current `tmp/context-<ID>.md` via
-`scripts/working_memory.py` (never pre-built for future milestones), coding
-reads `AGENTS.md` + `tmp/context-<ID>.md` + `status-<ID>.md` instead of full
-startup files; fall back to full reads if `build` refuses or fails. Resumed
-runs with changed identity finish their current milestone with full reads and
-use briefs next. Read canonical sections before fact edits and rebuild;
-reviewers inspect canonical files and diffs; delete the brief and manifest
-after retirement.
+When the skill supplies `tmp/context-<ID>.md` via `scripts/working_memory.py`
+(never pre-built for future milestones), coding reads `AGENTS.md`, the brief,
+and the active status/child file instead of full startup files, falling back to
+full reads if `build` fails. After approving a changed identity, resumed runs
+finish their current milestone with full reads and use briefs next. Read
+canonical sections before fact edits and rebuild; reviewers inspect canonical
+files and diffs; delete the brief and manifest at retirement.
 
 Project instructions define naming, status markers, repository boundaries,
 required verification, documentation ownership, and commit discipline. Do not

@@ -37,12 +37,13 @@ than selecting a new one.
 
 ## What one run does
 
-1. In interactive Next, run a light selection pass (`status-*.md` for an
-   existing `[~]` row, plus the candidate spec's dependencies and
-   `**Conditional trigger.**`), build or `--check` `tmp/context-<ID>.md`, and
-   read `AGENTS.md`, `tmp/context-<ID>.md`, and `status-<ID>.md` (falling back
-   to full canonical reads if `build` refuses or fails). The API runner and
-   controller keep full `AGENTS.md` startup reads.
+1. In interactive Next, run a light selection pass (`status-*.md`,
+   `amend-*.md`, and `option-*.md` for an existing `[~]` row, plus the
+   candidate spec's dependencies and `**Conditional trigger.**`), build or
+   `--check` `tmp/context-<ID>.md`, and read `AGENTS.md`, `tmp/context-<ID>.md`,
+   and the active `status-<ID>.md`, `amend-<ID>.md`, or `option-<ID>.md`
+   (falling back to full canonical reads if `build` refuses or fails). The API
+   runner and controller keep full `AGENTS.md` startup reads.
 2. Select exactly one actionable row, guided by `milestone.md` priority.
 3. Implement it.
 4. Run the row check named in `tech-stack.md`.

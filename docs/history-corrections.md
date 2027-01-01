@@ -369,6 +369,6 @@ manifest against a scratch copy and report every remaining blocker. Keep live
 execution approval separate.
 
 The literal M99, M100 and M153 records in `tests/fixtures/retired-history/` retain
-the Ramen source bytes and source-path metadata. Their correction fixture binds
+their original source bytes and source-path metadata. Their correction fixture binds
 the M99/M100 identities to those hashes. The integration tests check discovery,
 physical task locations, lookup, dependency acceptance and runner validation.

@@ -55,8 +55,9 @@ project with uncertain later work may use stages too. The interview resolves
 the current delivery outcome; later ideas can stay preliminary.
 
 **Propose.** It presents the boundary, the proposed active horizon, lane
-meanings, candidate directions, and every file action. Nothing is written until
-you approve all of it.
+meanings, candidate directions, and every file action (including proposing
+`/tmp/` in `.gitignore` for disposable working-memory briefs when a Git
+repository lacks that rule). Nothing is written until you approve all of it.
 
 **Write.** It applies the approved actions under the bundled write contract. You
 never see a bracketed placeholder, because the memory bank arrives filled in.

@@ -239,6 +239,8 @@ Show:
    deferral and promotion trigger, and any work the user rules **out of scope**,
    with its reason.
 7. Every destination file action: create, merge, preserve, or omit.
+   In a Git repository where `/tmp/` is not ignored, propose adding `/tmp/` to
+   `.gitignore` for disposable working-memory briefs (never edit it silently).
 
 When an archive preflight exists, include the seeded product and architecture
 merge plus preservation of every verified archive in the file actions. Archive

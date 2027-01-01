@@ -29,9 +29,10 @@
 
 ## 一次运行做什么
 
-1. 在交互式 Next 中先做轻量选择检查（扫描 `status-*.md` 中的现有 `[~]` 行，以及候选规格的依赖和
-   `**Conditional trigger.**`），生成或 `--check` 校验 `tmp/context-<ID>.md`，随后读取 `AGENTS.md`、
-   `tmp/context-<ID>.md` 与 `status-<ID>.md`（构建被拒或失败时回退到完整的规范文件读取）。API 运行器与控制器仍按完整顺序读取。
+1. 在交互式 Next 中先做轻量选择检查（扫描 `status-*.md`、`amend-*.md` 与 `option-*.md` 中的现有 `[~]` 行，
+   以及候选规格的依赖和 `**Conditional trigger.**`），生成或 `--check` 校验 `tmp/context-<ID>.md`，
+   随后读取 `AGENTS.md`、`tmp/context-<ID>.md` 与当前活跃的 `status-<ID>.md`、`amend-<ID>.md` 或
+   `option-<ID>.md`（构建被拒或失败时回退到完整的规范文件读取）。API 运行器与控制器仍按完整顺序读取。
 2. 以 `milestone.md` 的优先级为准，只挑一个可执行状态行。
 3. 把它实现出来。
 4. 运行 `tech-stack.md` 里写明的行检查。

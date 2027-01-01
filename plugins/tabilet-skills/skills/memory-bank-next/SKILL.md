@@ -25,11 +25,13 @@ active sources, then delete any `tmp/context-<ID>.md` and
 For uniform milestone context sizing, read [references/working-memory.md](references/working-memory.md)
 and use the bundled `scripts/working_memory.py` (this overrides the shared
 execution block's full startup read for interactive Next only; the API runner
-and controller keep full reads). Perform a light selection pass first (scan
-active `status-*.md` for an existing `[~]` row and read the candidate spec's
-dependencies and `**Conditional trigger.**` line in `milestone.md`), run
-`--check` or `build` for `tmp/context-<ID>.md`, and read `AGENTS.md` +
-`tmp/context-<ID>.md` + `status-<ID>.md`. Recommend `/clear` between milestones.
+and controller keep full reads). Perform a light selection pass first (scan active `status-*.md`,
+`amend-*.md`, and `option-*.md` for an existing `[~]` row and read the
+candidate spec's dependencies and `**Conditional trigger.**` line in
+`milestone.md` or its child file), run `--check` or `build` for
+`tmp/context-<ID>.md`, and read `AGENTS.md` + `tmp/context-<ID>.md` + the active
+`status-<ID>.md`, `amend-<ID>.md`, or `option-<ID>.md`. Recommend `/clear`
+between milestones.
 If `build` refuses or hard-fails (for example un-ignored `tmp/`, bad selector, or
 unavailable Python), report the reason and fall back to full canonical reads;
 propose adding `/tmp/` to `.gitignore` instead of editing it silently. Read

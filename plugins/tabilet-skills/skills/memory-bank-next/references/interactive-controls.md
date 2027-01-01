@@ -244,13 +244,13 @@ resume are a notification gap; never mint another identity to force a send.
 
 ## Working memory brief
 
-Interactive Next follows [working-memory.md](working-memory.md) via
-`scripts/working_memory.py` (API runner/controller keep full reads): do a light
-selection (`status-*.md` `[~]`, candidate dependencies, `**Conditional trigger.**`),
-`--check`/build `tmp/context-<ID>.md` (fall back to full reads on error; never
-edit `.gitignore` silently), read brief instead of `AGENTS.md` items 1–4, `/clear`
-between milestones, read canonical sections before fact edits and rebuild, and
-delete brief/manifest on retirement.
+Next uses [working-memory](working-memory.md) and `scripts/working_memory.py`
+(API/controller keep full reads): scan `status-*.md`/`amend-*.md`/`option-*.md`
+for `[~]`, check dependencies and `**Conditional trigger.**`, `--check`/build
+`tmp/context-<ID>.md` (else full reads; never edit `.gitignore` silently), read
+brief over `AGENTS.md` 1–4 plus the active `status-`/`amend-`/`option-` file,
+`/clear` per milestone, read canonical files before edits and rebuild, and delete
+brief/manifest at retirement.
 
 ## Standing revision envelope
 
