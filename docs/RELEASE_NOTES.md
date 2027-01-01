@@ -1,3 +1,17 @@
+# Unreleased
+
+- **Milestone working-memory briefs.** Goal and interactive Next now bundle
+  `scripts/working_memory.py` and `references/working-memory.md` to generate
+  disposable, read-only `tmp/context-<ID>.md` briefs with a 400,000-byte soft
+  threshold and a 3-tier cascade (passthrough, boilerplate/manifest subtraction
+  with pointer stubs, and non-overlapping H2/H3 index stubs). `--check` verifies
+  whole-file SHA-256 hashes in under a second; Git-tracked or un-ignored
+  outputs are refused safely with automatic fallback to full canonical reads.
+  Reviewers still inspect canonical files directly, `tmp/context-<ID>.md` and
+  its manifest are deleted at retirement, and `template/AGENTS.md` gains a
+  conditional `Start Here` pointer (adoptable via `memory-bank-upgrade`). The
+  Python API runner and controller keep full reads.
+
 # memory-bank v2.38.0
 
 Optional suggestions alone no longer trigger another review round. The

@@ -433,6 +433,10 @@ records/index entries or knowledge history, or create a migration ledger/version
 stamp. Existing completed work stays where it is. Record an evolution change
 only if the project's documented trigger applies and that action is approved.
 
+Compare `AGENTS.md` `Start Here` with the template's conditional brief pointer
+and propose `/tmp/` in `.gitignore` if missing (never edit it silently); leave
+paused legacy goals untouched until resumed/approved.
+
 Obtain approval for the complete proposal before writing. A request to upgrade
 or a blanket approval of unseen changes is not approval of its specific merge.
 A headless continuation needs the exact previously approved proposal and scope;

@@ -19,7 +19,22 @@ before selecting work. It resolves optional `--email ADDRESS`,
 scoped repair suspension/resumption. These controls are outside the shared API instruction.
 For direct interactive retirement, follow the bundled
 [retirement validation](references/retirement-validation.md) before removing
-active sources.
+active sources, then delete any `tmp/context-<ID>.md` and
+`tmp/context-<ID>.manifest.json`.
+
+For uniform milestone context sizing, read [references/working-memory.md](references/working-memory.md)
+and use the bundled `scripts/working_memory.py` (this overrides the shared
+execution block's full startup read for interactive Next only; the API runner
+and controller keep full reads). Perform a light selection pass first (scan
+active `status-*.md` for an existing `[~]` row and read the candidate spec's
+dependencies and `**Conditional trigger.**` line in `milestone.md`), run
+`--check` or `build` for `tmp/context-<ID>.md`, and read `AGENTS.md` +
+`tmp/context-<ID>.md` + `status-<ID>.md`. Recommend `/clear` between milestones.
+If `build` refuses or hard-fails (for example un-ignored `tmp/`, bad selector, or
+unavailable Python), report the reason and fall back to full canonical reads;
+propose adding `/tmp/` to `.gitignore` instead of editing it silently. Read
+affected canonical files before editing any fact, then re-run `build`. Fresh
+reviewers inspect canonical files, `status-<ID>.md`, and diffs directly.
 
 For an adopted chapter inventory, run the bundled `scripts/current_chapters.py
 chapters FILE`. Supply `--opening SAVED` at closure to compare the recorded inventory.

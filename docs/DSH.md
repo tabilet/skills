@@ -182,7 +182,9 @@ export MEMORY_BANK_CHECKOUT=/absolute/path/to/skills
       memory-bank-goal|memory-bank-next)
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/scripts/email_notify.py"
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/email-notifications.md"
-        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/model-policy.md" ;;
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/model-policy.md"
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/scripts/working_memory.py"
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/working-memory.md" ;;
     esac
     case "$bundle" in
       memory-bank-goal|memory-bank-next|memory-bank-propose)
@@ -226,7 +228,9 @@ for invocation syntax and optional native continuation. Goal and Next include
 `scripts/email_notify.py` and `references/email-notifications.md`; Next also
 includes `references/interactive-controls.md`. Both also carry the identical
 `references/model-policy.md` for opt-in host model/effort checks and fresh
-whole-milestone reviewers; installing the bundles selects no model. Preserve these complete bundles.
+whole-milestone reviewers, plus `scripts/working_memory.py` and
+`references/working-memory.md` for disposable milestone working-memory briefs;
+installing the bundles selects no model. Preserve these complete bundles.
 The current Goal, Next, and Propose bundles also carry
 `scripts/validate_retirement.py` and `references/retirement-validation.md`.
 Their retirement check uses Python 3.9 or later. Goal, Next, Propose and Upgrade
@@ -329,7 +333,9 @@ bundles are backed up before any replacement is copied.
       memory-bank-goal|memory-bank-next)
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/scripts/email_notify.py"
         test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/email-notifications.md"
-        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/model-policy.md" ;;
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/model-policy.md"
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/scripts/working_memory.py"
+        test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/references/working-memory.md" ;;
     esac
     case "$bundle" in
       memory-bank-goal|memory-bank-next|memory-bank-propose)

@@ -871,6 +871,20 @@ Acceptance comes from the project's requirements, actual verification, and
 review evidence. A successful process exit can still leave an unfinished
 milestone.
 
+## Working memory briefs {#working-memory-briefs}
+
+Before starting a milestone, Goal builds a disposable read-only
+`tmp/context-<ID>.md` brief via `scripts/working_memory.py` with a 400,000-byte
+soft threshold and a 3-tier cascade (verbatim passthrough, boilerplate/manifest
+subtraction with pointer stubs, and non-overlapping H2/H3 index stubs). Fresh
+coding sessions read `AGENTS.md`, `tmp/context-<ID>.md`, and `status-<ID>.md`
+instead of loading every canonical file in full, falling back to full canonical
+reads if `build` refuses (for example when `tmp/` is not Git-ignored) or fails.
+Facts are always edited in canonical `tabilet/memory-bank/*.md` first before
+rebuilding, reviewers inspect canonical files directly, and retirement deletes
+`tmp/context-<ID>.md` and its manifest. The API runner and controller keep full
+reads.
+
 ## Amendments and deferred options
 
 Keep the original delivery outcome stable. Put substantial required repairs in

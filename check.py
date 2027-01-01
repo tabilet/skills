@@ -311,6 +311,8 @@ def harness_parses():
         ROOT / "harness/tabilet_cli.py", ROOT / "harness/tabilet_reflect.py", ROOT / "harness/tabilet",
         SKILLS_DIR / "memory-bank-goal/scripts/email_notify.py",
         SKILLS_DIR / "memory-bank-next/scripts/email_notify.py",
+        SKILLS_DIR / "memory-bank-goal/scripts/working_memory.py",
+        SKILLS_DIR / "memory-bank-next/scripts/working_memory.py",
         *(SKILLS_DIR / bundle / RETIREMENT_VALIDATOR_PATH for bundle in RETIREMENT_VALIDATOR_BUNDLES),
     ):
         try:
@@ -1336,6 +1338,23 @@ def corrective_email_contract():
     return problems
 
 
+@check("working-memory briefs keep Goal/Next bundles and DSH preflight aligned")
+def working_memory_contract():
+    problems = []
+    for relative in ("scripts/working_memory.py", "references/working-memory.md"):
+        copies = [ROOT / "skills" / ("memory-bank-" + skill) / relative for skill in ("goal", "next")]
+        if any(not path.is_file() for path in copies):
+            problems.append(f"both Goal and Next bundles must carry {relative}")
+        elif copies[0].read_bytes() != copies[1].read_bytes():
+            problems.append(f"Goal/Next {relative} copies differ")
+    for block in fenced_blocks((ROOT / "docs/DSH.md").read_text()) if (ROOT / "docs/DSH.md").exists() else []:
+        if 'cp -R "$MEMORY_BANK_CHECKOUT/skills/$bundle"' in block:
+            for resource in ("scripts/working_memory.py", "references/working-memory.md"):
+                if f'test -f "$MEMORY_BANK_CHECKOUT/skills/$bundle/{resource}"' not in block:
+                    problems.append(f"docs/DSH.md: install/update preflight omits {resource}")
+    return problems
+
+
 @check("goal dispatch, delegation, and lease integration preserve authority")
 def parallel_goal_contract():
     requirements = {
@@ -1553,11 +1572,11 @@ PROMPT_MAX_BYTES = {
     "skills/memory-bank-init/references/write-contract.md": 63315,
     "skills/memory-bank-propose/references/plan-update.md": 27992,
     "skills/memory-bank-reconcile/references/plan-update.md": 27992,
-    "skills/memory-bank-next/references/interactive-controls.md": 21218,
-    "GOAL.md": 111491,
+    "skills/memory-bank-next/references/interactive-controls.md": 21705,
+    "GOAL.md": 111975,
     "template/tabilet/memory-bank/milestone.md": 82598,
     # Additional limits after reconciling the verification rules in 3c7a856.
-    "skills/memory-bank-upgrade/SKILL.md": 31906,
+    "skills/memory-bank-upgrade/SKILL.md": 31997,
     "skills/memory-bank-init/references/testing-profiles.md": 14726,
     "skills/memory-bank-propose/references/testing-profiles.md": 14726,
     "skills/memory-bank-reconcile/references/testing-profiles.md": 14726,

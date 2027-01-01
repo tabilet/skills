@@ -103,7 +103,13 @@ must not infer commit or mutation authority from a status template or omitted
 conversation history. If authority is missing, it stops execution and asks the
 owner for the resolved values. The focused project context also contains:
 
-- The target milestone section from `tabilet/memory-bank/milestone.md`.
+- `tmp/context-<ID>.md` built/checked via `scripts/working_memory.py` (with
+  `tmp/context-<ID>.manifest.json` when used; in Tier 1 concurrent leases, each
+  leased child builds and checks its own brief inside its worktree). The child
+  reads `AGENTS.md` + `tmp/context-<ID>.md` + `tabilet/memory-bank/status-<ID>.md`
+  instead of full canonical startup files, falling back to full canonical reads
+  if `build` refuses or hard-fails (and reading canonical sections directly before
+  proposing edits to shared facts).
 - The target `tabilet/memory-bank/status-<ID>.md`.
 - `AGENTS.md` read order, essential commands, and hard rules.
 - Reconciled contracts, schemas, and interfaces delivered by predecessor

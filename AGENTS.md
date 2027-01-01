@@ -72,6 +72,8 @@ audit/index modules and runner parser), and
 `skills/memory-bank-upgrade/migrate-v1.5-to-v2.py`. Goal, Next, and Propose
 bundle `scripts/validate_retirement.py` for new retirement records. Goal and Next also bundle the
 optional `scripts/email_notify.py` approval-alert helper and its reference,
+`scripts/working_memory.py` for disposable milestone working-memory briefs and
+its reference,
 plus `references/model-policy.md` for opt-in host model selection.
 `check.py` verifies this
 repository and is not payload.

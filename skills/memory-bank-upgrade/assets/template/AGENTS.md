@@ -14,7 +14,7 @@ default 32,768), so keep it under 28 KiB with these sections first.
 
 ## Start Here
 
-Before substantial changes, read these in order:
+Before substantial changes, read items 1–5 in order (when the running skill supplies a current working-memory brief, read it instead of items 1–4, then read item 5):
 
 1. [tabilet/memory-bank/product.md](tabilet/memory-bank/product.md)
 2. [tabilet/memory-bank/architecture.md](tabilet/memory-bank/architecture.md)

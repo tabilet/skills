@@ -242,6 +242,16 @@ sends one alert before a workflow approval pause; children report needs to their
 owner. Email delivery never approves work. Missing resources or identity on
 resume are a notification gap; never mint another identity to force a send.
 
+## Working memory brief
+
+Interactive Next follows [working-memory.md](working-memory.md) via
+`scripts/working_memory.py` (API runner/controller keep full reads): do a light
+selection (`status-*.md` `[~]`, candidate dependencies, `**Conditional trigger.**`),
+`--check`/build `tmp/context-<ID>.md` (fall back to full reads on error; never
+edit `.gitignore` silently), read brief instead of `AGENTS.md` items 1–4, `/clear`
+between milestones, read canonical sections before fact edits and rebuild, and
+delete brief/manifest on retirement.
+
 ## Standing revision envelope
 
 The goal protocol alone defines a grant's standing revision envelope: bounded

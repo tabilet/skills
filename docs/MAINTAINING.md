@@ -752,3 +752,18 @@ spelling so an inbound link survives translation.
   selection but never grants external-mutation authority. `[-]` is terminal and
   non-actionable, and its notes name the consumed attempt or supersession and
   accepted successor.
+- Goal and interactive Next keep `scripts/working_memory.py` and
+  `references/working-memory.md` byte-identical for disposable milestone briefs
+  (`tmp/context-<ID>.md`). The stdlib-only generator uses a 400,000-byte
+  soft threshold and a 3-tier cascade (passthrough, boilerplate/manifest
+  subtraction with pointer stubs, and non-overlapping H2/H3 index stubs
+  protecting the target spec, anchor-linked sections, `test-policy.md`, and
+  manifest `primary` sections), exits `0` with a warning when still over
+  threshold, and hard-fails only on structural errors (`missing required source`,
+  `unmatched/duplicate selector`, or missing manifest-listed `FND-*`). In Git
+  repos it refuses tracked or un-ignored outputs; skills fall back to full
+  canonical reads on refusal or failure without silently editing `.gitignore`.
+  Fresh `--check` validates whole-file SHA-256 hashes (using section hashes for
+  diagnostics), never copies mutable task rows, keeps reviewers on canonical
+  files, and deletes `tmp/context-<ID>.md` plus its manifest at retirement. The
+  Python API runner and controller keep full reads.

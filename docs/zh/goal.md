@@ -588,6 +588,15 @@ status is complete, and every milestone's documented verification passes.
 
 验收结论来自项目需求、实际验证和评审证据。进程成功退出，里程碑照样可能没做完。
 
+## 工作记忆简报 {#working-memory-briefs}
+
+开始某个里程碑前，Goal 会通过 `scripts/working_memory.py` 生成一次性的只读简报
+`tmp/context-<ID>.md`，默认软阈值为 400,000 字节并按三层降级（全量直通、样板/清单裁剪并保留指针存根、
+以及按互不重叠的 H2/H3 粒度生成索引存根）。全新编码上下文只需读取 `AGENTS.md`、`tmp/context-<ID>.md`
+与 `status-<ID>.md`，替代逐一全量读取规范文件；若因 `tmp/` 未纳入 Git 忽略等原因构建被拒或失败，
+则回退到完整的规范文件读取。修改项目事实时始终先编辑 `tabilet/memory-bank/*.md` 原文再重建简报；
+评审者直接检查规范文件与代码差异；里程碑退役后删除 `tmp/context-<ID>.md` 及清单。API 运行器与控制器保持全量读取。
+
 ## 修正里程碑与可选工作 {#amendments-and-deferred-options}
 
 保持最初约定的交付目标。较大的必要修复放入 `amend-M53-01.md`，可选工作放入

@@ -320,3 +320,7 @@ without resetting grants, denials, review counters, attempts or limits.
 Preserve an explicit [MODEL_POLICY](goal.md#optional-model-policy); propose it
 only when requested. Omission preserves host settings and an upgrade never
 activates model routing or resumes a goal.
+
+Upgrade also offers the conditional working-memory brief pointer in
+`AGENTS.md`'s `Start Here` section and proposes adding `/tmp/` to `.gitignore`
+when missing, while leaving paused legacy goals undisturbed.
